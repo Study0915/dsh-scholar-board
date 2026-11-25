@@ -178,6 +178,19 @@
   white-space: nowrap;
 }
 
+.mb__initials {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--w-color-accent) 12%, var(--w-color-surface));
+  color: var(--w-color-fg);
+  font-size: var(--w-type-caption);
+  font-weight: 650;
+}
+
 .mb__row-sub {
   display: flex;
   align-items: center;
