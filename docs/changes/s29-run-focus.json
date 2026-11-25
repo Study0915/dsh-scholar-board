@@ -1,0 +1,8 @@
+{
+  "group": "improvements",
+  "order": 1,
+  "at": "2026-11-25",
+  "external": false,
+  "zh": "运行记录突出最近记录及带单位的指标，复现配置按需展开；运行比较可以聚焦一个指标并展开查看完整口径。",
+  "en": "Run records highlight the latest state and metric, with reproducibility settings on demand. Run comparison can focus on one metric while retaining full comparison conditions."
+}

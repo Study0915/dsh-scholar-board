@@ -30,7 +30,8 @@
   "scripts": [
     "compare-model.js",
     "copy.js",
-    "main.js"
+    "main.js",
+    "metric-focus.js"
   ],
   "props": {
     "type": "object",
