@@ -81,8 +81,12 @@
       "en": "Configurations, results and sources"
     },
     "new": {
-      "zh": "新建",
-      "en": "New"
+      "zh": "记一次运行",
+      "en": "Log a run"
+    },
+    "metricMissing": {
+      "zh": "未记录指标",
+      "en": "No metric recorded"
     },
     "search": {
       "zh": "搜索标题、方案、环境与结果",

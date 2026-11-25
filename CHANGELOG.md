@@ -18,6 +18,7 @@
 
 - 科研总览优先显示三条待处理行动和最近稿件期限。两张卡均支持快捷记录与就地完成，行动项卡的搜索和生命周期筛选收进「全部记录」。
 - 文献阅读卡优先显示当前论文、阅读位置与最新笔记，支持快捷开始阅读和添加笔记；文献追踪可按需展开摘要，查重加入后打开共享记录。
+- 运行记录突出最近记录及带单位的指标，复现配置按需展开；运行比较可以聚焦一个指标并展开查看完整口径。
 
 ### 问题修复
 
@@ -33,6 +34,7 @@
 
 - Research overview prioritizes three open actions and the next manuscript deadline. Both cards support quick capture and completion in place. Find search and lifecycle filters under All records on the Action items card.
 - The literature card shows the current paper, reading position and latest note, and offers quick reading and note capture. Expand abstracts in the paper feed and open the saved shared record after duplicate checks.
+- Run records highlight the latest state and metric, with reproducibility settings on demand. Run comparison can focus on one metric while retaining full comparison conditions.
 
 ### Bug Fixes
 

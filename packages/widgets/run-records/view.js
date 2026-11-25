@@ -41,13 +41,14 @@
    * @param {object} plansById - 方案 id 到研究记录的映射。
    * @returns {HTMLButtonElement} 行按钮。
    */
-  function rowOf(record, text, plansById) {
+  function rowOf(record, text, plansById, featured) {
     var status = model.statusOf(record)
     var statusText = text.t(model.statusKey(status))
     var title = typeof record.title === 'string' && record.title !== '' ? record.title : String(record.id)
     var row = document.createElement('button')
     row.type = 'button'
     row.className = 'rr__row'
+    if (featured) row.classList.add('rr__row--latest')
     row.dataset.id = record.id
     row.setAttribute('aria-label', statusText + ' · ' + title)
     var head = document.createElement('span')
@@ -57,6 +58,16 @@
     titleNode.textContent = title
     head.append(tagOf(statusText, statusTone(status)), titleNode)
     row.appendChild(head)
+    if (featured) {
+      var metrics = Array.isArray(record.metrics) ? record.metrics : []
+      var metric = metrics.findLast(function (item) { return typeof item.value === 'string' && item.value !== '' })
+      var value = document.createElement('span')
+      value.className = 'rr__measure'
+      value.textContent = status === 'failed' && typeof record.failure === 'string' && record.failure.trim() !== ''
+        ? record.failure
+        : metric === undefined ? text.t('metricMissing') : [metric.name, metric.value, metric.unit].filter(Boolean).join(' ')
+      row.appendChild(value)
+    }
     var sub = document.createElement('span')
     sub.className = 'rr__row-sub'
     var unknown = text.t('unknown')
