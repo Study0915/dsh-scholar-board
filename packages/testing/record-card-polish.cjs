@@ -23,6 +23,11 @@ withRecordBoard('record-polish', '记录卡逐张验证', cases.map(entry => ent
     const id = ids[index]
     const card = frames[index]
     await page.locator(`[data-instance="${id}"]`).scrollIntoViewIfNeeded()
+    await card.locator('[data-action="new"]').click()
+    const title = card.locator('[data-role="detail"] [data-field="title-input"]')
+    await title.waitFor()
+    assert.equal(await title.inputValue(), '')
+    await card.locator('[data-action="back"]').click()
     await post(`instance/${id}/call`, { capability: 'widget-board:records.write', args: { op: 'create', record } })
     await card.getByText(content, { exact: widget !== 'project-records' && widget !== 'course-records' }).first().waitFor()
     const browse = card.locator('.w-record-browse')
