@@ -37,6 +37,13 @@ const STAND_INS: Readonly<Record<string, readonly string[]>> = {
   heatmap: ['chart', 'stat'],
 }
 
+const SCHOLAR_PREVIEW: Readonly<Record<string, { title: string, markdown: string }>> = {
+  'research-overview': { title: '科研总览 · 演示', markdown: '### 接下来做什么\n\n- 补一组基线对比\n- 整理下次组会的讨论问题' },
+  'meeting-records': { title: '组会记录 · 演示', markdown: '### 最近组会\n\n本次讨论：统一图表的单位和测试口径。' },
+  'literature-records': { title: '继续阅读 · 演示', markdown: '### 光检测仿真实验\n\n读到第 4 页，图 2。' },
+  'manuscript-records': { title: '小论文 · 演示', markdown: '### 仿真结果草稿\n\n下一步：补充研究条件与结果说明。' },
+}
+
 /**
  * 演示页上照样站得住的内置数据源。
  *
@@ -136,7 +143,20 @@ export async function writeDemoData({ lib, home, out }: SeedOptions): Promise<Ho
       return instanceOf(stand, board.instances, { layout: instance.layout })
     }),
   }), { layoutChanged: true, event: () => ({ type: 'board' }) })
-  // 学术看板与画廊都只留演示宿主兑现得了的卡：前者去掉文献追踪（它要网络），后者去掉全部需要宿主的。
+  // 学术看板在只读环境中用明确标为演示的 Markdown 展示科研摘要。
+  const markdown = supported.get('markdown')
+  if (markdown === undefined) throw new Error('演示组件库缺少 Markdown')
+  await workspace.save(scholar.id, (board) => ({
+    ...board,
+    instances: board.instances.map((instance) => {
+      const preview = SCHOLAR_PREVIEW[instance.widget]
+      return preview === undefined ? instance : {
+        ...instanceOf(markdown, board.instances, { source: '', layout: instance.layout, props: { title: preview.title } }),
+        data: { markdown: preview.markdown },
+      }
+    }),
+  }), { layoutChanged: true, event: () => ({ type: 'board' }) })
+  // 学术看板与画廊保留只读宿主支持的组件。
   for (const board of [scholar, gallery]) {
     await workspace.save(board.id, (current) => {
       const kept = current.instances.filter((instance) => !skipped.has(instance.widget))
