@@ -17,7 +17,7 @@ async function scholarPass(page, check) {
   await page.locator(`[data-dsh-scholar-board-tab="${scholar.id}"]`).click()
   check('新学术看板按科研任务顺序铺卡', JSON.stringify(scholar.instances.map(instance => instance.widget)) === JSON.stringify(WIDGETS))
   const shared = scholar.instances.filter(instance => instance.source === 'widget-board:records')
-  check('六张科研卡共享记录，初始没有示例事实', shared.length === 6 && shared.every(instance => instance.data === null))
+  check('六张科研卡共享记录，初始没有示例事实', shared.length === 6 && shared.every(instance => (instance.data?.records ?? []).length === 0))
   const frame = async widget => {
     const item = scholar.instances.find(instance => instance.widget === widget)
     if (item === undefined) throw new Error(`学术看板缺少 ${widget}`)
@@ -36,6 +36,7 @@ async function scholarPass(page, check) {
   await actions.getByText('首次录入的合成行动项', { exact: true }).waitFor()
   check('首次录入同步到行动项卡', true)
   const links = await frame('links')
+  await links.locator('[data-role="rows"] [data-url]').first().waitFor()
   const urls = await links.locator('[data-role="rows"] [data-url]').evaluateAll(nodes => nodes.map(node => node.getAttribute('data-url')))
   check('学术入口保留五个公开站点', urls.length === 5 && urls.every(url => url.startsWith('https://')))
 }
