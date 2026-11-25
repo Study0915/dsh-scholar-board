@@ -21,7 +21,9 @@ async function withRecordBoard(name, title, widgets, check) {
     const ids = []
     for (const widget of widgets) ids.push(await addInstance(page, widget))
     assert.ok(ids.every(Boolean))
-    await writeLayouts(page, () => Object.fromEntries(ids.map((id, index) => [id, { x: index, y: 0, w: index === 0 ? 1 : 2, h: 26 }])))
+    await writeLayouts(page, () => Object.fromEntries(ids.map((id, index) => [id, {
+      x: index % 2, y: 28 * Math.floor(index / 2), w: index % 2 === 0 ? 1 : 2, h: 26,
+    }])))
     const frames = await Promise.all(ids.map(id => frameOf(page, `[data-instance="${id}"] iframe`)))
     await check({ ids, frames, page, post, problems: opened.problems })
   } finally {
