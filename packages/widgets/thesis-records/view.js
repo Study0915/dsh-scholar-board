@@ -49,6 +49,14 @@
     head.className = 'ts__row-head'
     head.append(tagOf(progress, chapterTone(done, chapters.length)), titleOf(record.title))
     row.appendChild(head)
+    if (chapters.length > 0) {
+      var meter = document.createElement('progress')
+      meter.className = 'ts__chapter-meter'
+      meter.max = chapters.length
+      meter.value = done
+      meter.setAttribute('aria-label', progress)
+      row.appendChild(meter)
+    }
     var sub = document.createElement('span')
     sub.className = 'ts__row-sub'
     var parts = []
