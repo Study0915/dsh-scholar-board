@@ -113,8 +113,9 @@
     var row = document.createElement('li')
     var button = document.createElement('button')
     button.type = 'button'
-    button.className = 'cs__recent-row'
+    button.className = 'cs__recent-row w-record-agenda__entry'
     button.dataset.id = item.record.id
+    button.dataset.workId = item.work.id
     var course = document.createElement('span')
     course.className = 'cs__recent-course'
     course.textContent = item.record.title
@@ -201,6 +202,7 @@
    */
   function workRow(work, index, text) {
     var row = lineOf(index)
+    row.dataset.workId = work.id
     row.appendChild(selectOf(work.kind, 'kind', model.WORK_KINDS, model.workKindKey, text, 'cs__line-kind'))
     row.appendChild(inputOf('title', work.title, text.t('workTitle'), model.TITLE_LENGTH))
     row.appendChild(selectOf(work.status, 'status', model.WORK_STATUSES, model.workKey, text, 'cs__line-status'))
