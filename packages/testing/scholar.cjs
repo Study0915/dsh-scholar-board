@@ -39,6 +39,11 @@ async function scholarPass(page, check) {
   await links.locator('[data-role="rows"] [data-url]').first().waitFor()
   const urls = await links.locator('[data-role="rows"] [data-url]').evaluateAll(nodes => nodes.map(node => node.getAttribute('data-url')))
   check('学术入口保留五个公开站点', urls.length === 5 && urls.every(url => url.startsWith('https://')))
+  // 后续冒烟只用组件画廊。先切过去，等科研卡卸载后再删除学术看板夹具。
+  const gallery = snapshot.boards.find(board => board.title === '组件画廊')
+  if (gallery === undefined) throw new Error('工作区里没有「组件画廊」')
+  await page.locator(`[data-dsh-scholar-board-tab="${gallery.id}"]`).click()
+  await page.locator(`[data-instance="${shared[0].id}"]`).waitFor({ state: 'detached' })
 }
 
 module.exports = { scholarPass }
