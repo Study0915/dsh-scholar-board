@@ -5,8 +5,8 @@
     "en": "Paper feed"
   },
   "description": {
-    "zh": "按 arXiv 查询订阅新稿：订阅可保存名称、查询条件、来源与分类；一行一篇，标题、作者、提交日期与摘要一行，点一行开对应的 abs 页。加入工作台时先按 DOI 与 arXiv 主 id 查重，只把 URL 或标题相近的列为候选。",
-    "en": "Subscribe to new arXiv submissions by query: a subscription keeps its name, query, source and category. One paper per row with title, authors, submission date and a one-line abstract; click a row to open its abs page. Adding to the board checks DOI and arXiv main id first, and only lists URL or title matches as candidates."
+    "zh": "按 arXiv 查询订阅新稿。点击论文标题打开原文，摘要按需展开；可查重后加入待读并打开工作台里的记录。",
+    "en": "Subscribe to new arXiv submissions. Select a title to open the original or expand its abstract. Check for duplicates before adding to your reading list and opening the saved record."
   },
   "author": "Study0915",
   "version": "0.1.0",
@@ -14,7 +14,7 @@
   "defaultBox": { "w": 1, "h": 22 },
   "minBox": { "w": 1, "h": 12 },
   "source": "http",
-  "capabilities": ["widget-board:records.read", "widget-board:records.write"],
+  "capabilities": ["widget-board:records.read", "widget-board:records.write", "widget-board:records.open"],
   "scripts": ["board-sync.js"],
   "request": {
     "url": "https://export.arxiv.org/api/query?search_query={query}&sortBy=submittedDate&sortOrder=descending&start=0&max_results={limit}",
@@ -78,16 +78,16 @@
       "en": "arXiv unavailable"
     },
     "addToBoard": {
-      "zh": "加入工作台",
-      "en": "Add to board"
+      "zh": "加入待读",
+      "en": "Add to reading"
     },
     "addAll": {
       "zh": "全部加入",
       "en": "Add all"
     },
     "addedToBoard": {
-      "zh": "已加入",
-      "en": "Added"
+      "zh": "已加入 · 查看",
+      "en": "Added · View"
     },
     "alreadyInBoard": {
       "zh": "已在工作台",

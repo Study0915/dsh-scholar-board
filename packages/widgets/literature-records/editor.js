@@ -294,6 +294,11 @@
     }
 
     function focusTrigger() {
+      var focus = ctx.card.querySelector('[data-action="focus-open"]')
+      if (focus?.dataset.id === app.triggerId && ctx.card.dataset.browsing !== 'true') {
+        focus.focus()
+        return
+      }
       if (app.triggerId !== null && nodes.list !== null) {
         var rows = nodes.list.querySelectorAll('.lt__row')
         for (var at = 0; at < rows.length; at += 1) {

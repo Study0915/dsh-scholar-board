@@ -24,7 +24,7 @@ A scholar board plugin for DeepSeek Harness. A page of draggable, resizable widg
 | Other tasks | Errands outside courses and papers under custom categories, ordered by due date with filters for overdue, next seven days and no due date, archivable when done |
 | Research overview | See three open actions and the next manuscript deadline first. Add or complete an action in place, expand recent meetings, or follow a source |
 
-There is also a **paper feed** card: new arXiv submissions by category, one paper per row with title, authors, submission date and a one-line abstract. A row opens its abs page; Add to board turns it into a literature item to read.
+The **paper feed** follows new arXiv submissions by category. Open the original from its title, expand the abstract, or check for duplicates and add it to reading. The **literature** card shows your current paper, reading position and latest note, with an action to capture the next note.
 
 ## How records work
 
