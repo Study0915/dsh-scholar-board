@@ -36,10 +36,17 @@
 | C · S19 | 成员、负责事项、评审和交接 | S18 | 已实现并通过完整验收（2026-11-16）；收据 `.debug/s19-verify.log`；新增字段的浅深色人工视觉待确认 | [项目与协作](scholar-project-workflow.md#s19-分工与交接) |
 | S27 | 科研总览与行动项的快捷操作 | S19 | 已实现；真实宿主跨窗口回归通过，浅深色用户核对待办 | [日常工作台](scholar-daily-deployment.md#s27-科研总览与行动项) |
 | S28 | 文献追踪与继续阅读 | S27 | 已实现；真实宿主入库与笔记回归通过，浅深色用户核对待办 | [日常工作台](scholar-daily-deployment.md#卡片体验排程) |
-| S29 | 运行记录与比较 | S28 | 未实施 | [日常工作台](scholar-daily-deployment.md#卡片体验排程) |
-| S30 | 组会与小论文 | S29 | 未实施 | [日常工作台](scholar-daily-deployment.md#卡片体验排程) |
-| S31 | 学术看板首页 | S30 | 未实施 | [日常工作台](scholar-daily-deployment.md#卡片体验排程) |
-| C · S20 | 标准版本、章节与设计依据 | S31 | 未实施 | [项目与协作](scholar-project-workflow.md#s20-标准与技术资料) |
+| S29 | 运行记录与比较 | S28 | 已实现；真实宿主运行指标和比较入口回归通过 | [日常工作台](scholar-daily-deployment.md#卡片体验排程) |
+| S30 | 组会与小论文 | S29 | 已实现；真实宿主组会草稿和稿件修回入口回归通过 | [日常工作台](scholar-daily-deployment.md#卡片体验排程) |
+| S31 | 学术看板首页 | S30 | 已实现；首次启动、升级保留和静态演示待综合验收 | [日常工作台](scholar-daily-deployment.md#卡片体验排程) |
+| S32 | 研究课题突出当前问题 | S31 | 未实施 | [日常工作台](scholar-daily-deployment.md#逐卡调整) |
+| S33 | 研究记录突出最新推导或结果 | S32 | 未实施 | [日常工作台](scholar-daily-deployment.md#逐卡调整) |
+| S34 | 毕业论文突出章节与学位节点 | S33 | 未实施 | [日常工作台](scholar-daily-deployment.md#逐卡调整) |
+| S35 | 横向项目突出交付和确认 | S34 | 未实施 | [日常工作台](scholar-daily-deployment.md#逐卡调整) |
+| S36 | 成员卡突出成员与角色 | S35 | 未实施 | [日常工作台](scholar-daily-deployment.md#逐卡调整) |
+| S37 | 课程卡突出临近作业与考试 | S36 | 未实施 | [日常工作台](scholar-daily-deployment.md#逐卡调整) |
+| S38 | 其他事务突出到期和处理 | S37 | 未实施 | [日常工作台](scholar-daily-deployment.md#逐卡调整) |
+| C · S20 | 标准版本、章节与设计依据 | S38 | 未实施 | [项目与协作](scholar-project-workflow.md#s20-标准与技术资料) |
 | D · S21 | 综合总览、统一搜索、周计划与快捷处理 | S20 | 未实施 | [日常与部署](scholar-daily-deployment.md#s21-总览与快捷处理) |
 | D · S22 | 课程、学位材料与个人事务 | S21 | 未实施 | [日常与部署](scholar-daily-deployment.md#s22-课程与事务) |
 | D · S23 | 日期、提醒与日历导出 | S22 | 未实施 | [日常与部署](scholar-daily-deployment.md#s23-日期与提醒) |

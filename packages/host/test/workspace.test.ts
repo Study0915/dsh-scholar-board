@@ -127,21 +127,14 @@ describe('第一次打开', () => {
     expect(kept.workspace.list().map((entry) => entry.title)).toEqual(['看板'])
   })
 
-  it('学术看板的五个种子实例显式解绑，落盘再打开仍是空的源名', async () => {
+  it('学术入口显式解绑，落盘再打开仍是空的源名', async () => {
     const home = await tempHome()
     const { workspace } = await open(home, library)
     const scholar = workspace.list().find((entry) => entry.title === '学术看板')
     const seed = (board: Board): Array<[string, string | undefined]> => board.instances
-      .filter((instance) => instance.widget === 'markdown' || ['links', 'timeline', 'list'].includes(instance.widget))
+      .filter((instance) => instance.widget === 'links')
       .map((instance) => [instance.widget, instance.source])
-    // 第一次启动就解绑：组卡两面、导航、里程碑、阅读清单，一共五张。
-    expect(seed(workspace.board(scholar?.id as string))).toEqual([
-      ['markdown', ''],
-      ['markdown', ''],
-      ['links', ''],
-      ['timeline', ''],
-      ['list', ''],
-    ])
+    expect(seed(workspace.board(scholar?.id as string))).toEqual([['links', '']])
     // 磁盘上留着空串：读盘时 `withDefaultSources` 只补 undefined 的那一些，不会把它当成没绑过。
     const onDisk = JSON.parse(await readFile(join(home, 'boards', `${scholar?.id as string}.json`), 'utf8')) as Board
     expect(seed(onDisk)).toEqual(seed(workspace.board(scholar?.id as string)))
@@ -159,8 +152,8 @@ describe('第一次打开', () => {
     const reopened = (await open(home, library)).workspace
     expect(reopened.board(workspace.list()[0]?.id as string).instances.find((instance) => instance.widget === 'weather')?.source).toBe(declared('weather'))
     // 同一块看板上没写 source 的卡片也没有被解绑成空串。
-    const countdown = workspace.board(scholar?.id as string).instances.find((instance) => instance.widget === 'countdown')
-    expect(countdown?.source === undefined || countdown.source !== '').toBe(true)
+    const overview = workspace.board(scholar?.id as string).instances.find((instance) => instance.widget === 'research-overview')
+    expect(overview?.source).toBe(declared('research-overview'))
   })
 
   it('索引版本不认识时报错并保留原文件', async () => {

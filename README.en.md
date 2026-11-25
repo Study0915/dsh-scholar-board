@@ -41,7 +41,7 @@ The **paper feed** follows new arXiv submissions by category. Open the original 
 
 ## The board itself
 
-- Several board tabs with free dragging, resizing and arranging. A fresh install lays out the Scholar board: a flip-group card for group-meeting briefs, a submission countdown, a calendar, academic links, to-dos, project milestones, a reading list, and a paper feed that follows an arXiv category.
+- Several board tabs with free dragging, resizing and arranging. A fresh Scholar board opens with the overview, meetings, literature, manuscripts, runs, the paper feed, action items and academic links. Research records start empty. Existing workspaces open with their saved layouts.
 - The widget library slides up from the bottom. Built-in widgets and the ones you write share one format: `widget.json`, `index.html`, `style.css`, plus `main.js` when a widget needs a script.
 - Each widget runs in its own sandboxed iframe: strict CSP, no network or cookies, and a MessagePort bridge to the host. Permission is bound to the content hash, so changing one byte asks again.
 - The source editor loads CodeMirror on demand and offers drafts and a real sandbox preview. Replacing every instance requires an explicit choice and a version check.
