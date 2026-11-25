@@ -19,6 +19,7 @@ interface OverviewModel {
   actionRows(records: unknown, now?: number, limit?: number): Sections
   meetingRows(records: unknown, limit?: number): Sections
   manuscriptRows(records: unknown, now?: number, limit?: number): Sections
+  nextDeadline(records: unknown[], now: number): Record<string, unknown> | undefined
   stageKey(stage: unknown): string
 }
 
@@ -50,6 +51,18 @@ describe('近期行动项', () => {
     expect(result.total).toBe(3)
     expect(result.more).toBe(2)
   })
+
+  it('逾期与今天优先，重复记录采用较新的修订', () => {
+    const result = model.actionRows([
+      ...rows,
+      { ...rows[0], revision: 2 },
+      { ...rows[0], revision: 3, status: 'done' },
+      { ...rows[0], id: 'today', due: { kind: 'date', date: '2026-11-11', timeZone: 'Asia/Shanghai' } },
+      { ...rows[0], id: 'old', due: { kind: 'date', date: '2026-11-09', timeZone: 'Asia/Shanghai' } },
+    ], now, 3)
+    expect(result.rows.map(row => row.id)).toEqual(['old', 'today', 'soon'])
+    expect(result.more).toBe(1)
+  })
 })
 
 describe('最近组会与活跃稿件', () => {
@@ -74,5 +87,12 @@ describe('最近组会与活跃稿件', () => {
     const result = model.manuscriptRows(manuscripts, now, 4)
     expect(result.rows.map((row) => row.id)).toEqual(['experiment', 'writing'])
     expect(model.stageKey('internal-review')).toBe('stageInternalReview')
+  })
+
+  it('最近稿件期限优先尚未到期的稿件，无日期时省略', () => {
+    const past = { ...manuscripts[0], id: 'past', due: { kind: 'date', date: '2026-11-09', timeZone: 'Asia/Shanghai' } }
+    expect(model.nextDeadline([past, ...manuscripts], now)?.id).toBe('experiment')
+    expect(model.nextDeadline([past, manuscripts[2]], now)?.id).toBe('past')
+    expect(model.nextDeadline([manuscripts[2]], now)).toBeUndefined()
   })
 })

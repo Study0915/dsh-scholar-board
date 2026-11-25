@@ -171,6 +171,7 @@
     }
 
     function openRecord(record) {
+      delete ctx.card.dataset.quickEntry
       app.related = Array.isArray(record.related) ? record.related.slice() : []
       app.editing = true
       app.baseline = record
@@ -194,7 +195,8 @@
       })
     }
 
-    function openNew() {
+    function openNew(quick) {
+      if (quick) ctx.card.dataset.quickEntry = 'true'
       app.related = []
       app.editing = true
       app.baseline = null
@@ -204,7 +206,10 @@
       fillForm({ title: '', status: 'todo', due: '', blocked: '', done: '', owner: undefined, collaborators: undefined, confirmers: undefined, materials: [] })
       showDetail(null, true)
       restoreDraft('new').then(function (restored) {
-        if (restored) ctx.setStatus(t('draftRestored'), 'neutral')
+        if (restored) {
+          delete ctx.card.dataset.quickEntry
+          ctx.setStatus(t('draftRestored'), 'neutral')
+        }
       })
     }
 
@@ -224,6 +229,7 @@
 
     function closeDetail(keepDraft) {
       if (nodes.detail === null) return
+      if (app.saving) return
       if (app.dirty && keepDraft !== true) {
         nodes.confirmText.textContent = t('unsavedClose')
         if (typeof nodes.confirm.showModal === 'function') nodes.confirm.showModal()
@@ -233,6 +239,7 @@
       nodes.detail.hidden = true
       if (nodes.noteWrap !== null) nodes.noteWrap.hidden = false
       delete ctx.card.dataset.editing
+      delete ctx.card.dataset.quickEntry
       if (nodes.list !== null) nodes.list.hidden = app.rows.length === 0
       app.editing = false
       app.dirty = false
@@ -360,6 +367,7 @@
       var expected = app.baseline === null ? null : app.baseline.revision
       fields.related = relations.value().length ? relations.value() : null
       var creating = app.baseline === null
+      var quick = ctx.card.dataset.quickEntry === 'true'
       app.saving = true
       nodes.saveButton.disabled = true
       nodes.saveButton.textContent = t('saving')
@@ -379,6 +387,12 @@
           return
         }
         removeDraft(creating ? 'new' : record.id, app.draftId)
+        if (creating && quick) {
+          ctx.setBanner(t('saved'), 'ok')
+          closeDetail(false)
+          ctx.refreshList(true)
+          return
+        }
         app.baseline = record
         ui.openId = record.id
         ctx.persist({ openId: record.id, draftIds: ui.draftIds })
@@ -446,18 +460,6 @@
       }, function (error) {
         app.saving = false
         ctx.setStatus(t('saveFailed') + '：' + messageOf(error), 'error')
-      })
-    }
-
-    /** 列表上的快捷完成 / 重开：不动详情，失败时刷新列表并说明原因。 */
-    function quickSet(record, status) {
-      if (!live || !pure.isStatus(status)) return
-      widget.call(WRITE, { op: 'update', id: record.id, expectedRevision: record.revision, patch: { status: status } }).then(function () {
-        ctx.setBanner('')
-        ctx.refreshList()
-      }, function (error) {
-        ctx.setBanner(pure.fill(t('quickFailed'), { reason: messageOf(error) }))
-        ctx.refreshList()
       })
     }
 
@@ -536,7 +538,6 @@
       closeDetail: closeDetail,
       save: save,
       lifeOp: lifeOp,
-      quickSet: quickSet,
       onInput: onInput,
       setStatus: setStatus,
       addMaterial: addMaterial,
