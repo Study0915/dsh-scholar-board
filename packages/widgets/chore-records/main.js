@@ -121,6 +121,8 @@
     triggerId: null
   }
   var loadTimer = null
+  var updating = new Set()
+  var rowFeedback = card.querySelector('[data-role="row-feedback"]')
 
   var rows = root.createChoreRows({
     app: app,
@@ -152,7 +154,8 @@
     put(nodes.kicker, kicker)
     if (nodes.kicker !== null) nodes.kicker.hidden = kicker === ''
     if (nodes.list !== null) nodes.list.setAttribute('aria-label', title)
-    put(nodes.newButton, t('new'))
+    put(nodes.newButton, isZh() ? '记一件事务' : 'Add an errand')
+    put(card.querySelector('[data-role="browse-label"]'), isZh() ? '筛选和历史' : 'Filters and history')
     nodes.search.setAttribute('placeholder', t('search'))
     nodes.search.setAttribute('aria-label', t('search'))
     for (var at = 0; at < nodes.tabs.length; at += 1) put(nodes.tabs[at], t(nodes.tabs[at].getAttribute('data-view')))
@@ -257,7 +260,11 @@
     app.rows = pure.viewRows(records, ui.view, ui.filter, ui.category, Date.now())
     var now = Date.now()
     var buttons = []
-    for (var at = 0; at < app.rows.length; at += 1) buttons.push(view.rowOf(app.rows[at], text, now))
+    for (var at = 0; at < app.rows.length; at += 1) {
+      var row = view.rowOf(app.rows[at], text, now)
+      if (updating.has(app.rows[at].id)) row.querySelector('[data-row-action]')?.setAttribute('disabled', '')
+      buttons.push(row)
+    }
     if (nodes.list !== null) {
       nodes.list.replaceChildren.apply(nodes.list, buttons)
       nodes.list.hidden = buttons.length === 0
@@ -340,17 +347,26 @@
     refreshList: function () { refreshList() }
   })
 
-  /** 已完成的记录可以直接归档；修订号过期时重读一次列表，把冲突留给详情里的保存路径。 */
-  function archiveRow(id) {
-    if (!live) return
+  /** 以当前修订更新单条事务，详情和关联材料仍由宿主保留。 */
+  function updateRow(id, operation, button) {
+    if (!live || updating.has(id)) return
     var record = recordById(id)
     if (record === null) return
-    widget.call(WRITE, { op: 'archive', id: record.id, expectedRevision: record.revision }).then(function () {
+    var args = { op: operation, id: id, expectedRevision: record.revision }
+    if (operation === 'update') args.patch = { status: 'done' }
+    updating.add(id)
+    button.disabled = true
+    rowFeedback.hidden = false
+    put(rowFeedback, t('saving'))
+    widget.call(WRITE, args).then(function () {
+      updating.delete(id)
       app.lastData = null
       refreshList()
-      setStatus(t('saved'), 'ok')
+      put(rowFeedback, t('saved'))
     }, function (error) {
-      setStatus(t('saveFailed') + '：' + messageOf(error), 'error')
+      updating.delete(id)
+      button.disabled = false
+      put(rowFeedback, t('saveFailed') + '：' + messageOf(error))
       app.lastData = null
       refreshList()
     })
@@ -437,10 +453,10 @@
     nodes.list.addEventListener('click', function (event) {
       var target = event.target
       if (!(target instanceof Element)) return
-      var archive = target.closest('[data-archive]')
-      if (archive !== null) {
-        var archiveId = archive.getAttribute('data-archive')
-        if (typeof archiveId === 'string') archiveRow(archiveId)
+      var action = target.closest('[data-row-action]')
+      if (action !== null) {
+        var rowId = action.closest('[data-id]')?.dataset.id
+        if (rowId !== undefined) updateRow(rowId, action.dataset.rowAction, action)
         return
       }
       var open = target.closest('[data-open]')

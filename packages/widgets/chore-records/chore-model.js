@@ -161,6 +161,11 @@
       rows.push(record)
     }
     rows.sort(function (left, right) {
+      if (view === 'active') {
+        var leftDone = left.status === 'done' || left.status === 'cancelled'
+        var rightDone = right.status === 'done' || right.status === 'cancelled'
+        if (leftDone !== rightDone) return leftDone ? 1 : -1
+      }
       var a = dateInputOf(left.due)
       var b = dateInputOf(right.due)
       if (a !== '' && b !== '' && a !== b) return a < b ? -1 : 1
