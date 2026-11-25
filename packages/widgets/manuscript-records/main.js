@@ -274,6 +274,26 @@
     app.truncated = data !== null && typeof data === 'object' && data.truncated === true
     var text = { t: t, fill: pure.fill, now: Date.now() }
     app.rows = pure.viewRows(records, ui.view, ui.stage, text.now)
+    var hero = card.querySelector('[data-role="manuscript-focus"]')
+    var current = ui.view === 'active' ? app.rows[0] : undefined
+    hero.hidden = current === undefined
+    if (current !== undefined) {
+      var stage = current.stage === 'revision' ? 'revisions' : Array.isArray(current.submissions) && current.submissions.length > 0 ? 'submissions' : 'next'
+      hero.dataset.section = stage
+      put(hero.querySelector('[data-role="focus-title"]'), current.title)
+      var deadline = pure.dueText(current) || (isZh() ? '未设期限' : 'No deadline')
+      put(hero.querySelector('[data-role="focus-date"]'), deadline)
+      var next = current.nextStep || ''
+      var latestRound = Array.isArray(current.submissions) ? current.submissions.at(-1) : undefined
+      if (stage === 'submissions' && Array.isArray(latestRound?.checklist) && latestRound.checklist.length > 0) {
+        var count = latestRound.checklist.filter(function (item) { return item.status === 'ready' }).length
+        next = count + ' / ' + latestRound.checklist.length + (isZh() ? ' 项材料已就绪' : ' materials ready')
+      }
+      put(hero.querySelector('[data-role="focus-next"]'), next)
+      put(hero.querySelector('[data-action="focus-manuscript"]'), stage === 'revisions'
+        ? (isZh() ? '查看修回' : 'View revisions')
+        : stage === 'submissions' ? (isZh() ? '查看投稿检查表' : 'Submission checklist') : (isZh() ? '更新下一步' : 'Update next step'))
+    }
     var rows = []
     for (var index = 0; index < app.rows.length; index += 1) rows.push(view.rowOf(app.rows[index], text))
     if (nodes.list !== null) {
@@ -414,6 +434,23 @@
   nodes.newButton.addEventListener('click', function () {
     app.triggerId = null
     editor.openNew()
+  })
+  put(card.querySelector('[data-role="browse-label"]'), isZh() ? '全部稿件' : 'All manuscripts')
+  card.querySelector('[data-action="focus-manuscript"]').addEventListener('click', function () {
+    var hero = card.querySelector('[data-role="manuscript-focus"]')
+    if (hero.hidden || app.rows.length === 0) return
+    var record = app.rows[0]
+    app.triggerId = record.id
+    editor.openRecord(record)
+    var fields = {
+      revisions: '[data-role="revisions-section"]',
+      submissions: '[data-role="submissions-section"]',
+      next: '[data-field="next"]'
+    }
+    var focus = card.querySelector(fields[hero.dataset.section])
+    focus.setAttribute('tabindex', '0')
+    focus.focus({ preventScroll: true })
+    focus.scrollIntoView({ block: 'start' })
   })
   nodes.retry.addEventListener('click', function () {
     app.lastData = null

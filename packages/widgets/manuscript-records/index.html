@@ -10,6 +10,8 @@
     </div>
   </header>
 
+  <details class="ms__browse">
+    <summary data-role="browse-label">全部稿件</summary>
   <div class="ms__toolbar">
     <div class="ms__tabs" role="tablist" aria-label="稿件范围">
       <button class="ms__tab" type="button" role="tab" data-view="active" aria-selected="true">活跃</button>
@@ -21,7 +23,14 @@
     <input class="ms__search" type="search" data-role="search" aria-label="搜索稿件" placeholder="搜索标题、问题、下一步与阻碍" />
   </div>
 
+  </details>
   <div class="ms__body">
+    <section class="ms__focus" data-role="manuscript-focus" hidden>
+      <span class="ms__focus-date" data-role="focus-date"></span>
+      <h3 data-role="focus-title"></h3>
+      <p data-role="focus-next"></p>
+      <button class="ms__primary" type="button" data-action="focus-manuscript"></button>
+    </section>
     <div class="t-data__scroll ms__list" data-role="list" hidden></div>
     <div class="ms__note-wrap">
       <p class="t-data__empty ms__note" data-role="note">正在读取小论文…</p>

@@ -223,8 +223,27 @@
     app.total = data !== null && typeof data === 'object' && typeof data.total === 'number' ? data.total : records.length
     app.truncated = data !== null && typeof data === 'object' && data.truncated === true
     app.rows = pure.viewRows(records, ui.view)
+    var preparing = ui.view === 'active' && app.rows.length > 0
+    var shortcut = card.querySelector('[data-action="prepare-next"]')
+    shortcut.hidden = !preparing
+    nodes.newButton.classList.toggle('mt__primary', !preparing)
+    nodes.newButton.classList.toggle('mt__ghost', preparing)
+    if (preparing) card.dataset.hasMeeting = 'true'
+    else delete card.dataset.hasMeeting
     var buttons = []
     for (var index = 0; index < app.rows.length; index += 1) buttons.push(view.rowOf(app.rows[index], text))
+    if (preparing) {
+      var upcoming = records.filter(function (record) {
+        return record.kind === 'action' && record.source?.kind === 'meeting' && record.source.id === app.rows[0].id
+          && record.status !== 'done' && record.status !== 'cancelled' && record.archived !== true && !record.deletedAt
+      }).slice(0, 2)
+      for (var activity of upcoming) {
+        var item = document.createElement('span')
+        item.className = 'mt__follow-up'
+        item.textContent = (activity.status === 'blocked' ? (isZh() ? '受阻' : 'Blocked') : (isZh() ? '待跟进' : 'Follow up')) + ' · ' + activity.title
+        buttons[0].appendChild(item)
+      }
+    }
     if (nodes.list !== null) {
       nodes.list.replaceChildren.apply(nodes.list, buttons)
       nodes.list.hidden = buttons.length === 0
@@ -334,6 +353,14 @@
   nodes.newButton.addEventListener('click', function () {
     app.triggerId = null
     editor.openNew()
+  })
+  put(card.querySelector('[data-role="browse-label"]'), isZh() ? '组会历史' : 'Meeting history')
+  var prepareButton = card.querySelector('[data-action="prepare-next"]')
+  put(prepareButton, isZh() ? '准备下次组会' : 'Prepare next meeting')
+  prepareButton.addEventListener('click', function () {
+    if (app.rows.length === 0 || ui.view !== 'active') return
+    app.triggerId = null
+    editor.openNew(app.rows[0])
   })
   nodes.retry.addEventListener('click', function () {
     app.lastData = null
