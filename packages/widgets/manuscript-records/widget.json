@@ -38,6 +38,7 @@
     "editor-deep.js",
     "editor.js"
   ],
+  "styles": ["focus.css"],
   "props": {
     "type": "object",
     "additionalProperties": false,

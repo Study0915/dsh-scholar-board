@@ -196,9 +196,11 @@
     }
 
     /** 从上次会议准备新提纲：沿用未决问题，未完成事项只列出来。 */
-    function deriveFromLast() {
+    function deriveFromLast(selected) {
       if (!live || app.baseline !== null) return
-      widget.call(READ, { kind: 'meeting' }).then(function (result) {
+      var pending = selected === undefined ? widget.call(READ, { kind: 'meeting' }) : Promise.resolve({ records: [selected] })
+      pending.then(function (result) {
+        if (!app.editing || app.baseline !== null) return
         var records = result !== null && typeof result === 'object' && Array.isArray(result.records) ? result.records : []
         var latest = records[0]
         if (latest === undefined) {
@@ -361,7 +363,7 @@
       })
     }
 
-    function openNew() {
+    function openNew(source) {
       app.related = []
       app.participants = []
       app.editing = true
@@ -379,6 +381,7 @@
       if (extra.unfinishedSection !== null) extra.unfinishedSection.hidden = true
       restoreDraft('new').then(function (restored) {
         if (restored) ctx.setStatus(t('draftRestored'), 'neutral')
+        else if (source !== undefined) deriveFromLast(source)
       })
     }
 
