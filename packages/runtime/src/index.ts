@@ -17,6 +17,7 @@ import type {
   WidgetSize,
 } from '@dsh-scholar-board/contracts'
 import { PARENT_MESSAGE_LIMIT, boxClassesOf, isParentMessage, withinLimit } from '@dsh-scholar-board/contracts'
+import type { ActionRecord, ActionStatus } from '@dsh-scholar-board/contracts'
 import type { CapabilityFace } from './capability-face'
 import { capabilityFaceOf } from './capability-face'
 import { installInspector, problemsOf } from './inspect'
@@ -33,6 +34,7 @@ import type { TemplateApplication } from './template-apply'
 
 /** 组件的公共接口，写在编写指南里的那一份。 */
 export interface WidgetApi extends WidgetHandles {
+  updateActionStatus(record: Pick<ActionRecord, 'id' | 'revision'>, status: ActionStatus): Promise<unknown>
   createRecordRelations(options: RecordRelationsOptions): RecordRelations
   createMemberDirectory(): MemberDirectory
   createTemplatePanel(options: TemplatePanelOptions): TemplatePanel
@@ -279,6 +281,9 @@ function subscribe<T>(list: Array<(value: T) => void>, handler: (value: T) => vo
 /** 装好 `window.widget`。 */
 function install(): void {
   const api: WidgetApi = {
+    updateActionStatus: (record, status) => api.call('widget-board:records.write', {
+      op: 'update', id: record.id, expectedRevision: record.revision, patch: { status },
+    }),
     createRecordRelations: options => createRecordRelations(api, options),
     createMemberDirectory: () => createMemberDirectory(api),
     createTemplatePanel: options => createTemplatePanel(api, options),

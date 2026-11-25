@@ -58,6 +58,11 @@
   line-height: 18px;
 }
 
+.ov__banner[data-tone="ok"] {
+  background: color-mix(in srgb, var(--w-tone-ok) 10%, transparent);
+  color: var(--w-tone-ok);
+}
+
 .ov__body {
   display: flex;
   flex-direction: column;
@@ -85,6 +90,33 @@
   font-weight: 600;
   line-height: 18px;
 }
+
+.ov__section[data-section="actions"] > h3 {
+  color: var(--w-color-fg);
+  font-size: var(--w-type-title);
+  letter-spacing: -0.01em;
+}
+
+.ov__section.ov__deadline {
+  padding: var(--w-space-sm) var(--w-space-md);
+  border: 1px solid var(--w-color-border);
+  border-radius: var(--w-radius-sm, 8px);
+  background: color-mix(in srgb, var(--w-color-accent) 5%, var(--w-color-surface));
+}
+
+.ov__history summary {
+  width: fit-content;
+  color: var(--w-color-muted);
+  font-size: var(--w-type-caption);
+  cursor: pointer;
+}
+
+.ov__history summary:focus-visible {
+  outline: 2px solid var(--w-color-accent);
+  outline-offset: 1px;
+}
+
+.ov__quick:disabled { opacity: .6; cursor: default; }
 
 .ov__list {
   display: flex;
@@ -343,7 +375,8 @@
   gap: var(--w-space-sm, 8px);
 }
 
-:root[data-box-height="short"] .ov__row-meta {
+:root[data-box-height="short"] .ov__row-meta .ov__next,
+:root[data-box-height="short"] .ov__deadline .ov__tag {
   display: none;
 }
 
