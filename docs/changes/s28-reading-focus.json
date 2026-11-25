@@ -1,0 +1,8 @@
+{
+  "group": "improvements",
+  "order": 1,
+  "at": "2026-11-25",
+  "external": false,
+  "zh": "文献阅读卡优先显示当前论文、阅读位置与最新笔记，支持快捷开始阅读和添加笔记；文献追踪可按需展开摘要，查重加入后打开共享记录。",
+  "en": "The literature card shows the current paper, reading position and latest note, and offers quick reading and note capture. Expand abstracts in the paper feed and open the saved shared record after duplicate checks."
+}

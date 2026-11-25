@@ -17,6 +17,7 @@ import { dueOf, fail, textOf } from './fields'
  * @returns 去空白后的文字；未填时是 `null`。
  */
 function readingText(value: unknown, field: string): string | null {
+  if (value === undefined) return null
   const text = textOf(value, field)
   if (text !== null && [...text].length > RECORDS_LIMITS.readingText) {
     fail(`${field} 最多 ${String(RECORDS_LIMITS.readingText)} 个字符`)

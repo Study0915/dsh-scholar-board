@@ -10,7 +10,7 @@
     </div>
   </header>
 
-  <div class="lt__toolbar">
+  <div class="lt__toolbar" id="lt-filters">
     <div class="lt__tabs" role="tablist" aria-label="记录范围">
       <button class="lt__tab" type="button" role="tab" data-view="active" aria-selected="true">活跃</button>
       <button class="lt__tab" type="button" role="tab" data-view="archived" aria-selected="false">归档</button>
@@ -26,12 +26,40 @@
   </div>
 
   <div class="lt__body">
+    <section class="lt__focus" data-role="reading-focus" hidden>
+      <p class="lt__focus-label" data-role="focus-stage"></p>
+      <button class="lt__focus-title" type="button" data-action="focus-open"></button>
+      <p class="lt__focus-location" data-role="focus-location"></p>
+      <p class="lt__focus-note" data-role="focus-note" hidden></p>
+      <button class="lt__primary lt__focus-action" type="button" data-action="focus-primary"></button>
+      <p class="lt__focus-feedback" data-role="focus-feedback" role="status" hidden></p>
+    </section>
     <div class="t-data__scroll lt__list" data-role="list" hidden></div>
     <div class="lt__note-wrap">
       <p class="t-data__empty lt__note" data-role="note">正在读取记录…</p>
       <button class="lt__ghost lt__retry" type="button" data-action="retry" hidden>重试</button>
     </div>
   </div>
+  <footer class="lt__browse">
+    <button class="lt__ghost" type="button" data-action="browse" aria-controls="lt-filters" aria-expanded="false">全部文献</button>
+  </footer>
+  <dialog class="lt__dialog lt__capture" data-role="reading-capture" aria-labelledby="lt-capture-title">
+    <h3 id="lt-capture-title" data-role="capture-title">记一条笔记</h3>
+    <p data-role="capture-paper"></p>
+    <label class="lt__field">
+      <span data-role="capture-location-label">阅读位置（可选）</span>
+      <input class="lt__input" type="text" maxlength="500" data-role="capture-location" />
+    </label>
+    <label class="lt__field">
+      <span data-role="capture-note-label">笔记</span>
+      <textarea class="lt__input lt__textarea" rows="3" maxlength="2000" data-role="capture-note"></textarea>
+    </label>
+    <p data-role="capture-feedback" role="status" hidden></p>
+    <div class="lt__dialog-actions">
+      <button class="lt__ghost" type="button" data-action="capture-close">关闭</button>
+      <button class="lt__primary" type="button" data-action="capture-save">保存</button>
+    </div>
+  </dialog>
 
   <section class="lt__detail" data-role="detail" hidden aria-label="记录详情">
     <div class="lt__detail-head">

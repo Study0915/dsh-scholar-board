@@ -34,8 +34,8 @@
 | B · S17 | 修回、投稿检查表与章节成果 | S16 | 已实现并通过完整验收（2026-11-16）；收据 `.debug/s17-verify.log` | [文献与论文](scholar-literature-workflow.md#s17-投稿修回与毕业论文) |
 | C · S18 | 横向需求、变更、测试、交付与验收 | S17 | 已实现并通过完整验收（2026-11-16）；收据 `.debug/s18-verify.log`；新增字段的浅深色人工视觉待确认 | [项目与协作](scholar-project-workflow.md#s18-需求与交付) |
 | C · S19 | 成员、负责事项、评审和交接 | S18 | 已实现并通过完整验收（2026-11-16）；收据 `.debug/s19-verify.log`；新增字段的浅深色人工视觉待确认 | [项目与协作](scholar-project-workflow.md#s19-分工与交接) |
-| S27 | 科研总览与行动项的快捷操作 | S19 | 实施中 | [日常工作台](scholar-daily-deployment.md#s27-科研总览与行动项) |
-| S28 | 文献追踪与继续阅读 | S27 | 未实施 | [日常工作台](scholar-daily-deployment.md#卡片体验排程) |
+| S27 | 科研总览与行动项的快捷操作 | S19 | 已实现；真实宿主跨窗口回归通过，浅深色用户核对待办 | [日常工作台](scholar-daily-deployment.md#s27-科研总览与行动项) |
+| S28 | 文献追踪与继续阅读 | S27 | 已实现；真实宿主入库与笔记回归通过，浅深色用户核对待办 | [日常工作台](scholar-daily-deployment.md#卡片体验排程) |
 | S29 | 运行记录与比较 | S28 | 未实施 | [日常工作台](scholar-daily-deployment.md#卡片体验排程) |
 | S30 | 组会与小论文 | S29 | 未实施 | [日常工作台](scholar-daily-deployment.md#卡片体验排程) |
 | S31 | 学术看板首页 | S30 | 未实施 | [日常工作台](scholar-daily-deployment.md#卡片体验排程) |
