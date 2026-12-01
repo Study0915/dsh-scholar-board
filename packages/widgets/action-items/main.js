@@ -99,14 +99,24 @@
   }
 
   var live = widget !== undefined && typeof widget.call === 'function'
-  var saved = widget !== undefined && widget.state !== null && typeof widget.state === 'object' ? widget.state : {}
+  var initialState = widget === undefined ? undefined : widget.state
+  var saved = initialState !== null && typeof initialState === 'object' ? initialState : {}
   var ui = {
     view: saved.view === 'done' || saved.view === 'archived' || saved.view === 'trash' ? saved.view : 'active',
     filter: saved.filter === 'overdue' || saved.filter === 'nodue' || saved.filter === 'blocked' ? saved.filter : 'all',
     search: '',
     browsing: false,
     openId: typeof saved.openId === 'string' ? saved.openId : null,
-    draftIds: saved.draftIds !== null && typeof saved.draftIds === 'object' ? saved.draftIds : {}
+    draftIds: saved.draftIds !== null && typeof saved.draftIds === 'object' ? Object.assign({}, saved.draftIds) : {}
+  }
+  // 沙箱先执行卡片脚本，宿主握手后才送来已有状态。只在首次握手补齐草稿索引。
+  if (initialState === undefined && widget !== undefined && typeof widget.onState === 'function') {
+    var stopInitialState = widget.onState(function (state) {
+      stopInitialState()
+      if (state !== null && typeof state === 'object' && state.draftIds !== null && typeof state.draftIds === 'object') {
+        ui.draftIds = Object.assign({}, state.draftIds, ui.draftIds)
+      }
+    })
   }
   var app = {
     rows: [],
