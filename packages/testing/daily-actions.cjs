@@ -114,6 +114,22 @@ async function run() {
     await direct.waitFor({ state: 'hidden' })
     await overview.getByText('整理组会材料', { exact: true }).waitFor()
     console.log('PASS 快捷记录、跨窗口同步、就地完成、回查与重开')
+
+    await actions.getByRole('button', { name: '记一项', exact: true }).click()
+    const draftTitle = '合成草稿：复查运行指标'
+    const draftSaved = page.waitForResponse(response => {
+      if (!response.url().endsWith(`/instance/${actionsId}/state`) || !response.ok()) return false
+      return typeof response.request().postDataJSON()?.patch?.draftIds?.new === 'string'
+    })
+    await direct.fill(draftTitle)
+    await draftSaved
+    await secondary.page.reload({ waitUntil: 'domcontentloaded' })
+    await openBoard(secondary.page)
+    const reloaded = await card(secondary.page, actionsId)
+    await reloaded.getByRole('button', { name: '记一项', exact: true }).click()
+    await reloaded.locator('[data-role="detail-state"]').filter({ hasText: '已恢复上次未保存的内容。' }).waitFor()
+    assert.equal(await reloaded.getByLabel('标题', { exact: true }).inputValue(), draftTitle)
+    console.log('PASS 行动项的草稿在卡片重新挂载后可继续编辑')
   } finally {
     try {
       await opened?.close()
