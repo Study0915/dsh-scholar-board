@@ -60,7 +60,12 @@
     var line = document.createElement('span')
     line.className = 'tp__row-snippet'
     var question = model.textOf(record, 'question')
-    line.textContent = (question === '' ? '' : question + ' · ') + model.summaryOf(record, unknown)
+    var unresolved = model.questionsOf(record).find(function (item) { return item.status !== 'resolved' })
+    line.textContent = unresolved?.text || model.textOf(record, 'nextStep') || question || model.summaryOf(record, unknown)
+    if (unresolved !== undefined) {
+      line.classList.add('w-record-emphasis')
+      line.title = unresolved.text
+    }
     sub.appendChild(line)
     var tags = document.createElement('span')
     tags.className = 'tp__tags'

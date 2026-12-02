@@ -6,11 +6,11 @@
     </div>
     <div class="at__head-aside">
       <span class="t-data__meta at__count" data-field="count"></span>
-      <button class="at__primary t-pressable" type="button" data-action="new">新建</button>
+      <button class="at__primary t-pressable" type="button" data-action="new">记一项</button>
     </div>
   </header>
 
-  <div class="at__toolbar">
+  <div class="at__toolbar" id="at-record-filters" hidden>
     <div class="at__tabs" role="tablist" aria-label="行动项范围">
       <button class="at__tab" type="button" role="tab" data-view="active" aria-selected="true">活跃</button>
       <button class="at__tab" type="button" role="tab" data-view="done" aria-selected="false">完成</button>
@@ -35,6 +35,9 @@
       <button class="at__ghost at__retry" type="button" data-action="retry" hidden>重试</button>
     </div>
   </div>
+  <footer class="at__browse">
+    <button class="at__ghost" type="button" data-action="browse" aria-controls="at-record-filters" aria-expanded="false">全部记录</button>
+  </footer>
 
   <section class="at__detail" data-role="detail" hidden aria-label="行动项详情">
     <div class="at__detail-head">
@@ -51,6 +54,8 @@
         <span class="at__label" data-role="label-title">标题</span>
         <input class="at__input" type="text" data-field="title-input" maxlength="200" autocomplete="off" />
       </label>
+      <button class="at__ghost at__expand" type="button" data-action="expand" aria-controls="at-detail-fields">更多字段</button>
+      <div class="at__extra-fields" id="at-detail-fields">
       <div class="at__field">
         <span class="at__label" data-role="label-status">状态</span>
         <div class="at__statuses" role="group" aria-label="状态">
@@ -88,6 +93,7 @@
         </div>
         <p class="at__error" data-role="material-error" role="status"></p>
       </fieldset>
+      </div>
       <div class="at__detail-actions">
         <button class="at__primary" type="button" data-action="save">保存</button>
         <button class="at__ghost" type="button" data-action="close">关闭</button>

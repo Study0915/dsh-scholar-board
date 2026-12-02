@@ -54,6 +54,7 @@
     dueChip.dataset.tone = tone
     dueChip.textContent = due === '' ? text.t('dueNone') : due
     sub.appendChild(dueChip)
+    sub.appendChild(chipOf(text.t(statusKey(record.status)), record.status))
     if (tone === 'overdue') sub.appendChild(chipOf(text.t('overdue'), 'overdue'))
     if (tone === 'today') sub.appendChild(chipOf(text.t('dueToday'), 'today'))
     if (record.status === 'blocked' && typeof record.blockedNote === 'string' && record.blockedNote.trim() !== '') {
@@ -79,8 +80,10 @@
     quick.type = 'button'
     quick.className = 'at__quick'
     quick.dataset.quick = record.status === 'done' || record.status === 'cancelled' ? 'todo' : 'done'
-    quick.textContent = quick.dataset.quick === 'done' ? text.t('quickDone') : text.t('quickReopen')
-    row.appendChild(quick)
+    quick.disabled = text.pending?.has(record.id) === true
+    quick.textContent = quick.disabled ? text.t('saving') : quick.dataset.quick === 'done' ? text.t('quickDone') : text.t('quickReopen')
+    quick.setAttribute('aria-label', quick.textContent + ' · ' + record.title)
+    if (record.archived !== true && typeof record.deletedAt !== 'string') row.appendChild(quick)
     return row
   }
 

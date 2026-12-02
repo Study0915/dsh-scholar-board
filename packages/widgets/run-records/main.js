@@ -291,7 +291,9 @@
     app.truncated = data !== null && typeof data === 'object' && data.truncated === true
     app.rows = pure.viewRows(records, ui.view, ui.status)
     var buttons = []
-    for (var index = 0; index < app.rows.length; index += 1) buttons.push(view.rowOf(app.rows[index], text, app.plansById))
+    for (var index = 0; index < app.rows.length; index += 1) {
+      buttons.push(view.rowOf(app.rows[index], text, app.plansById, index === 0 && ui.view === 'active'))
+    }
     if (nodes.list !== null) {
       nodes.list.replaceChildren.apply(nodes.list, buttons)
       nodes.list.hidden = buttons.length === 0
@@ -441,6 +443,20 @@
   nodes.newButton.addEventListener('click', function () {
     app.triggerId = null
     editor.openNew()
+  })
+  put(card.querySelector('[data-role="browse-label"]'), isZh() ? '全部运行' : 'All runs')
+  put(card.querySelector('[data-role="advanced-label"]'), isZh() ? '环境、配置与复现材料' : 'Environment and configuration')
+  var resultShortcut = card.querySelector('[data-action="show-results"]')
+  put(resultShortcut, isZh() ? '记结果' : 'Results')
+  resultShortcut.addEventListener('click', function () {
+    var target = card.querySelector('[data-action="add-result"]')
+    target.scrollIntoView({ block: 'center' })
+    target.focus({ preventScroll: true })
+  })
+  nodes.titleInput.addEventListener('keydown', function (event) {
+    if (app.baseline !== null || event.key !== 'Enter' || event.isComposing) return
+    event.preventDefault()
+    editor.save()
   })
   nodes.retry.addEventListener('click', function () {
     app.lastData = null

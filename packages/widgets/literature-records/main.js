@@ -165,6 +165,16 @@
   }
   var loadTimer = null
   var deviceName = ''
+  var browsing = false
+
+  var focus = root.createReadingFocus({
+    card: card, widget: widget, live: live, pure: pure, t: t, isZh: isZh,
+    open: function (record) {
+      app.triggerId = record.id
+      editor.openRecord(record)
+    },
+    refresh: function () { app.lastData = null; refreshList() }
+  })
 
   function persist(patch) {
     if (widget !== undefined && typeof widget.setState === 'function') widget.setState(patch)
@@ -346,6 +356,8 @@
     app.total = data !== null && typeof data === 'object' && typeof data.total === 'number' ? data.total : records.length
     app.truncated = data !== null && typeof data === 'object' && data.truncated === true
     app.rows = pure.viewRows(records, ui.view, ui.stage)
+    var hasFocus = focus.render(pure.viewRows(records, 'active', ''))
+    card.dataset.readingFocus = String(hasFocus)
     var buttons = []
     for (var index = 0; index < app.rows.length; index += 1) buttons.push(view.rowOf(app.rows[index], text))
     if (nodes.list !== null) {
@@ -433,6 +445,7 @@
     applyLabels()
     var rows = view.sampleRows()
     app.rows = rows
+    card.dataset.readingFocus = String(focus.render(rows))
     var buttons = []
     for (var at = 0; at < rows.length; at += 1) buttons.push(view.rowOf(rows[at], text))
     if (nodes.list !== null) {
@@ -450,6 +463,21 @@
   nodes.search.addEventListener('input', function () {
     ui.search = nodes.search.value.trim()
     refreshList()
+  })
+  card.querySelector('[data-action="browse"]').addEventListener('click', function (event) {
+    browsing = !browsing
+    card.dataset.browsing = String(browsing)
+    event.currentTarget.setAttribute('aria-expanded', String(browsing))
+    event.currentTarget.textContent = isZh() ? (browsing ? '返回阅读' : '全部文献') : (browsing ? 'Back to reading' : 'All papers')
+    if (browsing) nodes.search.focus()
+    if (!browsing) {
+      ui.view = 'active'
+      ui.search = ''
+      nodes.search.value = ''
+      setTabs()
+      app.lastData = null
+      refreshList()
+    }
   })
   if (nodes.stage !== null) {
     nodes.stage.addEventListener('change', function () {

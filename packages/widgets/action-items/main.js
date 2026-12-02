@@ -58,6 +58,9 @@
     noteWrap: card.querySelector('.at__note-wrap'),
     retry: card.querySelector('[data-action="retry"]'),
     newButton: card.querySelector('[data-action="new"]'),
+    browse: card.querySelector('[data-action="browse"]'),
+    toolbar: card.querySelector('.at__toolbar'),
+    expand: card.querySelector('[data-action="expand"]'),
     tabs: card.querySelectorAll('.at__tab'),
     detail: card.querySelector('[data-role="detail"]'),
     detailState: card.querySelector('[data-role="detail-state"]'),
@@ -96,13 +99,24 @@
   }
 
   var live = widget !== undefined && typeof widget.call === 'function'
-  var saved = widget !== undefined && widget.state !== null && typeof widget.state === 'object' ? widget.state : {}
+  var initialState = widget === undefined ? undefined : widget.state
+  var saved = initialState !== null && typeof initialState === 'object' ? initialState : {}
   var ui = {
     view: saved.view === 'done' || saved.view === 'archived' || saved.view === 'trash' ? saved.view : 'active',
     filter: saved.filter === 'overdue' || saved.filter === 'nodue' || saved.filter === 'blocked' ? saved.filter : 'all',
     search: '',
+    browsing: false,
     openId: typeof saved.openId === 'string' ? saved.openId : null,
-    draftIds: saved.draftIds !== null && typeof saved.draftIds === 'object' ? saved.draftIds : {}
+    draftIds: saved.draftIds !== null && typeof saved.draftIds === 'object' ? Object.assign({}, saved.draftIds) : {}
+  }
+  // 沙箱先执行卡片脚本，宿主握手后才送来已有状态。只在首次握手补齐草稿索引。
+  if (initialState === undefined && widget !== undefined && typeof widget.onState === 'function') {
+    var stopInitialState = widget.onState(function (state) {
+      stopInitialState()
+      if (state !== null && typeof state === 'object' && state.draftIds !== null && typeof state.draftIds === 'object') {
+        ui.draftIds = Object.assign({}, state.draftIds, ui.draftIds)
+      }
+    })
   }
   var app = {
     rows: [],
@@ -123,6 +137,8 @@
     triggerId: null
   }
   var loadTimer = null
+  var requestId = 0
+  var pendingStatuses = new Set()
 
   function persist(patch) {
     if (widget !== undefined && typeof widget.setState === 'function') widget.setState(patch)
@@ -135,10 +151,11 @@
     put(nodes.sr, message)
   }
 
-  function setBanner(message) {
+  function setBanner(message, tone) {
     if (nodes.banner === null) return
     put(nodes.banner, message)
     nodes.banner.hidden = message === ''
+    nodes.banner.dataset.tone = tone || 'neutral'
   }
 
   function applyLabels() {
@@ -150,6 +167,8 @@
     if (nodes.kicker !== null) nodes.kicker.hidden = kicker === ''
     if (nodes.list !== null) nodes.list.setAttribute('aria-label', title)
     put(nodes.newButton, t('new'))
+    put(nodes.expand, t('expand'))
+    put(card.querySelector('[data-action="back"]'), t('back'))
     nodes.search.setAttribute('placeholder', t('search'))
     nodes.search.setAttribute('aria-label', t('search'))
     for (var at = 0; at < nodes.tabs.length; at += 1) put(nodes.tabs[at], t(nodes.tabs[at].getAttribute('data-view')))
@@ -207,6 +226,9 @@
   }
 
   function setTabs() {
+    nodes.toolbar.hidden = !ui.browsing
+    nodes.browse.setAttribute('aria-expanded', String(ui.browsing))
+    put(nodes.browse, t(ui.browsing ? 'hideBrowse' : 'browse'))
     for (var at = 0; at < nodes.tabs.length; at += 1) {
       var button = nodes.tabs[at]
       var selected = button.getAttribute('data-view') === ui.view
@@ -219,24 +241,37 @@
     }
   }
 
+  function currentView() { return ui.browsing ? ui.view : 'active' }
+  function currentFilter() { return ui.browsing ? ui.filter : 'all' }
+
   function renderData(data) {
     var records = data !== null && typeof data === 'object' && Array.isArray(data.records) ? data.records : []
-    app.lastData = data !== null && typeof data === 'object' ? data : null
     app.quota = data !== null && typeof data === 'object' && data.quota !== null && typeof data.quota === 'object' ? data.quota : null
     app.total = data !== null && typeof data === 'object' && typeof data.total === 'number' ? data.total : records.length
     app.truncated = data !== null && typeof data === 'object' && data.truncated === true
-    var text = { t: t, fill: pure.fill, now: Date.now() }
-    app.rows = pure.viewRows(records, ui.view, ui.filter, text.now)
+    var text = { t: t, fill: pure.fill, now: Date.now(), pending: pendingStatuses }
+    var selectedView = currentView()
+    var visible = pure.viewRows(records, selectedView, currentFilter(), text.now)
+    app.rows = ui.browsing ? visible : visible.slice(0, 3)
     var rows = []
     for (var index = 0; index < app.rows.length; index += 1) rows.push(view.rowOf(app.rows[index], text))
     if (nodes.list !== null) {
+      var focused = document.activeElement
+      var focusedRow = focused?.closest('.at__row')
+      var scrollTop = nodes.list.scrollTop
       nodes.list.replaceChildren.apply(nodes.list, rows)
-      nodes.list.hidden = rows.length === 0
+      nodes.list.hidden = app.editing || rows.length === 0
+      if (!nodes.list.hidden) {
+        nodes.list.scrollTop = scrollTop
+        var next = rows.find(function (row) { return row.dataset.id === focusedRow?.dataset.id })
+        if (next !== undefined) next.querySelector(focused.classList.contains('at__quick') ? '.at__quick' : '.at__open')?.focus({ preventScroll: true })
+        else if (focusedRow) nodes.newButton.focus({ preventScroll: true })
+      }
     }
-    countLine(app.rows)
+    countLine(visible)
     if (rows.length === 0) {
-      setNote(ui.search !== '' ? t('emptySearch') : ui.view === 'done' ? t('emptyDone') : ui.view === 'archived' ? t('emptyArchived') : ui.view === 'trash' ? t('emptyTrash') : t('emptyActive'))
-    } else if (app.truncated) {
+      setNote(ui.browsing && (ui.search !== '' || currentFilter() !== 'all') ? t('emptySearch') : selectedView === 'done' ? t('emptyDone') : selectedView === 'archived' ? t('emptyArchived') : selectedView === 'trash' ? t('emptyTrash') : t('emptyActive'))
+    } else if (ui.browsing && app.truncated) {
       setNote(pure.fill(t('truncated'), { n: app.rows.length, total: app.total }))
     } else {
       setNote('')
@@ -245,22 +280,27 @@
     restoreOpenOnce()
   }
 
-  function refreshList() {
+  function refreshList(force) {
     if (!live) {
       renderSample()
       return
     }
-    if (ui.search === '' && app.lastData !== null && (ui.view === 'active' || ui.view === 'done')) {
+    var current = ++requestId
+    var selectedView = currentView()
+    var search = ui.browsing ? ui.search : ''
+    if (!force && search === '' && app.lastData !== null && (selectedView === 'active' || selectedView === 'done')) {
       renderData(app.lastData)
       return
     }
     var query = { kind: 'action' }
-    if (ui.search !== '') query.search = ui.search
-    if (ui.view === 'archived') query.includeArchived = true
-    if (ui.view === 'trash') query.includeTrashed = true
+    if (search !== '') query.search = search
+    if (selectedView === 'archived') query.includeArchived = true
+    if (selectedView === 'trash') query.includeTrashed = true
     widget.call(READ, query).then(function (data) {
+      if (current !== requestId) return
       renderData(data)
     }, function (error) {
+      if (current !== requestId) return
       card.dataset.state = 'failed'
       setNote(t('failed') + '：' + messageOf(error), { retry: true })
     })
@@ -299,7 +339,7 @@
     setStatus: setStatus,
     setBanner: setBanner,
     persist: persist,
-    refreshList: function () { refreshList() }
+    refreshList: refreshList
   })
 
   function renderSample() {
@@ -318,8 +358,16 @@
     card.dataset.state = 'ready'
     nodes.newButton.disabled = true
     nodes.search.disabled = true
+    nodes.browse.disabled = true
+    nodes.list.querySelectorAll('button').forEach(function (button) { button.disabled = true })
   }
 
+  nodes.browse.addEventListener('click', function () {
+    ui.browsing = !ui.browsing
+    setTabs()
+    refreshList()
+    if (ui.browsing) nodes.toolbar.querySelector('[aria-selected="true"]')?.focus()
+  })
   nodes.search.addEventListener('input', function () {
     ui.search = nodes.search.value.trim()
     refreshList()
@@ -331,7 +379,6 @@
       ui.view = wanted
       persist({ view: wanted })
       setTabs()
-      app.lastData = null
       setNote(t('loading'))
       card.dataset.state = 'loading'
       refreshList()
@@ -344,12 +391,21 @@
       ui.filter = wanted
       persist({ filter: wanted })
       setTabs()
-      if (app.lastData !== null) renderData(app.lastData)
+      refreshList()
     })
   }
   nodes.newButton.addEventListener('click', function () {
     app.triggerId = null
-    editor.openNew()
+    editor.openNew(true)
+  })
+  nodes.expand.addEventListener('click', function () {
+    delete card.dataset.quickEntry
+    card.querySelector('[data-field="due-input"]').focus()
+  })
+  nodes.titleInput.addEventListener('keydown', function (event) {
+    if (card.dataset.quickEntry !== 'true' || event.key !== 'Enter' || event.isComposing) return
+    event.preventDefault()
+    editor.save()
   })
   nodes.retry.addEventListener('click', function () {
     app.lastData = null
@@ -365,7 +421,33 @@
         var quickId = quickRow === null ? null : quickRow.getAttribute('data-id')
         for (var at = 0; at < app.rows.length; at += 1) {
           if (app.rows[at].id === quickId) {
-            editor.quickSet(app.rows[at], quick.getAttribute('data-quick'))
+            var record = app.rows[at]
+            if (pendingStatuses.has(record.id)) return
+            var status = quick.getAttribute('data-quick')
+            var hadFocus = document.activeElement === quick
+            pendingStatuses.add(record.id)
+            quick.disabled = true
+            quick.textContent = t('saving')
+            setBanner(t('saving'))
+            widget.updateActionStatus(record, status).then(function (result) {
+              pendingStatuses.delete(record.id)
+              if (app.lastData !== null) {
+                app.lastData = { ...app.lastData, records: app.lastData.records.map(function (item) {
+                  return item.id === record.id && item.revision < result.record.revision ? result.record : item
+                }) }
+              }
+              setBanner(t('saved'), 'ok')
+              refreshList()
+              if (hadFocus && document.activeElement === document.body) nodes.newButton.focus()
+            }, function (error) {
+              pendingStatuses.delete(record.id)
+              setBanner(pure.fill(t('quickFailed'), { reason: messageOf(error) }), 'error')
+              if (quick.isConnected) {
+                quick.disabled = false
+                quick.textContent = t(status === 'done' ? 'quickDone' : 'quickReopen')
+              }
+              refreshList(true)
+            })
             return
           }
         }
@@ -448,6 +530,7 @@
     }
     var initial = widget.data
     if (initial !== null && initial !== undefined) {
+      app.lastData = initial
       renderData(initial)
     } else {
       setNote(t('loading'))
@@ -461,12 +544,8 @@
     if (typeof widget.onData === 'function') {
       widget.onData(function (data) {
         if (loadTimer !== null) { window.clearTimeout(loadTimer); loadTimer = null }
-        if (ui.search === '' && (ui.view === 'active' || ui.view === 'done')) {
-          renderData(data)
-        } else {
-          app.lastData = data
-          refreshList()
-        }
+        app.lastData = data
+        refreshList()
       })
     }
   }

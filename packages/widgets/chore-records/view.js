@@ -79,12 +79,14 @@
     sub.appendChild(tags)
     open.appendChild(sub)
     row.appendChild(open)
-    if (record.status === 'done' && record.archived !== true && typeof record.deletedAt !== 'string') {
+    if (record.status !== 'cancelled' && record.archived !== true && typeof record.deletedAt !== 'string') {
       var archive = document.createElement('button')
       archive.type = 'button'
       archive.className = 'ch__ghost ch__row-archive'
-      archive.textContent = text.t('archiveDone')
-      archive.dataset.archive = record.id
+      var completed = record.status === 'done'
+      archive.textContent = text.t(completed ? 'archiveDone' : 'statusDone')
+      archive.dataset.rowAction = completed ? 'archive' : 'update'
+      archive.setAttribute('aria-label', archive.textContent + ' · ' + record.title)
       row.appendChild(archive)
     }
     return row

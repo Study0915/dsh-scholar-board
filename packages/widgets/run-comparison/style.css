@@ -21,6 +21,11 @@
   color: var(--w-color-on-accent, #fff);
 }
 
+.rc__conditions > summary { cursor: pointer; }
+.rc__conditions[open] > summary { margin-bottom: var(--w-space-sm); }
+.rc__metric-focus { margin: var(--w-space-xs) 0; }
+:root[data-size="preview"] .rc__metric-focus { display: none; }
+
 .rc__ghost {
   border-color: color-mix(in srgb, var(--w-color-border, #e5e7eb) 88%, transparent);
   background: transparent;

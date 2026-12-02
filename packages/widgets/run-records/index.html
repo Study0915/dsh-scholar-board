@@ -10,6 +10,8 @@
     </div>
   </header>
 
+  <details class="rr__browse">
+    <summary data-role="browse-label">全部运行</summary>
   <div class="rr__toolbar">
     <div class="rr__tabs" role="tablist" aria-label="记录范围">
       <button class="rr__tab" type="button" role="tab" data-view="active" aria-selected="true">活跃</button>
@@ -27,6 +29,7 @@
     <input class="rr__search" type="search" data-role="search" aria-label="搜索记录" placeholder="搜索标题、方案、环境与结果" />
   </div>
 
+  </details>
   <div class="rr__body">
     <div class="t-data__scroll rr__list" data-role="list" hidden></div>
     <div class="rr__note-wrap">
@@ -40,6 +43,7 @@
       <button class="rr__ghost rr__back" type="button" data-action="back">返回</button>
       <span class="rr__state" data-role="detail-state"></span>
       <span class="rr__spacer"></span>
+      <button class="rr__ghost" type="button" data-action="show-results">记结果</button>
       <button class="rr__ghost" type="button" data-action="archive" hidden>归档</button>
       <button class="rr__ghost" type="button" data-action="restore" hidden>恢复</button>
       <button class="rr__ghost rr__danger" type="button" data-action="trash" hidden>移入回收站</button>
@@ -67,6 +71,8 @@
         </label>
       </div>
       <p class="rr__note-line" data-role="plan-hint"></p>
+      <details class="rr__advanced">
+        <summary data-role="advanced-label">环境、配置与复现材料</summary>
       <div class="rr__pair">
         <label class="rr__field">
           <span class="rr__label" data-role="label-repository">代码仓库</span>
@@ -94,13 +100,7 @@
         <ul class="rr__entry-list" data-role="config"></ul>
         <button class="rr__ghost" type="button" data-action="add-config">添加配置</button>
       </fieldset>
-      <fieldset class="rr__entries">
-        <legend class="rr__label" data-role="label-metrics">观测指标</legend>
-        <ul class="rr__entry-list" data-role="metrics"></ul>
-        <button class="rr__ghost" type="button" data-action="add-metric">添加指标</button>
-      </fieldset>
       <p class="rr__note-line" data-role="entries-hint"></p>
-      <p class="rr__error" data-role="entry-error" role="status"></p>
       <label class="rr__field">
         <span class="rr__label" data-role="label-environment">环境</span>
         <input class="rr__input" type="text" data-field="environment-input" autocomplete="off" />
@@ -129,6 +129,13 @@
       </div>
       <p class="rr__note-line" data-role="time-hint"></p>
       <p class="rr__error" data-role="time-error" role="status"></p>
+      </details>
+      <fieldset class="rr__entries">
+        <legend class="rr__label" data-role="label-metrics">观测指标</legend>
+        <ul class="rr__entry-list" data-role="metrics"></ul>
+        <button class="rr__ghost" type="button" data-action="add-metric">添加指标</button>
+      </fieldset>
+      <p class="rr__error" data-role="entry-error" role="status"></p>
       <fieldset class="rr__entries">
         <legend class="rr__label" data-role="label-results">结果</legend>
         <ul class="rr__result-list" data-role="results"></ul>

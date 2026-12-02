@@ -253,15 +253,14 @@
   line-height: 16px;
 }
 
-.paper-feed-card__summary {
-  display: block;
-  overflow: hidden;
+.paper-feed-card__abstract {
   color: var(--w-color-muted, #6b7684);
   font-size: var(--w-type-caption, 12px);
-  line-height: 16px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.5;
 }
+
+.paper-feed-card__abstract summary { width: fit-content; cursor: pointer; }
+.paper-feed-card__abstract p { margin: var(--w-space-xs) 0; overflow-wrap: anywhere; }
 
 .paper-feed-card__open:focus-visible {
   outline: 2px solid var(--w-color-accent, #2563eb);
@@ -316,11 +315,6 @@
   }
 }
 
-/* 矮盒子：摘要收掉、行距收紧，标题与作者日期仍然读得到。 */
-:root[data-box-height="short"] .paper-feed-card__summary {
-  display: none;
-}
-
 :root[data-box-height="short"] .paper-feed-card__row {
   padding-block: var(--w-space-xs, 4px);
 }
@@ -346,6 +340,8 @@
   padding: var(--w-space-md, 12px);
 }
 
-:root[data-size="preview"] .paper-feed-card__head-actions {
+:root[data-size="preview"] .paper-feed-card__head-actions,
+:root[data-size="preview"] .paper-feed-card__abstract,
+:root[data-size="preview"] .paper-feed-card__actions {
   display: none;
 }

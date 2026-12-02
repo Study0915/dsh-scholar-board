@@ -181,6 +181,14 @@
   white-space: nowrap;
 }
 
+.ts__chapter-meter {
+  display: block;
+  width: 100%;
+  height: var(--w-space-xs);
+  margin: var(--w-space-sm) 0;
+  accent-color: var(--w-color-accent);
+}
+
 .ts__row-sub {
   display: flex;
   align-items: center;

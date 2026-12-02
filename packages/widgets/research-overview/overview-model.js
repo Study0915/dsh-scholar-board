@@ -88,20 +88,27 @@
     if (a !== null && b !== null && a !== b) return a < b ? -1 : 1
     if (a !== null && b === null) return -1
     if (a === null && b !== null) return 1
-    return String(right.updatedAt).localeCompare(String(left.updatedAt))
+    return String(right.updatedAt).localeCompare(String(left.updatedAt)) || String(left.id).localeCompare(String(right.id))
   }
 
   /** 近期行动项：待办、进行中与受阻，按期限从早到晚，没期限的按更新排。 */
   function actionRows(records, now, limit) {
     var list = Array.isArray(records) ? records : []
-    var rows = []
+    var unique = new Map()
     for (var at = 0; at < list.length; at += 1) {
       var record = list[at]
-      if (!alive(record) || record.kind !== 'action') continue
-      if (record.status === 'done' || record.status === 'cancelled') continue
-      rows.push(record)
+      if (record === null || typeof record !== 'object' || record.kind !== 'action') continue
+      var previous = unique.get(record.id)
+      if (previous === undefined || Number(record.revision ?? 0) > Number(previous.revision ?? 0)) unique.set(record.id, record)
     }
-    rows.sort(byDueThenUpdated)
+    var rows = Array.from(unique.values()).filter(function (record) {
+      return alive(record) && record.status !== 'done' && record.status !== 'cancelled'
+    })
+    var priority = { overdue: 0, today: 1, near: 2, open: 2, none: 3 }
+    var rank = new Map(rows.map(function (record) { return [record.id, priority[dueTone(record, now)]] }))
+    rows.sort(function (left, right) {
+      return rank.get(left.id) - rank.get(right.id) || byDueThenUpdated(left, right)
+    })
     return section(rows, rows.length, typeof limit === 'number' ? limit : 5)
   }
 
@@ -137,6 +144,14 @@
     return section(rows, rows.length, typeof limit === 'number' ? limit : 4)
   }
 
+  /** 先看尚未过去的明确期限；全过期时显示最近一次，保留它的逾期状态。 */
+  function nextDeadline(records, now) {
+    var dated = manuscriptRows(records, now, records.length).rows.filter(function (record) {
+      return dueTone(record, now) !== 'none'
+    })
+    return dated.find(function (record) { return dueTone(record, now) !== 'overdue' }) || dated[dated.length - 1]
+  }
+
   function stageKey(stage) {
     if (stage === 'experiment') return 'stageExperiment'
     if (stage === 'writing') return 'stageWriting'
@@ -165,6 +180,7 @@
     actionRows: actionRows,
     meetingRows: meetingRows,
     manuscriptRows: manuscriptRows,
+    nextDeadline: nextDeadline,
     stageKey: stageKey,
     fill: fill
   }

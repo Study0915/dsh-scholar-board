@@ -160,7 +160,8 @@
     put(nodes.kicker, kicker)
     if (nodes.kicker !== null) nodes.kicker.hidden = kicker === ''
     if (nodes.list !== null) nodes.list.setAttribute('aria-label', title)
-    put(nodes.newButton, t('new'))
+    put(nodes.newButton, isZh() ? '新建毕业论文' : 'New thesis')
+    put(card.querySelector('[data-role="browse-label"]'), isZh() ? '论文记录' : 'Browse theses')
     nodes.search.setAttribute('placeholder', t('search'))
     nodes.search.setAttribute('aria-label', t('search'))
     for (var at = 0; at < nodes.tabs.length; at += 1) put(nodes.tabs[at], t(nodes.tabs[at].getAttribute('data-view')))

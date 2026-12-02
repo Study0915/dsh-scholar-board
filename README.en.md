@@ -14,7 +14,7 @@ A scholar board plugin for DeepSeek Harness. A page of draggable, resizable widg
 | Card | What it holds |
 |---|---|
 | Group meeting | Brief, discussion feedback, open questions and materials. Feedback creates an action item that keeps its source; a new meeting can be prepared from the last one; the outline copies as Markdown |
-| Action items | Status, optional due date, blockers and completion note; filters for upcoming, overdue, no due date and blocked; completed items stay in history |
+| Action items | Capture and complete a task in place, with due dates, blockers and completion notes. Find search, completed items, archive and trash under All records |
 | Manuscript | Research question, stage and stage history, next step, blockers, target venue and submission date; a figure and table list, submission rounds and revision items trace feedback to the change and evidence |
 | Literature | To read, reading and understood, with authors, venue, year, source link and your own understanding; a feed abstract never becomes your notes |
 | Research notes | Derivation, simulation or experiment with the research question, environment, seeds, parameters and metrics with units, conclusion and result materials |
@@ -22,9 +22,9 @@ A scholar board plugin for DeepSeek Harness. A page of draggable, resizable widg
 | Project | Requirement summary, your own tasks, deliverable versions, communication conclusions, acceptance milestones and open issues; the default template keeps no contract amounts, quotes or payment milestones |
 | Course | Courses grouped by term with assignments, exams and study notes; a coming-up section lines up open dated work across courses |
 | Other tasks | Errands outside courses and papers under custom categories, ordered by due date with filters for overdue, next seven days and no due date, archivable when done |
-| Research overview | Recent action items, the latest meetings and active manuscripts on one page; complete an action item in place and expand its source meeting |
+| Research overview | See three open actions and the next manuscript deadline first. Add or complete an action in place, expand recent meetings, or follow a source |
 
-There is also a **paper feed** card: new arXiv submissions by category, one paper per row with title, authors, submission date and a one-line abstract. A row opens its abs page; Add to board turns it into a literature item to read.
+The **paper feed** follows new arXiv submissions by category. Open the original from its title, expand the abstract, or check for duplicates and add it to reading. The **literature** card shows your current paper, reading position and latest note, with an action to capture the next note.
 
 ## How records work
 
@@ -41,7 +41,7 @@ There is also a **paper feed** card: new arXiv submissions by category, one pape
 
 ## The board itself
 
-- Several board tabs with free dragging, resizing and arranging. A fresh install lays out the Scholar board: a flip-group card for group-meeting briefs, a submission countdown, a calendar, academic links, to-dos, project milestones, a reading list, and a paper feed that follows an arXiv category.
+- Several board tabs with free dragging, resizing and arranging. A fresh Scholar board opens with the overview, meetings, literature, manuscripts, runs, the paper feed, action items and academic links. Research records start empty. Existing workspaces open with their saved layouts.
 - The widget library slides up from the bottom. Built-in widgets and the ones you write share one format: `widget.json`, `index.html`, `style.css`, plus `main.js` when a widget needs a script.
 - Each widget runs in its own sandboxed iframe: strict CSP, no network or cookies, and a MessagePort bridge to the host. Permission is bound to the content hash, so changing one byte asks again.
 - The source editor loads CodeMirror on demand and offers drafts and a real sandbox preview. Replacing every instance requires an explicit choice and a version check.
