@@ -169,6 +169,7 @@
     function showDetail(record, focus) {
       if (nodes.detail === null) return
       var trashed = record !== null && typeof record.deletedAt === 'string'
+      ctx.card.querySelector('[data-action="show-results"]').hidden = record === null || trashed
       nodes.detail.hidden = false
       ctx.card.dataset.editing = 'true'
       if (nodes.list !== null) nodes.list.hidden = true
@@ -227,6 +228,7 @@
 
     function closeDetail(keepDraft) {
       if (nodes.detail === null) return
+      if (app.saving) return
       if (app.dirty && keepDraft !== true) {
         nodes.confirmText.textContent = t('unsavedClose')
         if (typeof nodes.confirm.showModal === 'function') nodes.confirm.showModal()

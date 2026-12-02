@@ -1,0 +1,8 @@
+{
+  "group": "improvements",
+  "order": 1,
+  "at": "2026-11-25",
+  "external": false,
+  "zh": "首次安装的学术看板以总览、组会、文献、稿件和运行为主，正式记录从空白开始；升级后读取用户原有布局。",
+  "en": "New Scholar workspaces start with the overview, meetings, literature, manuscripts and runs, with an empty record store. Existing workspaces keep their saved layouts."
+}

@@ -7,7 +7,8 @@
   root.RunRecordsCopy = {
     title: { zh: "运行记录", en: "Run records" },
     kicker: { zh: "配置、结果与来源", en: "Configurations, results and sources" },
-    new: { zh: "新建", en: "New" },
+    new: { zh: "记一次运行", en: "Log a run" },
+    metricMissing: { zh: "未记录指标", en: "No metric recorded" },
     search: { zh: "搜索标题、方案、环境与结果", en: "Search titles, plans, environments and results" },
     active: { zh: "活跃", en: "Active" },
     archived: { zh: "归档", en: "Archived" },

@@ -145,7 +145,8 @@
     put(nodes.kicker, kicker)
     if (nodes.kicker !== null) nodes.kicker.hidden = kicker === ''
     if (nodes.list !== null) nodes.list.setAttribute('aria-label', title)
-    put(nodes.newButton, t('new'))
+    put(nodes.newButton, isZh() ? '新建课题' : 'New topic')
+    put(card.querySelector('[data-role="browse-label"]'), isZh() ? '课题记录' : 'Browse topics')
     nodes.search.setAttribute('placeholder', t('search'))
     nodes.search.setAttribute('aria-label', t('search'))
     for (var at = 0; at < nodes.tabs.length; at += 1) {

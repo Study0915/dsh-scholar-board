@@ -10,6 +10,8 @@
     </div>
   </header>
 
+  <details class="w-record-browse">
+    <summary data-role="browse-label">全部课程</summary>
   <div class="cs__toolbar">
     <div class="cs__tabs" role="tablist" aria-label="记录范围">
       <button class="cs__tab" type="button" role="tab" data-view="active" aria-selected="true">活跃</button>
@@ -19,8 +21,9 @@
     <input class="cs__search" type="search" data-role="search" aria-label="搜索记录" placeholder="搜索课程、学期、笔记与事项" />
   </div>
 
+  </details>
   <div class="cs__body">
-    <section class="cs__recent" data-role="recent" hidden aria-label="近期事项">
+    <section class="cs__recent w-record-agenda" data-role="recent" hidden aria-label="近期事项">
       <div class="cs__recent-head">
         <span class="cs__recent-title" data-role="recent-label">近期事项</span>
         <span class="cs__recent-more" data-role="recent-more"></span>

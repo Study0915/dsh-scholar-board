@@ -1,0 +1,8 @@
+{
+  "group": "improvements",
+  "order": 1,
+  "at": "2026-11-25",
+  "external": false,
+  "zh": "逐卡调整课题、研究记录、毕业论文、横向项目、成员、课程和其他事务。突出待解问题、结论、章节进度、交付与近期事项。课程可从待办直达该项状态，事务可当场完成。",
+  "en": "Updates topic, research, thesis, project, member, course and errand cards to surface questions, findings, chapter progress, deliverables and upcoming work. Jump from a course deadline to its status or complete an errand in place."
+}

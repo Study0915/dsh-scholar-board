@@ -1,0 +1,8 @@
+{
+  "group": "improvements",
+  "order": 1,
+  "at": "2026-11-25",
+  "external": false,
+  "zh": "科研总览优先显示三条待处理行动和最近稿件期限。两张卡均支持快捷记录与就地完成，行动项卡的搜索和生命周期筛选收进「全部记录」。",
+  "en": "Research overview prioritizes three open actions and the next manuscript deadline. Both cards support quick capture and completion in place. Find search and lifecycle filters under All records on the Action items card."
+}

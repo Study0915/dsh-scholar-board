@@ -66,8 +66,14 @@
     tags.className = 'pj__tags'
     var requirements = model.requirementsOf(record)
     if (requirements.length > 0) tags.appendChild(tagOf(text.fill(text.t('requirementsCount'), { n: requirements.length }), 'reading'))
-    var deliverable = model.deliverablesOf(record)[0]
-    if (deliverable !== undefined) tags.appendChild(tagOf(model.deliverableLine(deliverable, text), 'reading'))
+    var deliverables = model.deliverablesOf(record)
+    var deliverable = deliverables.find(function (item) { return item.status !== 'accepted' }) ?? deliverables[0]
+    if (deliverable !== undefined) {
+      var delivery = document.createElement('span')
+      delivery.className = 'w-record-emphasis'
+      delivery.textContent = model.deliverableLine(deliverable, text)
+      row.appendChild(delivery)
+    }
     var materials = Array.isArray(record.materials) ? record.materials.length : 0
     if (materials > 0) tags.appendChild(tagOf(text.fill(text.t('materials'), { n: materials }), 'material'))
     var left = model.daysLeft(record)

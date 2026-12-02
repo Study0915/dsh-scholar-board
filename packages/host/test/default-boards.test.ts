@@ -83,28 +83,20 @@ describe('第一次启动的看板', () => {
     }
   })
 
-  it('「学术看板」按清单铺卡：组会组卡与倒数在第一行，日历、导航与待办在第二行，里程碑与清单在第三行，文献追踪独占第四行', () => {
+  it('「学术看板」按总览、组会、文献、稿件、运行与追踪的顺序铺卡', () => {
     const [, scholar] = seedBoards(records)
-    expect(widgetsOf(scholar)).toEqual(['markdown', 'markdown', 'countdown', 'calendar', 'links', 'todo', 'timeline', 'list', 'paper-feed'])
+    expect(widgetsOf(scholar)).toEqual(['research-overview', 'meeting-records', 'literature-records', 'manuscript-records', 'run-records', 'paper-feed', 'action-items', 'links'])
     expect(scholar.instances.map((instance) => instance.layout)).toEqual([
-      { x: 0, y: 0, w: 2, h: 22 },
       { x: 0, y: 0, w: 2, h: 22 },
       { x: 2, y: 0, w: 1, h: 22 },
       { x: 0, y: 24, w: 1, h: 22 },
-      { x: 1, y: 24, w: 1, h: 22 },
-      { x: 2, y: 24, w: 1, h: 22 },
-      { x: 0, y: 48, w: 2, h: 18 },
-      { x: 2, y: 48, w: 1, h: 18 },
-      { x: 0, y: 68, w: 3, h: 22 },
+      { x: 1, y: 24, w: 2, h: 22 },
+      { x: 0, y: 48, w: 2, h: 22 },
+      { x: 2, y: 48, w: 1, h: 22 },
+      { x: 0, y: 72, w: 1, h: 18 },
+      { x: 1, y: 72, w: 2, h: 18 },
     ])
-    const [front, back] = scholar.instances.filter((instance) => instance.group !== undefined)
-    expect(front?.group).toMatchObject({ template: 'flip', side: 'front' })
-    expect(back?.group).toMatchObject({ template: 'flip', side: 'back' })
-    expect(front?.group?.id).toBe(back?.group?.id)
-    expect(front?.props).toMatchObject({ title: '组会汇报 · 要点' })
-    expect(back?.props).toMatchObject({ title: '组会汇报 · 笔记' })
-    expect((front?.data as { markdown: string }).markdown).toContain('本周进展')
-    expect((back?.data as { markdown: string }).markdown).toContain('讨论记录')
+    expect(scholar.instances.every(instance => instance.group === undefined)).toBe(true)
   })
 
   it('「学术看板」每行同高、互不重叠，三列的窗口里不被推乱', () => {
@@ -123,15 +115,11 @@ describe('第一次启动的看板', () => {
     for (const instance of cards) expect(placed[instance.id]?.y, `${instance.widget} 在三列里被推开`).toBe(instance.layout.y)
   })
 
-  it('「学术看板」不虚构事实：倒数没有日期，里程碑与阅读清单留空，导航都是公开学术站点', () => {
+  it('「学术看板」的科研记录没有填入示例数据，导航是公开学术站点', () => {
     const [, scholar] = seedBoards(records)
-    const countdown = scholar.instances.find((instance) => instance.widget === 'countdown')
-    expect(countdown?.props).toMatchObject({ name: '下一投稿截止' })
-    expect(countdown?.props).not.toHaveProperty('date')
-    for (const widget of ['timeline', 'list']) {
-      const instance = scholar.instances.find((entry) => entry.widget === widget)
-      expect((instance?.data as { items: unknown[] }).items).toEqual([])
-    }
+    const academic = scholar.instances.filter(instance => instance.source === 'widget-board:records')
+    expect(academic).toHaveLength(6)
+    for (const instance of academic) expect(instance.data).toBeNull()
     const links = scholar.instances.find((instance) => instance.widget === 'links')
     const items = (links?.data as { items: { title: string, url: string }[] }).items
     expect(items.map((item) => item.url)).toEqual([
@@ -144,20 +132,12 @@ describe('第一次启动的看板', () => {
     for (const item of items) expect(new URL(item.url).protocol).toBe('https:')
   })
 
-  it('五个写了内容的实例显式解绑数据源，其余卡片照旧接上组件声明的默认源', () => {
+  it('只有静态学术入口解绑，科研卡接上各自的数据源', () => {
     const [, scholar, gallery] = seedBoards(records)
     // 解绑写成空串：字段还在，只是指向不到任何源（`withDefaultSources` 只补 undefined）。
-    const unbound = (instance: BoardInstance | undefined): boolean => instance?.source === ''
-    const [front, back] = scholar.instances.filter((instance) => instance.group !== undefined)
-    expect(unbound(front), '组会汇报正面').toBe(true)
-    expect(unbound(back), '组会汇报背面').toBe(true)
-    for (const widget of ['links', 'timeline', 'list']) {
-      expect(unbound(scholar.instances.find((instance) => instance.widget === widget)), widget).toBe(true)
-    }
-    // 这五个都声明了默认源：解绑的判据是「有自己的值且为空」，不是「原本就没有源」。
-    for (const widget of ['markdown', 'links', 'timeline', 'list']) {
-      expect(records.get(widget)?.manifest.source, `${widget} 的默认源`).toBeDefined()
-    }
+    const unbound = scholar.instances.filter(instance => instance.source === '')
+    expect(unbound.map(instance => instance.widget)).toEqual(['links'])
+    expect(records.get('links')?.manifest.source).toBeDefined()
     // 画廊里的天气卡不写 source，由 instanceOf 继承组件声明的默认源。
     const weather = gallery.instances.find((instance) => instance.widget === 'weather')
     expect(weather?.source).toBe(records.get('weather')?.manifest.source)

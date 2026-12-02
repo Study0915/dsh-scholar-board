@@ -16,6 +16,33 @@
       <p class="rc__hint" data-role="selected-hint"></p>
     </section>
 
+    <section class="rc__section" data-role="metrics-wrap" hidden>
+      <h3 class="rc__section-title" data-role="label-metrics">指标</h3>
+      <label class="rc__field rc__metric-focus">
+        <span class="rc__label" id="rc-metric-focus-label" data-role="metric-focus-label">显示指标</span>
+        <select data-role="metric-focus" aria-labelledby="rc-metric-focus-label"></select>
+      </label>
+      <p class="rc__hint" data-role="metrics-hint"></p>
+      <div class="rc__table-wrap">
+        <table class="rc__table" data-role="metrics">
+          <thead data-role="metrics-head"></thead>
+          <tbody data-role="metrics-body"></tbody>
+        </table>
+      </div>
+      <p class="rc__empty" data-role="metrics-empty" hidden></p>
+    </section>
+
+    <details class="rc__section rc__conditions" data-role="conditions-wrap" hidden>
+      <summary class="rc__section-title" data-role="label-conditions">口径</summary>
+      <p class="rc__hint" data-role="conditions-hint"></p>
+      <div class="rc__table-wrap">
+        <table class="rc__table" data-role="conditions">
+          <thead data-role="conditions-head"></thead>
+          <tbody data-role="conditions-body"></tbody>
+        </table>
+      </div>
+    </details>
+
     <section class="rc__section rc__confirm" data-role="confirm-wrap" hidden>
       <h3 class="rc__section-title" data-role="label-confirm">确认同口径</h3>
       <label class="rc__check">
@@ -29,29 +56,6 @@
           <option value="baseline-minus-target">基线减其他方案</option>
         </select>
       </label>
-    </section>
-
-    <section class="rc__section" data-role="conditions-wrap" hidden>
-      <h3 class="rc__section-title" data-role="label-conditions">口径</h3>
-      <p class="rc__hint" data-role="conditions-hint"></p>
-      <div class="rc__table-wrap">
-        <table class="rc__table" data-role="conditions">
-          <thead data-role="conditions-head"></thead>
-          <tbody data-role="conditions-body"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <section class="rc__section" data-role="metrics-wrap" hidden>
-      <h3 class="rc__section-title" data-role="label-metrics">指标</h3>
-      <p class="rc__hint" data-role="metrics-hint"></p>
-      <div class="rc__table-wrap">
-        <table class="rc__table" data-role="metrics">
-          <thead data-role="metrics-head"></thead>
-          <tbody data-role="metrics-body"></tbody>
-        </table>
-      </div>
-      <p class="rc__empty" data-role="metrics-empty" hidden></p>
     </section>
 
     <p class="rc__empty" data-role="empty" hidden></p>

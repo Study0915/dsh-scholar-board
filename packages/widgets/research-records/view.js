@@ -51,7 +51,9 @@
     var summary = model.summaryOf(record, unknown)
     var line = document.createElement('span')
     line.className = 'rs__row-snippet'
-    line.textContent = environment + ' · ' + summary
+    line.textContent = summary
+    line.title = environment
+    if (summary !== unknown) line.classList.add('w-record-emphasis')
     sub.appendChild(line)
     var tags = document.createElement('span')
     tags.className = 'rs__tags'

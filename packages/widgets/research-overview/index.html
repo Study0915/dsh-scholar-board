@@ -6,7 +6,7 @@
     </div>
     <div class="ov__head-aside">
       <button class="ov__ghost" type="button" data-action="refresh">刷新</button>
-      <button class="ov__primary t-pressable" type="button" data-action="quick-add">快速记录</button>
+      <button class="ov__primary t-pressable" type="button" data-action="quick-add">记一项</button>
     </div>
   </header>
 
@@ -14,29 +14,31 @@
 
   <div class="t-data__scroll ov__body">
     <section class="ov__section" data-section="actions">
-      <h3 class="ov__section-title" data-role="label-actions">近期行动项</h3>
+      <h3 class="ov__section-title" data-role="label-actions">接下来做什么</h3>
       <ul class="ov__list" data-role="actions"></ul>
       <p class="ov__empty" data-role="actions-empty">没有待处理的行动项。</p>
+      <h4 class="ov__section-title" data-role="label-undated" hidden>无期限</h4>
+      <ul class="ov__list" data-role="undated" hidden></ul>
       <p class="ov__more" data-role="actions-more" hidden></p>
     </section>
-    <section class="ov__section" data-section="meetings">
-      <h3 class="ov__section-title" data-role="label-meetings">最近组会</h3>
+    <section class="ov__section ov__deadline" data-section="manuscripts" hidden>
+      <h3 class="ov__section-title" data-role="label-manuscripts">最近稿件期限</h3>
+      <ul class="ov__list" data-role="manuscripts"></ul>
+    </section>
+    <details class="ov__history" data-role="meeting-history" hidden>
+      <summary data-role="label-meetings">最近组会</summary>
       <ul class="ov__list" data-role="meetings"></ul>
       <p class="ov__empty" data-role="meetings-empty">还没有组会记录。</p>
-    </section>
-    <section class="ov__section" data-section="manuscripts">
-      <h3 class="ov__section-title" data-role="label-manuscripts">活跃稿件</h3>
-      <ul class="ov__list" data-role="manuscripts"></ul>
-      <p class="ov__empty" data-role="manuscripts-empty">还没有在推进的稿件。</p>
-    </section>
+    </details>
     <div class="ov__note-wrap">
       <p class="t-data__empty ov__note" data-role="note">正在读取记录…</p>
       <button class="ov__ghost ov__retry" type="button" data-action="retry" hidden>重试</button>
     </div>
   </div>
 
-  <dialog class="ov__dialog" data-role="quick-dialog">
-    <p data-role="quick-hint"></p>
+  <dialog class="ov__dialog" data-role="quick-dialog" aria-labelledby="ov-quick-title">
+    <h3 class="ov__dialog-title" id="ov-quick-title" data-role="quick-heading">记一项</h3>
+    <p data-role="quick-hint" role="status" hidden></p>
     <label class="ov__field">
       <span class="ov__label" data-role="label-action-title">行动项标题</span>
       <input class="ov__input" type="text" data-field="quick-title" maxlength="200" autocomplete="off" />
@@ -47,7 +49,7 @@
     </label>
     <div class="ov__dialog-actions">
       <button class="ov__ghost" type="button" data-action="quick-cancel">取消</button>
-      <button class="ov__primary" type="button" data-action="quick-create">生成</button>
+      <button class="ov__primary" type="button" data-action="quick-create">保存</button>
     </div>
   </dialog>
 

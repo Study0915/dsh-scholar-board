@@ -503,13 +503,18 @@
     date.textContent = row.date
     byline.append(authors, date)
     node.append(titleNode, byline)
-    if (row.summary !== '') {
-      var summary = document.createElement('span')
-      summary.className = 'paper-feed-card__summary'
-      summary.textContent = row.summary
-      node.append(summary)
-    }
     wrapper.appendChild(node)
+    if (row.summary !== '') {
+      var abstract = document.createElement('details')
+      abstract.className = 'paper-feed-card__abstract'
+      abstract.setAttribute('name', 'paper-feed-abstract')
+      var summary = document.createElement('summary')
+      summary.textContent = isZh() ? '摘要' : 'Abstract'
+      var description = document.createElement('p')
+      description.textContent = row.summary
+      abstract.append(summary, description)
+      wrapper.appendChild(abstract)
+    }
     if (row.openable) {
       var actions = document.createElement('div')
       actions.className = 'paper-feed-card__actions'
@@ -517,7 +522,7 @@
       add.type = 'button'
       add.className = 'paper-feed-card__add'
       add.dataset.url = row.url
-      add.textContent = label('addToBoard', '加入工作台', 'Add to board')
+      add.textContent = label('addToBoard', '加入待读', 'Add to reading')
       actions.appendChild(add)
       wrapper.appendChild(actions)
     }
@@ -602,6 +607,12 @@
     if (!(target instanceof Element)) return
     var add = target.closest('.paper-feed-card__add')
     if (add !== null) {
+      if (add.dataset.record !== undefined) {
+        widget.call('widget-board:records.open', { kind: 'literature', id: add.dataset.record }).catch(function (error) {
+          writeStatus(String(error.message ?? error), 'failed')
+        })
+        return
+      }
       if (sync !== null && typeof add.dataset.url === 'string') sync.add(add.dataset.url, add)
       return
     }

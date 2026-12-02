@@ -83,6 +83,16 @@
       button.removeAttribute('aria-busy')
     }
 
+    function savedButton(button, record, message) {
+      settle(button)
+      ctx.say(button, message, 'done')
+      if (record !== null && typeof record.id === 'string') {
+        button.dataset.record = record.id
+        button.disabled = false
+        button.title = record.title
+      }
+    }
+
     function release(button) {
       pending = null
       if (preview.root !== null && preview.root.open === true && typeof preview.root.close === 'function') preview.root.close()
@@ -177,18 +187,15 @@
 
     function keepExisting() {
       if (pending === null) return
-      var button = pending.button
-      settle(button)
-      ctx.say(button, t('alreadyInBoard'), 'done')
+      savedButton(pending.button, pending.match.record, t('alreadyInBoard'))
       ctx.status('')
     }
 
     function addAnyway() {
       if (pending === null) return
       var current = pending
-      createRecord(current.row, null).then(function () {
-        settle(current.button)
-        ctx.say(current.button, t('addedToBoard'), 'done')
+      createRecord(current.row, null).then(function (saved) {
+        savedButton(current.button, saved, t('addedToBoard'))
         ctx.status('')
       }, function (error) {
         afterFailure(current.button, error)
@@ -205,8 +212,7 @@
         return
       }
       call(WRITE, { op: 'update', id: record.id, expectedRevision: record.revision, patch: patch }).then(function () {
-        settle(current.button)
-        ctx.say(current.button, t('supplemented'), 'done')
+        savedButton(current.button, record, t('supplemented'))
         ctx.status('')
       }, function (error) {
         afterFailure(current.button, error)
@@ -222,13 +228,11 @@
         var versions = Array.isArray(record.versions) ? record.versions.slice() : []
         versions.push({ kind: 'literature', id: created.id })
         return call(WRITE, { op: 'update', id: record.id, expectedRevision: record.revision, patch: { versions: versions } }).then(function () {
-          settle(current.button)
-          ctx.say(current.button, t('versionLinked'), 'done')
+          savedButton(current.button, created, t('versionLinked'))
           ctx.status('')
         }, function () {
           // 新记录已经加入；反向关联没写上时说明在哪补。
-          settle(current.button)
-          ctx.say(current.button, t('addedToBoard'), 'done')
+          savedButton(current.button, created, t('addedToBoard'))
           ctx.status(t('versionPartial'))
         })
       }, function (error) {
@@ -256,9 +260,8 @@
           openPreview(row, button, matches)
           return
         }
-        return createRecord(row, null).then(function () {
-          button.removeAttribute('aria-busy')
-          ctx.say(button, t('addedToBoard'), 'done')
+        return createRecord(row, null).then(function (saved) {
+          savedButton(button, saved, t('addedToBoard'))
         })
       }).catch(function (error) {
         button.disabled = false
@@ -313,7 +316,7 @@
             entry.button.setAttribute('aria-busy', 'true')
             return createRecord(entry.row, null).then(function (saved) {
               if (saved !== null) records.push(saved)
-              ctx.say(entry.button, t('addedToBoard'), 'done')
+              savedButton(entry.button, saved, t('addedToBoard'))
               added += 1
             }, function (error) {
               failed += 1

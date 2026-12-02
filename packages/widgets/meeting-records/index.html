@@ -6,10 +6,13 @@
     </div>
     <div class="mt__head-aside">
       <span class="t-data__meta mt__count" data-field="count"></span>
+      <button class="mt__primary t-pressable" type="button" data-action="prepare-next" hidden>准备下次组会</button>
       <button class="mt__primary t-pressable" type="button" data-action="new">新建</button>
     </div>
   </header>
 
+  <details class="mt__browse">
+    <summary data-role="browse-label">组会历史</summary>
   <div class="mt__toolbar">
     <div class="mt__tabs" role="tablist" aria-label="记录范围">
       <button class="mt__tab" type="button" role="tab" data-view="active" aria-selected="true">活跃</button>
@@ -18,6 +21,7 @@
     </div>
     <input class="mt__search" type="search" data-role="search" aria-label="搜索记录" placeholder="搜索标题、反馈与问题" />
   </div>
+  </details>
 
   <div class="mt__body">
     <div class="t-data__scroll mt__list" data-role="list" hidden></div>

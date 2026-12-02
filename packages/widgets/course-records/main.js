@@ -167,7 +167,8 @@
     if (nodes.kicker !== null) nodes.kicker.hidden = kicker === ''
     if (nodes.list !== null) nodes.list.setAttribute('aria-label', title)
     if (nodes.recent !== null) nodes.recent.setAttribute('aria-label', t('recent'))
-    put(nodes.newButton, t('new'))
+    put(nodes.newButton, isZh() ? '添加课程' : 'Add course')
+    put(card.querySelector('[data-role="browse-label"]'), isZh() ? '全部课程' : 'All courses')
     nodes.search.setAttribute('placeholder', t('search'))
     nodes.search.setAttribute('aria-label', t('search'))
     for (var at = 0; at < nodes.tabs.length; at += 1) put(nodes.tabs[at], t(nodes.tabs[at].getAttribute('data-view')))
@@ -438,7 +439,12 @@
       var row = target.closest('.cs__recent-row')
       if (row === null) return
       var id = row.getAttribute('data-id')
-      if (typeof id === 'string') openCourse(id)
+      if (typeof id !== 'string') return
+      openCourse(id)
+      var work = Array.from(nodes.detail.querySelectorAll('.cs__line[data-work-id]')).find(function (item) {
+        return item.dataset.workId === row.dataset.workId
+      })
+      work?.querySelector('[data-part="status"]')?.focus()
     })
   }
   card.querySelector('[data-action="back"]').addEventListener('click', function () { editor.closeDetail(false) })

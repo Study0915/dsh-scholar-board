@@ -129,6 +129,7 @@ async function recordRelationsPass(page, check, options = {}) {
     const id = widget === 'research-records' ? card : await addInstance(page, widget)
     await centerInstance(page, id)
     const surface = await frameOf(page, `[data-instance="${id}"] iframe`)
+    if (widget === 'manuscript-records') await surface.locator('.ms__browse summary').click()
     await surface.locator(`[data-id="${record.id}"]`).first().click()
     const editor = surface.locator('[data-role="detail"]')
     // 文献编辑器另有「其他版本」一节；这里要的是通用的「关联与来源」。

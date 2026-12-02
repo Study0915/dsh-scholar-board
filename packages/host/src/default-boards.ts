@@ -2,8 +2,8 @@
  * 第一次启动的三块看板（D17）：精选的「我的看板」、面向科研日常的「学术看板」与按类别排开的「组件画廊」。
  *
  * 清单只写在这个文件里：「我的看板」逐张写明组件、位置与内容，宽屏四列时第一屏放得下，它也是看板
- * 被删光后补上的那一块（D21）；「学术看板」组合现有组件给出文献、组会与项目的空态骨架，不虚构日期与
- * 里程碑；画廊把每个内置组件各铺一张，按类别分行，同一行的卡片同高。清单里的组件不在内置组件库里时
+ * 被删光后补上的那一块（D21）；「学术看板」把共享科研记录入口按日常使用顺序摆放。
+ * 画廊把每个内置组件各铺一张，按类别分行，同一行的卡片同高。清单里的组件不在内置组件库里时
  * 抛出，不静默少铺（D11）。
  */
 import type { Arrangement, Board, BoardInstance, CardLayout } from '@dsh-scholar-board/contracts'
@@ -57,38 +57,18 @@ const MY_BOARD: readonly MyBoardEntry[] = [
   { widget: 'heatmap', layout: { x: 3, y: 0, w: 1, h: 18 } },
 ]
 
-/**
- * 「学术看板」：三列四行，行高 22、22、22、18、22rem 里依次排开，行间留 2rem。
- *
- * 第一行组会汇报组卡（正面要点、翻面笔记）加投稿倒数；第二行日历、学术入口与待办；第三行项目里程碑
- * 与阅读清单；第四行文献追踪占满三列——它一行一篇，宽一些才写得下标题、作者与日期。倒数不写日期、
- * 里程碑与清单留空条目：种子只搭骨架，真实的截止日期与进展由用户自己填，不虚构事实。导航里的地址
- * 都是公开站点，不含任何个人信息。
- *
- * 五个写了内容的实例（组卡两面、学术入口、里程碑、阅读清单）都把数据源显式解绑：它们画的是清单里
- * 这份内容，交给 `repo.links`、`git.log`、`sessions.list` 或一份仓库文档去填会换成别的东西。文献追踪
- * 不写 `source`，接上组件自己的 `http` 源按默认分类读 arXiv；其余卡片同样照旧接默认源。
- */
+/** 首次打开按日常操作顺序展示共享记录。唯一的静态内容是公开学术入口。 */
 const SCHOLAR_BOARD: readonly MyBoardEntry[] = [
-  {
-    group: { front: 'markdown', back: 'markdown' },
-    layout: { x: 0, y: 0, w: 2, h: 22 },
-    frontContent: {
-      source: '',
-      props: { title: '组会汇报 · 要点', kicker: '本周' },
-      data: { markdown: '## 本周进展\n\n- （进展一）\n\n## 下周计划\n\n- （计划一）\n\n## 需要讨论\n\n- （问题一）\n' },
-    },
-    backContent: {
-      source: '',
-      props: { title: '组会汇报 · 笔记', kicker: '翻面' },
-      data: { markdown: '## 讨论记录\n\n- （记录要点）\n\n## 文献与链接\n\n- （标题 + 链接）\n' },
-    },
-  },
-  { widget: 'countdown', layout: { x: 2, y: 0, w: 1, h: 22 }, props: { name: '下一投稿截止', note: '在卡片设置里填一个真实的目标日期' } },
-  { widget: 'calendar', layout: { x: 0, y: 24, w: 1, h: 22 } },
+  { widget: 'research-overview', layout: { x: 0, y: 0, w: 2, h: 22 } },
+  { widget: 'meeting-records', layout: { x: 2, y: 0, w: 1, h: 22 } },
+  { widget: 'literature-records', layout: { x: 0, y: 24, w: 1, h: 22 } },
+  { widget: 'manuscript-records', layout: { x: 1, y: 24, w: 2, h: 22 } },
+  { widget: 'run-records', layout: { x: 0, y: 48, w: 2, h: 22 } },
+  { widget: 'paper-feed', layout: { x: 2, y: 48, w: 1, h: 22 } },
+  { widget: 'action-items', layout: { x: 0, y: 72, w: 1, h: 18 } },
   {
     widget: 'links',
-    layout: { x: 1, y: 24, w: 1, h: 22 },
+    layout: { x: 1, y: 72, w: 2, h: 18 },
     source: '',
     props: { title: '学术入口', kicker: '导航' },
     data: {
@@ -101,10 +81,6 @@ const SCHOLAR_BOARD: readonly MyBoardEntry[] = [
       ],
     },
   },
-  { widget: 'todo', layout: { x: 2, y: 24, w: 1, h: 22 } },
-  { widget: 'timeline', layout: { x: 0, y: 48, w: 2, h: 18 }, source: '', props: { title: '项目里程碑', kicker: '科研 · 横向' }, data: { items: [] } },
-  { widget: 'list', layout: { x: 2, y: 48, w: 1, h: 18 }, source: '', props: { title: '文献阅读清单', kicker: '本周' }, data: { items: [] } },
-  { widget: 'paper-feed', layout: { x: 0, y: 68, w: 3, h: 22 } },
 ]
 
 /** 画廊按三列排：1440 宽的窗口加侧栏只有三列，更宽时右边留空，也比三列窗口里卡片被推乱好。 */

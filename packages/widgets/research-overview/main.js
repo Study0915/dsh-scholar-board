@@ -49,10 +49,13 @@
     actions: card.querySelector('[data-role="actions"]'),
     actionsEmpty: card.querySelector('[data-role="actions-empty"]'),
     actionsMore: card.querySelector('[data-role="actions-more"]'),
+    undated: card.querySelector('[data-role="undated"]'),
+    undatedLabel: card.querySelector('[data-role="label-undated"]'),
     meetings: card.querySelector('[data-role="meetings"]'),
+    meetingHistory: card.querySelector('[data-role="meeting-history"]'),
     meetingsEmpty: card.querySelector('[data-role="meetings-empty"]'),
     manuscripts: card.querySelector('[data-role="manuscripts"]'),
-    manuscriptsEmpty: card.querySelector('[data-role="manuscripts-empty"]'),
+    deadline: card.querySelector('[data-section="manuscripts"]'),
     note: card.querySelector('[data-role="note"]'),
     noteWrap: card.querySelector('.ov__note-wrap'),
     retry: card.querySelector('[data-action="retry"]'),
@@ -73,19 +76,19 @@
 
   var live = widget !== undefined && typeof widget.call === 'function'
   var app = {
-    actions: null,
-    meetings: null,
-    manuscripts: null,
     records: null,
+    pending: new Set(),
+    generation: 0,
     busy: false,
     loaded: false,
   }
   var loadTimer = null
 
-  function setBanner(message) {
+  function setBanner(message, tone) {
     if (nodes.banner === null) return
     put(nodes.banner, message)
     nodes.banner.hidden = message === ''
+    nodes.banner.dataset.tone = tone || 'neutral'
     put(nodes.sr, message)
   }
 
@@ -104,9 +107,9 @@
     put(card.querySelector('[data-role="label-manuscripts"]'), t('manuscripts'))
     put(nodes.actionsEmpty, t('actionsEmpty'))
     put(nodes.meetingsEmpty, t('meetingsEmpty'))
-    put(nodes.manuscriptsEmpty, t('manuscriptsEmpty'))
+    put(nodes.undatedLabel, t('dueNone'))
     put(nodes.retry, t('retry'))
-    put(nodes.quickHint, t('quickAdd'))
+    put(card.querySelector('[data-role="quick-heading"]'), t('quickAdd'))
     put(card.querySelector('[data-role="label-action-title"]'), t('actionTitle'))
     put(card.querySelector('[data-role="label-action-due"]'), t('actionDue'))
     put(card.querySelector('[data-action="quick-cancel"]'), t('cancel'))
@@ -125,11 +128,12 @@
     chip.className = 'ov__due'
     var text = pure.dueText(record)
     chip.dataset.tone = pure.dueTone(record, now)
-    chip.textContent = text === '' ? t('dueNone') : text
+    var status = chip.dataset.tone === 'overdue' ? t('overdue') : chip.dataset.tone === 'today' ? t('dueToday') : ''
+    chip.textContent = text === '' ? t('dueNone') : status === '' ? text : status + ' · ' + text
     return chip
   }
 
-  function actionRow(record, now) {
+  function actionRow(record, now, showDue) {
     var row = document.createElement('li')
     row.className = 'ov__row'
     row.dataset.id = record.id
@@ -144,12 +148,13 @@
     title.textContent = record.title
     var meta = document.createElement('span')
     meta.className = 'ov__row-meta'
-    meta.appendChild(dueChip(record, now))
-    if (record.status === 'blocked' && typeof record.blockedNote === 'string' && record.blockedNote.trim() !== '') {
+    if (showDue) meta.appendChild(dueChip(record, now))
+    if (record.status === 'blocked') {
       var blocked = document.createElement('span')
       blocked.className = 'ov__tag'
       blocked.dataset.tone = 'blocked'
-      blocked.textContent = record.blockedNote.trim().replace(/\s+/g, ' ')
+      var reason = typeof record.blockedNote === 'string' ? record.blockedNote.trim().replace(/\s+/g, ' ') : ''
+      blocked.textContent = reason === '' ? t('blocked') : t('blocked') + ' · ' + reason
       meta.appendChild(blocked)
     }
     if (record.source !== null && record.source !== undefined && typeof record.source === 'object') {
@@ -165,7 +170,9 @@
     quick.type = 'button'
     quick.className = 'ov__quick'
     quick.dataset.quick = record.id
-    quick.textContent = t('quickDone')
+    quick.disabled = app.pending.has(record.id)
+    quick.textContent = quick.disabled ? t('saving') : t('quickDone')
+    quick.setAttribute('aria-label', quick.textContent + ' · ' + record.title)
     row.append(dot, body, quick)
     return row
   }
@@ -243,18 +250,27 @@
   function render(records) {
     var now = Date.now()
     app.records = records
-    var actions = pure.actionRows(records, now, 5)
+    var actions = pure.actionRows(records, now, 3)
     var meetings = pure.meetingRows(records, 3)
-    var manuscripts = pure.manuscriptRows(records, now, 4)
+    var manuscript = pure.nextDeadline(records, now)
     var actionNodes = []
-    for (var at = 0; at < actions.rows.length; at += 1) actionNodes.push(actionRow(actions.rows[at], now))
+    var undatedNodes = []
+    for (var at = 0; at < actions.rows.length; at += 1) {
+      var record = actions.rows[at]
+      var hasDue = pure.dueTone(record, now) !== 'none'
+      var rows = hasDue ? actionNodes : undatedNodes
+      rows.push(actionRow(record, now, hasDue))
+    }
     var meetingNodes = []
     for (var index = 0; index < meetings.rows.length; index += 1) meetingNodes.push(meetingRow(meetings.rows[index]))
-    var manuscriptNodes = []
-    for (var m = 0; m < manuscripts.rows.length; m += 1) manuscriptNodes.push(manuscriptRow(manuscripts.rows[m]))
-    renderRows(nodes.actions, actionNodes, nodes.actionsEmpty, nodes.actionsMore, actions.more > 0 ? pure.fill(t('actionsMore'), { n: actions.more }) : '')
+    renderRows(nodes.actions, actionNodes, null, nodes.actionsMore, actions.more > 0 ? pure.fill(t('actionsMore'), { n: actions.more }) : '')
+    renderRows(nodes.undated, undatedNodes, null, null, '')
+    nodes.undatedLabel.hidden = undatedNodes.length === 0
+    nodes.actionsEmpty.hidden = actions.total !== 0
     renderRows(nodes.meetings, meetingNodes, nodes.meetingsEmpty, null, '')
-    renderRows(nodes.manuscripts, manuscriptNodes, nodes.manuscriptsEmpty, null, '')
+    nodes.meetingHistory.hidden = meetings.total === 0
+    renderRows(nodes.manuscripts, manuscript === undefined ? [] : [manuscriptRow(manuscript)], null, null, '')
+    nodes.deadline.hidden = manuscript === undefined
     if (nodes.noteWrap !== null) nodes.noteWrap.hidden = true
     card.dataset.state = 'ready'
     app.loaded = true
@@ -268,6 +284,7 @@
   function load() {
     if (!live || app.busy) return
     app.busy = true
+    var generation = app.generation
     if (nodes.refresh !== null) nodes.refresh.disabled = true
     var reads = [
       widget.call(READ, { kind: 'action' }),
@@ -277,16 +294,17 @@
     Promise.all(reads).then(function (results) {
       app.busy = false
       if (nodes.refresh !== null) nodes.refresh.disabled = false
+      if (generation !== app.generation) return
       var records = []
       for (var at = 0; at < results.length; at += 1) {
         var result = results[at]
         if (result !== null && typeof result === 'object' && Array.isArray(result.records)) records = records.concat(result.records)
       }
       render(records)
-      setBanner('')
     }, function (error) {
       app.busy = false
       if (nodes.refresh !== null) nodes.refresh.disabled = false
+      if (generation !== app.generation) return
       card.dataset.state = 'failed'
       put(nodes.note, t('failed') + '：' + messageOf(error))
       if (nodes.noteWrap !== null) nodes.noteWrap.hidden = false
@@ -305,40 +323,52 @@
       loadTimer = null
     }
     if (data !== null && typeof data === 'object' && Array.isArray(data.records)) {
+      app.generation += 1
       render(data.records)
       return
     }
     if (!app.loaded) emptyRender()
   }
 
-  function quickSet(record) {
-    if (!live) return
-    widget.call(WRITE, { op: 'update', id: record.id, expectedRevision: record.revision, patch: { status: 'done' } }).then(function () {
-      setBanner('')
+  function quickSet(record, button) {
+    if (!live || app.pending.has(record.id)) return
+    app.pending.add(record.id)
+    button.disabled = true
+    button.textContent = t('saving')
+    var hadFocus = document.activeElement === button
+    widget.updateActionStatus(record, 'done').then(function (result) {
+      app.pending.delete(record.id)
+      app.generation += 1
+      render(app.records.map(function (item) {
+        return item.id === record.id && item.revision < result.record.revision ? result.record : item
+      }))
+      setBanner(t('completed'), 'ok')
+      if (hadFocus && document.activeElement === document.body) nodes.quickAdd.focus()
     }, function (error) {
-      setBanner(pure.fill(t('quickFailed'), { reason: messageOf(error) }))
+      app.pending.delete(record.id)
+      render(app.records)
+      setBanner(pure.fill(t('quickFailed'), { reason: messageOf(error) }), 'error')
       load()
     })
   }
 
   function openQuick() {
     if (typeof nodes.quickDialog.showModal !== 'function') return
-    nodes.quickHint.textContent = t('quickAdd')
-    nodes.quickTitle.value = ''
-    nodes.quickDue.value = ''
+    if (nodes.quickDialog.open) return
     nodes.quickDialog.showModal()
     nodes.quickTitle.focus()
   }
 
   function closeQuick() {
-    if (nodes.quickDialog.open) nodes.quickDialog.close()
+    if (nodes.quickDialog.open && !nodes.quickCreate.disabled) nodes.quickDialog.close()
   }
 
   function createQuick() {
-    if (!live) return
+    if (!live || nodes.quickCreate.disabled) return
     var title = nodes.quickTitle.value.trim()
     if (title === '') {
       nodes.quickHint.textContent = t('titleRequired')
+      nodes.quickHint.hidden = false
       nodes.quickTitle.focus()
       return
     }
@@ -347,11 +377,15 @@
       record.due = { kind: 'date', date: nodes.quickDue.value, timeZone: pureZone() }
     }
     nodes.quickCreate.disabled = true
+    nodes.quickHint.hidden = false
+    nodes.quickHint.textContent = t('saving')
     widget.call(WRITE, { op: 'create', record: record }).then(function () {
       nodes.quickCreate.disabled = false
+      nodes.quickHint.hidden = true
+      nodes.quickTitle.value = ''
+      nodes.quickDue.value = ''
       closeQuick()
-      setBanner(t('created'))
-      load()
+      setBanner(t('created'), 'ok')
     }, function (error) {
       nodes.quickCreate.disabled = false
       nodes.quickHint.textContent = t('createFailed') + '：' + messageOf(error)
@@ -419,10 +453,11 @@
     render(records)
     nodes.refresh.disabled = true
     nodes.quickAdd.disabled = true
+    card.querySelectorAll('.ov__quick, .ov__source').forEach(function (button) { button.disabled = true })
   }
 
-  if (nodes.actions !== null) {
-    nodes.actions.addEventListener('click', function (event) {
+  for (var list of [nodes.actions, nodes.undated]) {
+    list.addEventListener('click', function (event) {
       var target = event.target
       if (!(target instanceof Element)) return
       var source = target.closest('.ov__source')
@@ -435,7 +470,7 @@
       var id = quick.getAttribute('data-quick')
       for (var at = 0; at < app.records.length; at += 1) {
         if (app.records[at].id === id) {
-          quickSet(app.records[at])
+          quickSet(app.records[at], quick)
           return
         }
       }
@@ -450,6 +485,14 @@
   })
   card.querySelector('[data-action="quick-cancel"]').addEventListener('click', closeQuick)
   nodes.quickCreate.addEventListener('click', createQuick)
+  nodes.quickTitle.addEventListener('keydown', function (event) {
+    if (event.key !== 'Enter' || event.isComposing) return
+    event.preventDefault()
+    createQuick()
+  })
+  nodes.quickDialog.addEventListener('cancel', function (event) {
+    if (nodes.quickCreate.disabled) event.preventDefault()
+  })
   card.querySelector('[data-action="source-close"]').addEventListener('click', closeSource)
 
   applyLabels()

@@ -14,6 +14,15 @@
 - 横向项目卡的 project 记录增加需求与版本变更：每条需求有稳定 id、编号、标题、描述、版本、待确认/已确认/已取消状态、来源记录与材料、验收指标、单位、阈值、测试方法、关联事项和转行动项；需求变更只追加前后版本、原因、日期、影响、沟通依据与确认情况，旧版本不被原位覆盖。交付物可绑定需求及建立时的版本、单列测试报告、写明已知限制与实际交付日期，并保留每一次验收（通过与否、意见、待补事项）与冻结的材料清单快照；需求后来升级不改写旧交付的依据。项目事项、待确认问题与需求都可以转成共享行动项，按稳定来源去重。宿主校验、检索、导出导入重映射、项目卡列表与详情、编辑面板和单元测试同步覆盖，旧记录没有这些字段照常读写。
 - 新增第十二类记录 member 与成员卡：成员有稳定 id、显示称呼、角色说明、启用状态与备注，同名允许，停用后仍可查询且不级联删除历史分工。行动项、组会与横向项目的事项增加负责人、协作人与待确认人，项目增加评审记录（对象/版本、评审人、日期、意见、决定与后续行动）与交接清单（接手人、进度、材料、操作说明、已知问题、待办与用户手动确认）。成员字段只作个人记录，不表示账号、权限或审批身份。宿主校验、检索、导出导入重映射、成员卡与项目卡编辑面板、内置组件画廊与单元测试同步覆盖，旧包没有成员与分工字段时照常导入。
 
+### 体验优化
+
+- 逐卡调整课题、研究记录、毕业论文、横向项目、成员、课程和其他事务。突出待解问题、结论、章节进度、交付与近期事项。课程可从待办直达该项状态，事务可当场完成。
+- 科研总览优先显示三条待处理行动和最近稿件期限。两张卡均支持快捷记录与就地完成，行动项卡的搜索和生命周期筛选收进「全部记录」。
+- 文献阅读卡优先显示当前论文、阅读位置与最新笔记，支持快捷开始阅读和添加笔记；文献追踪可按需展开摘要，查重加入后打开共享记录。
+- 运行记录突出最近记录及带单位的指标，复现配置按需展开；运行比较可以聚焦一个指标并展开查看完整口径。
+- 组会卡可从最近一次会议直接准备下次组会，小论文卡突出近期截止与下一步，并可直接进入修回或投稿检查表。
+- 首次安装的学术看板以总览、组会、文献、稿件和运行为主，正式记录从空白开始；升级后读取用户原有布局。
+
 ### 问题修复
 
 - 发布管线沿用 CHANGELOG 里已有的版本段：打包的版本已经由发布提交写进 CHANGELOG 时，不再插一个只有占位说明的空段，发布说明取完整原文；这一版还有待发布条目时直接报错，不丢条目。
@@ -23,6 +32,15 @@
 - Manuscript submission rounds now carry a deadline, a user-defined material checklist and a freeze date: each check has a stable id, label, missing/ready status and optional version note, up to 40 per round; freezing records the date and locks that round's checklist, deadline and version controls until a person unfreezes it, so older rounds are not overwritten by later edits. Revision items gained reviewer, comment number, location, reply draft and a decline reason, which is required when an item is marked declined; an item can be converted to an action, and repeated clicks return to the existing action for the same manuscript and item. A selected round exports to Markdown with the checklist, missing count, comments, changes, replies, evidence titles and missing items. Thesis chapters can link topics, manuscripts and research notes, and experiments can record a plan and link an action, while completion stays manual. Contracts, host validation, search, export/import, both cards and unit tests cover the new fields, and older submission records still load.
 - Project records now carry requirements and versioned requirement changes: each requirement has a stable id, number, title, description, version, pending/confirmed/cancelled status, source records and materials, acceptance metric, unit, threshold, test method, linked tasks and an action link; changes only append the from/to versions, reason, date, impact, communication basis and user-recorded confirmation, never overwriting older versions. Deliverables can bind requirement ids with the version at creation time, list test reports separately, record known limitations and the actual delivery date, and keep every acceptance (pass/fail, opinion, pending items) plus a frozen material snapshot, so a later requirement upgrade does not rewrite the basis of an older delivery. Project tasks, open questions and requirements can each become a shared action, deduplicated by stable source. Host validation, search, export/import remapping, the project card list and detail view, the editor and unit tests cover the new fields, and older records without them still load.
 - Adds the twelfth record kind, member, with a member card: stable id, display name, role note, enabled flag and note; duplicate names are allowed, disabled members stay queryable and never cascade-delete past assignments. Actions, meetings and project tasks gain an owner plus collaborators and confirmers, and projects gain reviews (target/version, reviewer, date, opinion, decision and follow-up) and handovers (receiver, progress, materials, instructions, known issues, todos and a user-recorded confirmation). Member fields are personal notes, not accounts, permissions or approval identities. Host validation, search, export/import remapping, the member card and project editor, the built-in gallery and unit tests cover the new fields, and older packages without members or assignments still import cleanly.
+
+### Improvements
+
+- Updates topic, research, thesis, project, member, course and errand cards to surface questions, findings, chapter progress, deliverables and upcoming work. Jump from a course deadline to its status or complete an errand in place.
+- Research overview prioritizes three open actions and the next manuscript deadline. Both cards support quick capture and completion in place. Find search and lifecycle filters under All records on the Action items card.
+- The literature card shows the current paper, reading position and latest note, and offers quick reading and note capture. Expand abstracts in the paper feed and open the saved shared record after duplicate checks.
+- Run records highlight the latest state and metric, with reproducibility settings on demand. Run comparison can focus on one metric while retaining full comparison conditions.
+- Prepare the next meeting directly from the latest one. See the upcoming manuscript deadline and next action, with direct access to revisions or the submission checklist.
+- New Scholar workspaces start with the overview, meetings, literature, manuscripts and runs, with an empty record store. Existing workspaces keep their saved layouts.
 
 ### Bug Fixes
 

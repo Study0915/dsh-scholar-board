@@ -37,7 +37,11 @@
     var name = document.createElement('span')
     name.className = 'mb__row-title'
     name.textContent = model.nameOf(record)
-    head.append(name, tagOf(enabled ? text.t('enabledTag') : text.t('disabledTag'), enabled ? 'ok' : 'muted'))
+    var initials = document.createElement('span')
+    initials.className = 'mb__initials'
+    initials.setAttribute('aria-hidden', 'true')
+    initials.textContent = Array.from(name.textContent.trim()).slice(0, 2).join('')
+    head.append(initials, name, tagOf(enabled ? text.t('enabledTag') : text.t('disabledTag'), enabled ? 'ok' : 'muted'))
     row.appendChild(head)
     var sub = document.createElement('span')
     sub.className = 'mb__row-sub'
