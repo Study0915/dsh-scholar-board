@@ -43,6 +43,8 @@ export interface RecordsStore {
    * @returns 导入的条数。
    */
   importMany(records: DomainRecord[]): Promise<number>
+  /** 按 id 集合精确移除记录（仅清理示例数据使用，不影响其他记录）。 */
+  removeMany(ids: readonly string[]): Promise<number>
   /**
    * 一条记录。
    *
@@ -261,6 +263,13 @@ export async function openRecords(file: string, options: { now?: () => number, l
           ids.add(record.id)
         }
         return { next: [...records, ...imported], result: imported.length }
+      })
+    },
+    async removeMany(ids) {
+      return await mutate(() => {
+        const drop = new Set(ids)
+        const next = records.filter((record) => !drop.has(record.id))
+        return { next, result: records.length - next.length }
       })
     },
     get(id) {

@@ -163,6 +163,35 @@ export function RecordsExchange(): ReactNode {
       .finally(() => { setBusy(false) })
   }, [busy])
 
+  const loadShowcase = useCallback((): void => {
+    if (busy) return
+    setBusy(true)
+    setFailure(null)
+    setNotice(null)
+    fetch('api/widget-board/records/showcase/load', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })
+      .then(async (response) => {
+        if (!response.ok) throw await failureOf(response, t('showcaseLoad'))
+        const result = await response.json() as { loaded?: number, total?: number }
+        if ((result.loaded ?? 0) > 0) setNotice(fill(t('showcaseLoaded'), { n: result.loaded ?? 0 }))
+        else setNotice(fill(t('showcaseAlreadyLoaded'), { n: result.total ?? 0 }))
+      }, (error: Error) => { setFailure(error.message) })
+      .finally(() => { setBusy(false) })
+  }, [busy])
+
+  const clearShowcase = useCallback((): void => {
+    if (busy) return
+    setBusy(true)
+    setFailure(null)
+    setNotice(null)
+    fetch('api/widget-board/records/showcase/clear', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })
+      .then(async (response) => {
+        if (!response.ok) throw await failureOf(response, t('showcaseClear'))
+        const result = await response.json() as { removed?: number }
+        setNotice(fill(t('showcaseCleared'), { n: result.removed ?? 0 }))
+      }, (error: Error) => { setFailure(error.message) })
+      .finally(() => { setBusy(false) })
+  }, [busy])
+
   return (
     <section className="dsh-scholar-board__records-backup" data-dsh-scholar-board-records-backup="" aria-label={t('recordsBackup')}>
       <h3 className="dsh-scholar-board__provider-health-title">{t('recordsBackup')}</h3>
@@ -188,6 +217,12 @@ export function RecordsExchange(): ReactNode {
         </button>
         <button type="button" className="dsh-scholar-board__board-settings-action" disabled={busy} onClick={exportIcs}>
           {busy ? t('icsExporting') : t('icsExport')}
+        </button>
+        <button type="button" className="dsh-scholar-board__board-settings-action" disabled={busy} onClick={loadShowcase}>
+          {t('showcaseLoad')}
+        </button>
+        <button type="button" className="dsh-scholar-board__board-settings-action" disabled={busy} onClick={clearShowcase}>
+          {t('showcaseClear')}
         </button>
       </div>
       {pending === null
