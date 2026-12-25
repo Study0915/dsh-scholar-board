@@ -14,7 +14,7 @@
   "defaultBox": { "w": 1, "h": 22 },
   "minBox": { "w": 1, "h": 12 },
   "source": "http",
-  "capabilities": ["widget-board:records.read", "widget-board:records.write", "widget-board:records.open"],
+  "capabilities": ["widget-board:records.read", "widget-board:records.write", "widget-board:records.open", "widget-board:card.props"],
   "scripts": ["board-sync.js"],
   "request": {
     "url": "https://export.arxiv.org/api/query?search_query={query}&sortBy=submittedDate&sortOrder=descending&start=0&max_results={limit}",

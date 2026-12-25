@@ -1,67 +1,72 @@
-<div class="t-data ov" data-state="loading">
+<div class="t-data sc-card ov" data-state="loading">
   <header class="t-data__head">
     <div>
       <p class="t-data__kicker" data-field="kicker"></p>
       <h2 class="t-data__title" data-field="title">科研总览</h2>
     </div>
-    <div class="ov__head-aside">
-      <button class="ov__ghost" type="button" data-action="refresh">刷新</button>
-      <button class="ov__primary t-pressable" type="button" data-action="quick-add">记一项</button>
+    <div class="sc-head-actions">
+      <button class="sc-btn sc-btn--ghost sc-preview-hide" type="button" data-action="refresh">刷新</button>
+      <button class="sc-btn sc-btn--ink sc-preview-hide t-pressable" type="button" data-action="quick-add">记一项</button>
     </div>
   </header>
 
-  <p class="ov__banner" data-role="banner" role="status" hidden></p>
-
-  <div class="t-data__scroll ov__body">
-    <section class="ov__section" data-section="actions">
-      <h3 class="ov__section-title" data-role="label-actions">接下来做什么</h3>
-      <ul class="ov__list" data-role="actions"></ul>
-      <p class="ov__empty" data-role="actions-empty">没有待处理的行动项。</p>
-      <h4 class="ov__section-title" data-role="label-undated" hidden>无期限</h4>
-      <ul class="ov__list" data-role="undated" hidden></ul>
-      <p class="ov__more" data-role="actions-more" hidden></p>
-    </section>
-    <section class="ov__section ov__deadline" data-section="manuscripts" hidden>
-      <h3 class="ov__section-title" data-role="label-manuscripts">最近稿件期限</h3>
-      <ul class="ov__list" data-role="manuscripts"></ul>
-    </section>
-    <details class="ov__history" data-role="meeting-history" hidden>
-      <summary data-role="label-meetings">最近组会</summary>
-      <ul class="ov__list" data-role="meetings"></ul>
-      <p class="ov__empty" data-role="meetings-empty">还没有组会记录。</p>
-    </details>
-    <div class="ov__note-wrap">
-      <p class="t-data__empty ov__note" data-role="note">正在读取记录…</p>
-      <button class="ov__ghost ov__retry" type="button" data-action="retry" hidden>重试</button>
+  <div class="ov__strip" data-role="strip" hidden>
+    <div class="ov__metric">
+      <span class="ov__metric-val" data-role="stat-actions">0</span>
+      <span class="ov__metric-lbl" data-role="stat-actions-lbl">待办</span>
+    </div>
+    <div class="ov__metric">
+      <span class="ov__metric-val" data-role="stat-deadline">—</span>
+      <span class="ov__metric-lbl" data-role="stat-deadline-lbl">最近截稿</span>
+    </div>
+    <div class="ov__metric">
+      <span class="ov__metric-val" data-role="stat-meetings">0</span>
+      <span class="ov__metric-lbl" data-role="stat-meetings-lbl">活跃组会</span>
     </div>
   </div>
 
-  <dialog class="ov__dialog" data-role="quick-dialog" aria-labelledby="ov-quick-title">
-    <h3 class="ov__dialog-title" id="ov-quick-title" data-role="quick-heading">记一项</h3>
-    <p data-role="quick-hint" role="status" hidden></p>
-    <label class="ov__field">
-      <span class="ov__label" data-role="label-action-title">行动项标题</span>
-      <input class="ov__input" type="text" data-field="quick-title" maxlength="200" autocomplete="off" />
-    </label>
-    <label class="ov__field">
-      <span class="ov__label" data-role="label-action-due">期限（可选）</span>
-      <input class="ov__input" type="date" data-field="quick-due" />
-    </label>
-    <div class="ov__dialog-actions">
-      <button class="ov__ghost" type="button" data-action="quick-cancel">取消</button>
-      <button class="ov__primary" type="button" data-action="quick-create">保存</button>
-    </div>
-  </dialog>
+  <div class="t-data__scroll ov__body">
+    <section class="ov__sec" data-section="actions">
+      <div class="sc-section-head">
+        <h3 class="sc-section-title" data-role="label-actions">接下来做什么</h3>
+      </div>
+      <ul class="sc-list ov__list" data-role="actions"></ul>
+      <p class="sc-empty ov__empty" data-role="actions-empty">暂无待办。点「记一项」记录下一步。</p>
+      <p class="sc-status" data-role="actions-more" hidden></p>
+    </section>
 
-  <dialog class="ov__dialog" data-role="source-dialog">
-    <h3 class="ov__dialog-title" data-role="source-title">来源会议</h3>
-    <p class="ov__source-meta" data-role="source-meta"></p>
-    <p class="ov__source-text" data-role="source-feedback"></p>
-    <p class="ov__source-text" data-role="source-questions"></p>
-    <div class="ov__dialog-actions">
-      <button class="ov__primary" type="button" data-action="source-close">关闭</button>
+    <section class="ov__sec" data-section="manuscripts" hidden>
+      <div class="sc-section-head">
+        <h3 class="sc-section-title" data-role="label-manuscripts">最近稿件期限</h3>
+      </div>
+      <ul class="sc-list ov__list" data-role="manuscripts"></ul>
+    </section>
+
+    <details class="ov__meetings" data-role="meeting-history" hidden>
+      <summary class="sc-section-title" data-role="label-meetings">最近组会</summary>
+      <ul class="sc-list ov__list" data-role="meetings"></ul>
+    </details>
+
+    <div class="ov__note-wrap" data-role="note-wrap">
+      <p class="sc-empty" data-role="note">正在读取记录…</p>
+      <button class="sc-btn sc-preview-hide" type="button" data-action="retry" hidden>重试</button>
     </div>
-  </dialog>
+  </div>
+
+  <p class="sc-status" data-role="banner" role="status" hidden></p>
+
+  <div class="sc-input-bar sc-input-bar--foot" data-role="quick-form" role="group">
+    <input
+      class="sc-input"
+      type="text"
+      maxlength="200"
+      autocomplete="off"
+      aria-label="行动项标题"
+      placeholder="记一条下一步行动，回车保存…"
+      data-field="quick-title"
+    />
+    <button class="sc-submit t-pressable" type="button" data-action="quick-create" aria-label="保存">+</button>
+  </div>
 
   <p class="w-sr" data-role="sr" aria-live="polite"></p>
 </div>

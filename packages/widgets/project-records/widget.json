@@ -32,15 +32,7 @@
   "scripts": [
     "project-model.js",
     "requirements.js",
-    "copy.js",
-    "view.js",
-    "rows.js",
-    "deep-rows.js",
-    "collab.js",
-    "editor.js"
-  ],
-  "styles": [
-    "collab.css"
+    "copy.js"
   ],
   "props": {
     "type": "object",

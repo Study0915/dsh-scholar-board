@@ -33,18 +33,8 @@
     "h": 16
   },
   "scripts": [
-    "reading-focus.js",
     "records-model.js",
-    "copy.js",
-    "view.js",
-    "reading-panel.js",
-    "doi-panel.js",
-    "zotero-panel.js",
-    "materials-panel.js",
-    "editor.js"
-  ],
-  "styles": [
-    "external.css"
+    "copy.js"
   ],
   "props": {
     "type": "object",

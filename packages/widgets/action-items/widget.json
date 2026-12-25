@@ -20,7 +20,7 @@
   ],
   "defaultBox": { "w": 2, "h": 24 },
   "minBox": { "w": 1, "h": 14 },
-  "scripts": ["action-model.js", "copy.js", "view.js", "editor.js"],
+  "scripts": ["action-model.js", "copy.js"],
   "props": {
     "type": "object",
     "additionalProperties": false,
