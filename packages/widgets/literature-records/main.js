@@ -36,7 +36,13 @@
     heroMeta: card.querySelector('[data-role="hero-meta"]'),
     heroId: card.querySelector('[data-role="hero-id"]'),
     heroStart: card.querySelector('[data-action="hero-start"]'),
+    heroBibtex: card.querySelector('[data-action="hero-bibtex"]'),
     heroOpen: card.querySelector('[data-action="hero-open"]'),
+    dup: card.querySelector('[data-role="dup"]'),
+    dupText: card.querySelector('[data-role="dup-text"]'),
+    dupMerge: card.querySelector('[data-action="dup-merge"]'),
+    dupOpen: card.querySelector('[data-action="dup-open"]'),
+    dupClose: card.querySelector('[data-action="dup-close"]'),
     list: card.querySelector('[data-role="list"]'),
     noteWrap: card.querySelector('[data-role="note-wrap"]'),
     note: card.querySelector('[data-role="note"]'),
@@ -48,6 +54,7 @@
   var records = []
   var filter = 'all'
   var heroRecord = null
+  var dupState = null
   var busy = false
   var feed = null
 
@@ -56,6 +63,20 @@
     nodes.status.hidden = !msg
     nodes.status.dataset.tone = tone || 'neutral'
     nodes.sr.textContent = msg || ''
+  }
+
+  function hideDup() {
+    dupState = null
+    if (nodes.dup) nodes.dup.hidden = true
+  }
+
+  function showDup(res) {
+    var zh = sc ? sc.isZh() : true
+    dupState = res
+    var hasPatch = res.missingPatch && Object.keys(res.missingPatch).length > 0
+    nodes.dupText.textContent = (zh ? '已存在（按 ' : 'Duplicate (') + String(res.reason || '').toUpperCase() + (zh ? '）：' : '): ') + (res.existing ? res.existing.title : '')
+    nodes.dupMerge.hidden = !hasPatch
+    nodes.dup.hidden = false
   }
 
   function applyLabels() {
@@ -68,8 +89,11 @@
     nodes.create.textContent = '+ ' + t('new')
     nodes.retry.textContent = t('retry')
     nodes.heroStart.textContent = zh ? '开始阅读' : 'Start reading'
+    if (nodes.heroBibtex) nodes.heroBibtex.textContent = 'BibTeX'
     nodes.heroOpen.textContent = zh ? '编辑详情' : 'Edit details'
-    nodes.quickInput.placeholder = zh ? '标题、DOI 或 arXiv ID，回车收录…' : 'Title, DOI, or arXiv ID, Enter…'
+    nodes.dupMerge.textContent = zh ? '补全空字段' : 'Fill missing'
+    nodes.dupOpen.textContent = zh ? '打开已有' : 'Open existing'
+    nodes.quickInput.placeholder = zh ? '标题、DOI、arXiv 或 BibTeX，回车收录…' : 'Title, DOI, arXiv, or BibTeX…'
     nodes.quickInput.setAttribute('aria-label', zh ? '快速收录文献' : 'Quick add paper')
     var map = {
       all: zh ? '全部' : 'All',
@@ -194,6 +218,49 @@
     if (heroRecord) openRecord(heroRecord.id, 'edit')
   })
 
+  if (nodes.heroBibtex) {
+    nodes.heroBibtex.addEventListener('click', function () {
+      if (!heroRecord || !sc || typeof sc.formatBibtex !== 'function') return
+      var zh = sc.isZh()
+      var bib = sc.formatBibtex(heroRecord)
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        navigator.clipboard.writeText(bib).then(function () {
+          setStatus(zh ? '已复制 BibTeX' : 'BibTeX copied', 'ok')
+        }, function () {
+          setStatus(zh ? '复制失败' : 'Copy failed', 'error')
+        })
+      }
+    })
+  }
+
+  nodes.dupClose.addEventListener('click', hideDup)
+  nodes.dupOpen.addEventListener('click', function () {
+    if (dupState && dupState.existing) {
+      openRecord(dupState.existing.id, 'edit')
+      hideDup()
+    }
+  })
+  nodes.dupMerge.addEventListener('click', function () {
+    if (!dupState || !dupState.existing || !dupState.missingPatch || !widget || busy) return
+    busy = true
+    setStatus(t('saving'), 'neutral')
+    widget.call('widget-board:records.write', {
+      op: 'update',
+      id: dupState.existing.id,
+      expectedRevision: dupState.existing.revision,
+      patch: dupState.missingPatch,
+    }).then(function () {
+      busy = false
+      hideDup()
+      nodes.quickInput.value = ''
+      setStatus(t('saved'), 'ok')
+      if (feed) feed.refresh()
+    }, function (err) {
+      busy = false
+      setStatus(err && err.message ? err.message : t('saveFailed'), 'error')
+    })
+  })
+
   nodes.heroStart.addEventListener('click', function () {
     if (!heroRecord || !widget || busy) return
     busy = true
@@ -215,23 +282,39 @@
     })
   })
 
+  function looksCapturable(raw) {
+    if (/^@[a-z]+\s*\{/i.test(raw)) return true
+    var cleanDoi = raw.replace(/^https?:\/\/(?:dx\.)?doi\.org\//i, '').replace(/^doi:\s*/i, '')
+    if (/^10\.\d{4,9}\/\S+$/.test(cleanDoi)) return true
+    if (/^(?:https?:\/\/)?(?:arxiv\.org\/(?:abs|pdf)\/)?(?:\d{4}\.\d{4,5}|[a-z-]+(?:\.[A-Z]{2})?\/\d{7})(?:v\d+)?(?:\.pdf)?$/i.test(raw) && raw.length < 120) return true
+    return false
+  }
+
   function submitQuick() {
     var raw = nodes.quickInput.value.trim()
     if (!raw || !widget || busy) return
-    var doiMatch = raw.replace(/^https?:\/\/(?:dx\.)?doi\.org\//i, '').replace(/^doi:\s*/i, '')
-    if (/^10\.\d{4,9}\/\S+$/.test(doiMatch)) {
-      nodes.quickInput.value = ''
-      openRecord(undefined, 'create', { doi: doiMatch })
-      return
-    }
-    var arxivMatch = raw.match(/(?:arxiv\.org\/(?:abs|pdf)\/)?(\d{4}\.\d{4,5})(v\d+)?/i)
-    if (arxivMatch && raw.length < 80) {
-      nodes.quickInput.value = ''
-      openRecord(undefined, 'create', {
-        arxivId: arxivMatch[1],
-        arxivVersion: arxivMatch[2] || '',
-        url: 'https://arxiv.org/abs/' + arxivMatch[1] + (arxivMatch[2] || ''),
-        format: 'preprint',
+    hideDup()
+    var zh = sc ? sc.isZh() : true
+    if (looksCapturable(raw)) {
+      busy = true
+      setStatus(zh ? '正在识别并查重…' : 'Capturing metadata…', 'neutral')
+      widget.call('literature.capture', { input: raw }).then(function (res) {
+        busy = false
+        if (res && res.status === 'created') {
+          nodes.quickInput.value = ''
+          setStatus(zh ? '已收录为待读文献' : 'Added as queued', 'ok')
+          if (feed) feed.refresh()
+          return
+        }
+        if (res && res.status === 'duplicate') {
+          setStatus('', 'neutral')
+          showDup(res)
+          return
+        }
+        setStatus((res && res.reason) || t('saveFailed'), 'error')
+      }, function (err) {
+        busy = false
+        setStatus(err && err.message ? err.message : t('saveFailed'), 'error')
       })
       return
     }

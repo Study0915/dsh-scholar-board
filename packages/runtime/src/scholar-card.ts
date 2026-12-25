@@ -4,8 +4,8 @@
  * 消除十余张科研卡片之间重复的订阅接入、日期倒计时、DOM 构造与抽屉打开胶水代码，
  * 让每张卡片只聚焦自己的视图与单步交互。
  */
-import type { DomainRecord, RecordKind, RecordOpenMode, RecordsView } from '@dsh-scholar-board/contracts'
-import { dueDateString, todayLocalIso } from '@dsh-scholar-board/contracts'
+import type { BibtexSource, DomainRecord, RecordKind, RecordOpenMode, RecordsView } from '@dsh-scholar-board/contracts'
+import { dueDateString, formatBibtex, todayLocalIso } from '@dsh-scholar-board/contracts'
 
 const DAY_MS = 86_400_000
 
@@ -34,6 +34,7 @@ export interface ScholarRuntimeApi {
   open(args: ScholarOpenArgs): Promise<unknown>
   formatDate(due: unknown): string
   countdown(due: unknown, zh?: boolean): CountdownInfo
+  formatBibtex(record: BibtexSource): string
   el<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, text?: string): HTMLElementTagNameMap[K]
   bindRecords(options: {
     kind?: RecordKind
@@ -91,6 +92,7 @@ export function createScholarRuntime(deps: {
     open: (args) => deps.call('widget-board:records.open', args),
     formatDate: dueDateString,
     countdown: (due, zh) => computeCountdown(due, zh ?? isZh()),
+    formatBibtex,
     el(tag, className, text) {
       const node = document.createElement(tag)
       if (className) node.className = className

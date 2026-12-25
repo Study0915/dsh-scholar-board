@@ -10,7 +10,7 @@ import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import Ajv from 'ajv'
 import type { Board, BoardEvent, BoardValue, DefineValue, ShowValue, ToolCall, WidgetRoot, WidgetSkillRegistration, WidgetToolRegistration } from '@dsh-scholar-board/contracts'
-import { WIDGET_TOOL_NAMES, ToolRefusal } from '@dsh-scholar-board/contracts'
+import { SCHOLAR_TOOL_NAMES, WIDGET_TOOL_NAMES, ToolRefusal } from '@dsh-scholar-board/contracts'
 import type { RouteContext } from '../src/routes'
 import { createRequestLog } from '../src/request-log'
 import { createMarketRegistry } from '../src/market'
@@ -215,9 +215,9 @@ async function widgetDir(root: string, name: string, id: string): Promise<void> 
 }
 
 describe('工具的定义', () => {
-  it('七个工具的名字与描述齐全', () => {
+  it('七个看板工具与两个科研工具的名字与描述齐全', () => {
     const harnessed = harness()
-    expect([...harnessed.tools.keys()].sort()).toEqual(Object.values(WIDGET_TOOL_NAMES).sort())
+    expect([...harnessed.tools.keys()].sort()).toEqual([...Object.values(WIDGET_TOOL_NAMES), ...Object.values(SCHOLAR_TOOL_NAMES)].sort())
     for (const tool of harnessed.tools.values()) {
       expect(tool.description.length).toBeGreaterThan(20)
       expect(tool.parameters.type).toBe('object')
@@ -462,12 +462,13 @@ describe('按需出现的工具（D9）', () => {
     const registration = registerTools(host.ctx as never, harnessed.toolContext)
     expect(registration).toBeDefined()
     // 工具表在会话中途变化会让前缀缓存整体作废，所以一次挂满。
-    expect([...host.registered].sort()).toEqual([WIDGET_TOOL_NAMES.catalog, ...OPTIONAL_TOOLS].sort())
+    const expected = [WIDGET_TOOL_NAMES.catalog, ...OPTIONAL_TOOLS, ...Object.values(SCHOLAR_TOOL_NAMES)].sort()
+    expect([...host.registered].sort()).toEqual(expected)
 
     const catalog = toolOf(harnessed, WIDGET_TOOL_NAMES.catalog)
     await catalog.execute({ expose: [WIDGET_TOOL_NAMES.define, WIDGET_TOOL_NAMES.place] })
     // 点名只是记账：注册表一个字节都不动。
-    expect([...host.registered].sort()).toEqual([WIDGET_TOOL_NAMES.catalog, ...OPTIONAL_TOOLS].sort())
+    expect([...host.registered].sort()).toEqual(expected)
     expect(() => registration?.dispose()).not.toThrow()
   })
 

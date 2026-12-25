@@ -32,6 +32,8 @@ import { isChinese, t } from './copy'
 import { CardEditorDialog } from './editor'
 import { useBoardDialogs } from './board-dialogs'
 import { RecordNavigator } from './record-navigator'
+import { ProposalReview } from './record-drawer/ProposalReview'
+import type { ScholarProposal } from '@dsh-scholar-board/contracts'
 import { BoardDock } from './dock'
 import { frameHostOf } from './page-frames'
 import { FLIP_GROUP_ENTRY } from './group'
@@ -116,6 +118,8 @@ export function BoardPage({ context }: BoardPageProps): ReactNode {
   const [exiting, setExiting] = useState<ReadonlySet<string>>(() => new Set())
   /** 刷新一次就让每张卡换一个 key：卡片文档重新挂载，组件里的本地画面也跟着重来。 */
   const [refreshGeneration, setRefreshGeneration] = useState(0)
+  const [pendingProposals, setPendingProposals] = useState(0)
+  const [proposalOpen, setProposalOpen] = useState(false)
   const shellRef = useRef<HTMLDivElement | null>(null)
   const boardsRef = useRef<HTMLDivElement | null>(null)
   const busyRef = useRef(false)
@@ -474,6 +478,19 @@ export function BoardPage({ context }: BoardPageProps): ReactNode {
     return () => { dispose() }
   }, [context])
 
+  useEffect(() => {
+    if (proposalOpen) return
+    let active = true
+    void fetch('api/widget-board/records/proposals?status=pending')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((body: { proposals?: ScholarProposal[] } | null) => {
+        if (!active || !Array.isArray(body?.proposals)) return
+        setPendingProposals(body.proposals.filter((p) => p.items.some((i) => i.status === 'pending')).length)
+      })
+      .catch(() => {})
+    return () => { active = false }
+  }, [proposalOpen, refreshGeneration])
+
   // 主题一变就推给每张已握手的卡片：切浅色深色、换皮肤都不用重新加载（D10）。握手中心整页共用，
   // 它比这一页活得久，离开看板时不能摘掉它（D3）。
   useEffect(() => { frames.broadcast(theme) }, [frames, theme])
@@ -582,8 +599,23 @@ export function BoardPage({ context }: BoardPageProps): ReactNode {
           onRename={onRenameBoard}
           onDelete={onDeleteBoard}
         />
+        {pendingProposals > 0 ? (
+          <button
+            type="button"
+            className="dsh-scholar-board__proposals-pill"
+            data-dsh-scholar-board-proposals-btn=""
+            onClick={() => setProposalOpen(true)}
+          >
+            {t('proposalBadge').replace('{n}', String(pendingProposals))}
+          </button>
+        ) : null}
         {body}
         <RecordNavigator anchor={shellRef.current} />
+        <ProposalReview
+          open={proposalOpen}
+          onClose={() => setProposalOpen(false)}
+          onCountChange={setPendingProposals}
+        />
         <div ref={boardsRef} className="dsh-scholar-board__boards">
           {activeBoard === null
             ? null

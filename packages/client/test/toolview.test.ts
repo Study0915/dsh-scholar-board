@@ -6,7 +6,7 @@
  */
 import { describe, expect, it, vi } from 'vitest'
 import type { Context } from '@deepseek-ai/cordis'
-import { TOOL_VIEW_SLOT, WIDGET_TOOL_NAMES } from '@dsh-scholar-board/contracts'
+import { SCHOLAR_TOOL_NAMES, TOOL_VIEW_SLOT, WIDGET_TOOL_NAMES } from '@dsh-scholar-board/contracts'
 import { showOf, textOf } from '../src/inline-value'
 import { registerToolView } from '../src/toolview'
 
@@ -32,7 +32,7 @@ function payload(): Record<string, unknown> {
 }
 
 describe('工具视图的注册', () => {
-  it('按 widget_show 与 widget_define 两个名字注册在会话工具视图插槽上', () => {
+  it('按 widget_show、widget_define 与 scholar_records_propose 注册在会话工具视图插槽上', () => {
     const registrations: Array<{ slot: string, options: Record<string, unknown> }> = []
     const dispose = vi.fn()
     const ctx = {
@@ -48,9 +48,10 @@ describe('工具视图的注册', () => {
     expect(registrations.map((entry) => entry.options)).toEqual([
       { name: TOOL_VIEW_SLOT, key: WIDGET_TOOL_NAMES.show },
       { name: TOOL_VIEW_SLOT, key: WIDGET_TOOL_NAMES.define },
+      { name: TOOL_VIEW_SLOT, key: SCHOLAR_TOOL_NAMES.propose },
     ])
     release()
-    expect(dispose).toHaveBeenCalledTimes(2)
+    expect(dispose).toHaveBeenCalledTimes(3)
   })
 })
 

@@ -41,6 +41,7 @@ export const RECORDS_READ_CAPABILITY = 'records.read'
 export const RECORDS_WRITE_CAPABILITY = 'records.write'
 export const RECORDS_DRAFT_CAPABILITY = 'records.draft'
 export const RECORDS_OPEN_CAPABILITY = 'records.open'
+export const RECORDS_EXPORT_ICS_CAPABILITY = 'records.export-ics'
 export const RECORDS_SOURCE = 'records'
 
 /** 容量与字段上限；用户 2026-11-10 确认的一万条、16 MiB 与三十天回收站。 */
