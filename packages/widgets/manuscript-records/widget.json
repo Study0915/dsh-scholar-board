@@ -31,14 +31,8 @@
   },
   "scripts": [
     "manuscript-model.js",
-    "copy.js",
-    "view.js",
-    "figure-panel.js",
-    "editor-reviews.js",
-    "editor-deep.js",
-    "editor.js"
+    "copy.js"
   ],
-  "styles": ["focus.css"],
   "props": {
     "type": "object",
     "additionalProperties": false,

@@ -460,6 +460,7 @@
     kicker: card.querySelector('[data-field="kicker"]'),
     title: card.querySelector('[data-field="title"]'),
     meta: card.querySelector('[data-field="meta"]'),
+    cats: card.querySelector('[data-role="categories"]'),
     rows: card.querySelector('[data-role="rows"]'),
     empty: card.querySelector('[data-role="empty"]'),
     status: card.querySelector('[data-role="status"]'),
@@ -529,6 +530,17 @@
     return wrapper
   }
 
+  function syncCategoryChips() {
+    if (el.cats === null) return
+    var activeQuery = queryOf(props)
+    var activeCat = categoryOf(props)
+    el.cats.querySelectorAll('[data-cat]').forEach(function (btn) {
+      var cat = btn.dataset.cat
+      var matched = activeQuery === 'cat:' + cat || (activeQuery === 'cat:{category}' && activeCat === cat)
+      btn.setAttribute('aria-selected', String(matched))
+    })
+  }
+
   function render() {
     var rows = rowsOf(data, props)
     el.rows.replaceChildren.apply(el.rows, rows.map(rowOf))
@@ -546,6 +558,7 @@
     write(el.kicker, typeof props.kicker === 'string' && props.kicker.trim() !== '' ? props.kicker : label('kicker', 'arXiv 新稿', 'New on arXiv'))
     write(el.title, named !== '' ? named : label('title', '文献追踪', 'Paper feed'))
     write(el.meta, sourceOf(props) + ' · ' + queryOf(props) + ' · ' + rows.length + (isZh() ? ' 篇' : ' papers'))
+    syncCategoryChips()
     // 全新一面上没有旧预览的位置：数据或订阅换了，就把它收掉。
     if (sync !== null) sync.close()
     var canAddAll = widget !== undefined && typeof widget.call === 'function' && rows.length > 0
@@ -601,6 +614,20 @@
     rows: function () { return rowsOf(data, props) },
     rowsRoot: el.rows
   })
+
+  if (el.cats !== null) {
+    el.cats.addEventListener('click', function (event) {
+      var btn = event.target instanceof Element ? event.target.closest('[data-cat]') : null
+      if (btn === null || typeof btn.dataset.cat !== 'string' || widget === undefined || typeof widget.call !== 'function') return
+      var nextCat = btn.dataset.cat
+      writeStatus(label('loading', '读取 arXiv…', 'Reading arXiv…'))
+      widget.call('widget-board:card.props', { patch: { category: nextCat, query: 'cat:' + nextCat } }).then(function () {
+        writeStatus('')
+      }, function (error) {
+        writeStatus(String(error && error.message ? error.message : error), 'failed')
+      })
+    })
+  }
 
   el.rows.addEventListener('click', function (event) {
     var target = event.target

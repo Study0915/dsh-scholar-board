@@ -365,7 +365,8 @@ function tokenCss(tokens) {
 
 /** 把组件套件、精选库与内置组件放进 lib/，并按令牌生成样式表。 */
 async function writeAssets() {
-  writeAtomic(path.join(LIB, 'runtime', 'suite.css'), fs.readFileSync(path.join(RUNTIME, 'suite', 'suite.css'), 'utf8'))
+  const suiteCss = `${fs.readFileSync(path.join(RUNTIME, 'suite', 'suite.css'), 'utf8')}\n${fs.readFileSync(path.join(RUNTIME, 'suite', 'scholar-kit.css'), 'utf8')}`
+  writeAtomic(path.join(LIB, 'runtime', 'suite.css'), suiteCss)
   writeAtomic(path.join(LIB, 'runtime', 'tokens.css'), tokenCss(TOKENS))
   // 组件树先拷到旁边再改名：逐个文件出现的过程中，宿主读到的组件可能是半份。
   const staging = path.join(LIB, '.widgets-staging')

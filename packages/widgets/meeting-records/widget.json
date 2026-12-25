@@ -31,9 +31,7 @@
   },
   "scripts": [
     "records-model.js",
-    "copy.js",
-    "view.js",
-    "editor.js"
+    "copy.js"
   ],
   "props": {
     "type": "object",

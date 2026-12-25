@@ -1,0 +1,41 @@
+{
+  "id": "research-heatmap",
+  "title": {
+    "zh": "科研活跃",
+    "en": "Research activity"
+  },
+  "description": {
+    "zh": "过去 16 周的科研记录热力图：按文献阅读、实验运行、小论文、组会与行动项的真实创建和更新日期统计，呈现持续投入节奏与当前连续天数。",
+    "en": "A 16-week contribution heatmap driven by real timestamps across papers, experiment runs, manuscripts, meetings and action items, showing recent volume and streak."
+  },
+  "author": "Study0915",
+  "version": "0.1.0",
+  "sizes": ["s", "m", "l"],
+  "source": "widget-board:records",
+  "capabilities": ["widget-board:records.read"],
+  "defaultBox": { "w": 1, "h": 18 },
+  "minBox": { "w": 1, "h": 12 },
+  "props": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "title": { "type": "string", "maxLength": 80 },
+      "kicker": { "type": "string", "maxLength": 40 },
+      "weeks": { "type": "integer", "minimum": 8, "maximum": 24, "default": 16 }
+    }
+  },
+  "data": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "records": { "type": "array", "maxItems": 200, "items": { "type": "object" } },
+      "quota": { "type": "object" },
+      "total": { "type": "number" },
+      "truncated": { "type": "boolean" }
+    }
+  },
+  "text": {
+    "title": { "zh": "科研活跃", "en": "Research activity" },
+    "kicker": { "zh": "16 周科研足迹", "en": "16-week footprint" }
+  }
+}
