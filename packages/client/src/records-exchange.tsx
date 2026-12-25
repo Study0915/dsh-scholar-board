@@ -7,6 +7,7 @@
 import { useCallback, useRef, useState } from 'react'
 import type { ChangeEvent, ReactNode } from 'react'
 import { t } from './copy'
+import { downloadCalendarIcs, previewCalendarIcs } from './ics-download'
 
 /** 宿主回的导入预览。 */
 interface ImportPreview {
@@ -139,6 +140,29 @@ export function RecordsExchange(): ReactNode {
     if (fileRef.current !== null) fileRef.current.value = ''
   }, [])
 
+  const previewIcsEvents = useCallback((): void => {
+    if (busy) return
+    setBusy(true)
+    setFailure(null)
+    setNotice(null)
+    previewCalendarIcs().then((info) => {
+      if (info.total === 0) setNotice(t('icsPreviewEmpty'))
+      else setNotice(fill(t('icsPreviewSummary'), { n: info.total, first: info.firstDate ?? '', last: info.lastDate ?? '' }))
+    }, (error: Error) => { setFailure(error.message) })
+      .finally(() => { setBusy(false) })
+  }, [busy])
+
+  const exportIcs = useCallback((): void => {
+    if (busy) return
+    setBusy(true)
+    setFailure(null)
+    setNotice(null)
+    downloadCalendarIcs().then(({ name }) => {
+      setNotice(fill(t('icsExportDone'), { name }))
+    }, (error: Error) => { setFailure(error.message) })
+      .finally(() => { setBusy(false) })
+  }, [busy])
+
   return (
     <section className="dsh-scholar-board__records-backup" data-dsh-scholar-board-records-backup="" aria-label={t('recordsBackup')}>
       <h3 className="dsh-scholar-board__provider-health-title">{t('recordsBackup')}</h3>
@@ -159,6 +183,12 @@ export function RecordsExchange(): ReactNode {
           {t('recordsImport')}
           <input ref={fileRef} type="file" accept=".dshrecords,application/gzip" hidden disabled={busy} onChange={chooseFile} />
         </label>
+        <button type="button" className="dsh-scholar-board__board-settings-action" disabled={busy} onClick={previewIcsEvents}>
+          {t('icsPreview')}
+        </button>
+        <button type="button" className="dsh-scholar-board__board-settings-action" disabled={busy} onClick={exportIcs}>
+          {busy ? t('icsExporting') : t('icsExport')}
+        </button>
       </div>
       {pending === null
         ? null

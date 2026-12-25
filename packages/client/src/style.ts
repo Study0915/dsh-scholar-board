@@ -13,6 +13,7 @@ import management from './board-management/management.css'
 import dock from './dock.css'
 import editor from './editor.css'
 import recordNavigator from './record-drawer/record-drawer.css'
+import proposal from './proposal.css'
 import editorPanels from './editor-panels.css'
 import inline from './inline.css'
 import library from './library.css'
@@ -26,7 +27,7 @@ import tool from './tool.css'
 export const CLIENT_STYLESHEET_PATH = 'packages/client/src/style.css'
 
 /** 看板、标签管理、编辑器、创建器、源码面板、记录详情与扩展表面共用宿主样式表。 */
-export const CLIENT_STYLESHEET = `${board}\n${tabs}\n${management}\n${settings}\n${editor}\n${editorPanels}\n${composer}\n${dock}\n${library}\n${inline}\n${tool}\n${badge}\n${source}\n${surfaces}\n${recordNavigator}\n${visual}`
+export const CLIENT_STYLESHEET = `${board}\n${tabs}\n${management}\n${settings}\n${editor}\n${editorPanels}\n${composer}\n${dock}\n${library}\n${inline}\n${tool}\n${badge}\n${source}\n${surfaces}\n${recordNavigator}\n${proposal}\n${visual}`
 
 /**
  * 把本插件的样式表挂进文档头；用于静态演示页及未实现 `meta.stylesheets` 的旧宿主。

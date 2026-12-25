@@ -14,13 +14,22 @@
     <input
       class="sc-input"
       type="text"
-      maxlength="500"
+      maxlength="16000"
       autocomplete="off"
       aria-label="快速收录文献"
-      placeholder="标题、DOI 或 arXiv ID，回车收录…"
+      placeholder="标题、DOI、arXiv 或 BibTeX，回车收录…"
       data-field="quick-input"
     />
     <button class="sc-submit t-pressable" type="button" data-action="quick-submit" aria-label="收录">+</button>
+  </div>
+
+  <div class="lit__dup sc-preview-hide" data-role="dup" hidden role="status">
+    <span class="lit__dup-text" data-role="dup-text"></span>
+    <div class="sc-head-actions">
+      <button class="sc-btn sc-btn--xs" type="button" data-action="dup-merge" hidden>补全空字段</button>
+      <button class="sc-btn sc-btn--xs sc-btn--ghost" type="button" data-action="dup-open">打开已有</button>
+      <button class="sc-btn sc-btn--xs sc-btn--ghost" type="button" data-action="dup-close" aria-label="关闭">×</button>
+    </div>
   </div>
 
   <div class="sc-chips sc-preview-hide" role="tablist" data-role="filters">
@@ -44,6 +53,7 @@
         <span class="sc-count" data-role="hero-id"></span>
         <div class="sc-head-actions">
           <button class="sc-btn sc-btn--xs" type="button" data-action="hero-start" hidden>开始阅读</button>
+          <button class="sc-btn sc-btn--xs sc-btn--ghost" type="button" data-action="hero-bibtex">BibTeX</button>
           <button class="sc-btn sc-btn--xs sc-btn--ghost" type="button" data-action="hero-open">编辑详情</button>
         </div>
       </div>

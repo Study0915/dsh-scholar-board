@@ -271,6 +271,21 @@
   var quickCreate = card.querySelector('[data-action="quick-create"]')
   if (quickCreate) quickCreate.addEventListener('click', submitQuick)
 
+  var exportIcsBtn = card.querySelector('[data-action="export-ics"]')
+  if (exportIcsBtn) {
+    exportIcsBtn.textContent = isZh() ? '导出日历' : 'Export .ics'
+    exportIcsBtn.addEventListener('click', function () {
+      if (!widget || busy) return
+      var zh = isZh()
+      setStatus(zh ? '正在导出日历…' : 'Exporting calendar…', 'neutral')
+      widget.call('widget-board:records.export-ics', {}).then(function (res) {
+        setStatus(zh ? ('已导出 ' + ((res && res.name) || 'dsh-scholar-calendar.ics')) : ('Exported ' + ((res && res.name) || 'dsh-scholar-calendar.ics')), 'ok')
+      }, function (err) {
+        setStatus(err && err.message ? err.message : (zh ? '导出失败' : 'Export failed'), 'error')
+      })
+    })
+  }
+
   applyLabels()
   if (widget) widget.onProps(applyLabels)
   if (sc) {

@@ -1,0 +1,8 @@
+{
+  "group": "new",
+  "order": 3,
+  "at": "2026-12-25",
+  "external": false,
+  "zh": "新增文献智能收录、BibTeX 复制、日历 .ics 导出、跨学科模板与会话科研建议：文献卡单框识别 DOI、arXiv ID/链接与 BibTeX 并按 DOI→arXiv→URL 查重；支持一键复制规范 BibTeX 与导出隐私安全的 .ics 日历；新增 AI/机器学习训练与通用理工模板；DSH 会话提供只读检索与待确认写入建议工具，所有变更须经差异预览与逐项勾选确认后按修订号写入。",
+  "en": "Added smart literature capture, BibTeX copy, .ics calendar export, interdisciplinary templates, and chat agent scholar proposals: the literature card detects DOI, arXiv ID/URL, and BibTeX with DOI→arXiv→URL deduplication; added deterministic BibTeX copy and privacy-safe .ics export; added AI/ML training and General STEM templates; added read-only search and confirmation-gated proposal tools for DSH chat sessions with inline diff approval and revision checks."
+}

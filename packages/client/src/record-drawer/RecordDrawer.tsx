@@ -16,9 +16,10 @@ import type {
   RecordWriteResult,
   RecordsView,
 } from '@dsh-scholar-board/contracts'
-import { RELATION_KINDS, parseRecordOpenRequest, recordReferences } from '@dsh-scholar-board/contracts'
+import { RECORDS_EXPORT_ICS_CAPABILITY, RELATION_KINDS, parseRecordOpenRequest, recordReferences } from '@dsh-scholar-board/contracts'
 import { registerClientCapability } from '../capabilities'
 import { isChinese } from '../copy'
+import { downloadCalendarIcs } from '../ics-download'
 import { callInstanceCapability } from '../snapshot'
 import { ActionEditor, ChoreEditor, CourseEditor, MeetingEditor, MemberEditor, ProjectEditor, ThesisEditor } from './drawer-daily'
 import { LiteratureEditor } from './drawer-literature'
@@ -150,6 +151,19 @@ export function RecordDrawer({ anchor }: { anchor: HTMLElement | null }): ReactN
         await fetch(`api/widget-board/instance/${id}/refresh`, { method: 'POST', signal: call.signal }).catch(() => {})
       }
       return { props: nextProps }
+    },
+  }), [])
+
+  useEffect(() => registerClientCapability(`widget-board:${RECORDS_EXPORT_ICS_CAPABILITY}`, {
+    available: () => true,
+    async call(call) {
+      if (call.preview || call.detached) throw new Error('预览模式下不能导出日历')
+      const body = call.args && typeof call.args === 'object' ? (call.args as Record<string, unknown>) : {}
+      const options = {
+        ...(Array.isArray(body.kinds) ? { kinds: body.kinds as RecordKind[] } : {}),
+        ...(body.includeFinished === true ? { includeFinished: true } : {}),
+      }
+      return await downloadCalendarIcs(options, call.signal)
     },
   }), [])
 

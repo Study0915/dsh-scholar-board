@@ -26,6 +26,8 @@ import { boardTool, catalogTool } from './read'
 import { placeTool, pushTool, removeTool } from './write'
 import { defineTool } from './define'
 import { showTool } from './show'
+import { scholarReadTool } from './scholar-read'
+import { scholarProposeTool } from './scholar-propose'
 
 /** 一次工具调用要动的东西：都在宿主这一侧，工具只经这里读写。 */
 export interface ToolContext {
@@ -222,6 +224,8 @@ export function toolSpecs(context: ToolContext): WidgetToolSpec[] {
     placeTool(context),
     removeTool(context),
     pushTool(context),
+    scholarReadTool(context),
+    scholarProposeTool(context),
   ]
 }
 

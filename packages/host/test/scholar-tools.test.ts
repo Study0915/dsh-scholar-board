@@ -1,0 +1,65 @@
+import { mkdir, mkdtemp, rm } from 'node:fs/promises'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { afterEach, describe, expect, it } from 'vitest'
+import { SCHOLAR_TOOL_NAMES, ToolRefusal } from '@dsh-scholar-board/contracts'
+import { openProposals } from '../src/records/proposals'
+import { openRecords } from '../src/records/store'
+import { createToolContext, toolSpecs } from '../src/tools'
+import type { RouteContext } from '../src/routes'
+
+const ROOT = fileURLToPath(new URL('../../..', import.meta.url))
+const homes: string[] = []
+
+afterEach(async () => {
+  for (const dir of homes.splice(0)) await rm(dir, { recursive: true, force: true })
+})
+
+async function setup() {
+  await mkdir(join(ROOT, '.debug'), { recursive: true })
+  const dir = await mkdtemp(join(ROOT, '.debug', 'sch-tools-'))
+  homes.push(dir)
+  const recordStore = await openRecords(join(dir, 'records.json'))
+  const proposalStore = await openProposals(join(dir, 'proposals.json'), recordStore)
+  const route = { recordStore, proposalStore } as unknown as RouteContext
+  const ctx = createToolContext(route, async () => route.board, async () => {})
+  const specs = toolSpecs(ctx)
+  return { recordStore, proposalStore, specs }
+}
+
+describe('scholar agent tools', () => {
+  it('scholar_records_read 声明并发安全且不绑定远端环境，返回记录与修订号', async () => {
+    const { recordStore, specs } = await setup()
+    await recordStore.create({ kind: 'literature', title: 'RIS Beamforming', stage: 'queued' }, { widget: 'literature-records', instance: 'l-1' })
+
+    const readTool = specs.find((s) => s.name === SCHOLAR_TOOL_NAMES.read)!
+    expect(readTool.environment).toBe('independent')
+    expect(readTool.isConcurrencySafe?.({})).toBe(true)
+
+    const result = await readTool.execute({ kind: 'literature', search: 'RIS' }, { callId: 'c1', signal: new AbortController().signal }) as { total: number, records: Array<{ revision: number, title: string }> }
+    expect(result.total).toBe(1)
+    expect(result.records[0].title).toBe('RIS Beamforming')
+    expect(result.records[0].revision).toBe(1)
+  })
+
+  it('scholar_records_propose 只写建议且不直接改动记录库', async () => {
+    const { recordStore, proposalStore, specs } = await setup()
+    const proposeTool = specs.find((s) => s.name === SCHOLAR_TOOL_NAMES.propose)!
+    expect(proposeTool.environment).toBe('independent')
+    expect(proposeTool.isConcurrencySafe).toBeUndefined()
+
+    const out = await proposeTool.execute({
+      summary: 'Add reading item',
+      items: [{ op: 'create', kind: 'literature', summary: 'New paper', fields: { title: 'Optical AI', stage: 'queued' } }],
+    }, { callId: 'c2', signal: new AbortController().signal }) as { proposal: { id: string } }
+
+    expect(recordStore.snapshot()).toHaveLength(0)
+    expect(proposalStore.get(out.proposal.id)).toBeDefined()
+    expect(proposeTool.view?.(out)).toEqual(out)
+
+    await expect(proposeTool.execute({
+      summary: 'Bad propose',
+      items: [{ op: 'create', kind: 'action', summary: 'Auto done', fields: { title: 'X', status: 'done' } }],
+    }, { callId: 'c3', signal: new AbortController().signal })).rejects.toThrow(ToolRefusal)
+  })
+})

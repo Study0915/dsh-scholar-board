@@ -15,7 +15,7 @@ function field(key: string, label: string, rest: Partial<TemplateField> = {}): T
 
 describe('内置模板', () => {
   it('三个方向各有稳定 id、版本与至少一个字段', () => {
-    expect(BUILTIN_TEMPLATES.map((template) => template.id)).toEqual(['signal-processing', 'optical-detection', 'semantic-asr'])
+    expect(BUILTIN_TEMPLATES.map((template) => template.id)).toEqual(['signal-processing', 'optical-detection', 'semantic-asr', 'ai-ml-training', 'general-stem'])
     for (const template of BUILTIN_TEMPLATES) {
       expect(template.version).toBeGreaterThanOrEqual(1)
       expect(template.fields.length).toBeGreaterThan(0)
