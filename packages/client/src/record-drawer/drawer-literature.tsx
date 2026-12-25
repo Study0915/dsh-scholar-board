@@ -1,8 +1,10 @@
 /**
  * 文献记录抽屉表单（D36）：元信息、阅读阶段、DOI / arXiv 标识、逐条阅读记录（支持疑问转行动项）、理解与材料。
  */
+import { useState } from 'react'
 import type { ReactNode } from 'react'
 import type { MaterialRef, ReadingEntry } from '@dsh-scholar-board/contracts'
+import { formatBibtex } from '@dsh-scholar-board/contracts'
 import { DateField, MaterialsEditor, PillSelector, SelectField, TextAreaField, TextField } from './drawer-fields'
 import type { EditorSectionProps } from './types'
 import { LITERATURE_STAGES, inputToDue, todayIsoDate, uid } from './types'
@@ -25,9 +27,20 @@ export function LiteratureEditor({
   doiStatus,
 }: EditorSectionProps): ReactNode {
   const t = (cn: string, en: string): string => (zh ? cn : en)
+  const [bibStatus, setBibStatus] = useState('')
   const readings = Array.isArray(draft.reading) ? (draft.reading as ReadingEntry[]) : []
   const materials = Array.isArray(draft.materials) ? (draft.materials as MaterialRef[]) : []
   const doi = typeof draft.doi === 'string' ? draft.doi : ''
+
+  const copyBibtex = async (): Promise<void> => {
+    const text = formatBibtex(draft)
+    try {
+      await navigator.clipboard.writeText(text)
+      setBibStatus(t('已复制 BibTeX。', 'BibTeX copied.'))
+    } catch {
+      setBibStatus(t('复制失败，请检查剪贴板权限。', 'Copy failed; check clipboard permission.'))
+    }
+  }
 
   const updateReading = (id: string, changes: Partial<ReadingEntry>): void => {
     patch({ reading: readings.map((entry) => (entry.id === id ? { ...entry, ...changes } : entry)) })
@@ -118,8 +131,16 @@ export function LiteratureEditor({
               {t('查 Crossref', 'Lookup DOI')}
             </button>
           ) : null}
+          <button
+            type="button"
+            className="dsh-scholar-board__drawer-btn"
+            onClick={() => void copyBibtex()}
+          >
+            {t('复制 BibTeX', 'Copy BibTeX')}
+          </button>
         </div>
         {doiStatus ? <span className="dsh-scholar-board__drawer-hint" role="status">{doiStatus}</span> : null}
+        {bibStatus ? <span className="dsh-scholar-board__drawer-hint" role="status">{bibStatus}</span> : null}
       </div>
 
       <div className="dsh-scholar-board__drawer-row-2">

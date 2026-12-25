@@ -296,6 +296,7 @@ describe('样例与清单', () => {
       'widget-board:records.draft',
       'widget-board:records.open',
       'literature.doi',
+      'literature.capture',
       'literature.zotero',
       'materials.device',
     ])

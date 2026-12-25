@@ -14,5 +14,6 @@
   "composer/source.css",
   "surfaces.css",
   "record-drawer/record-drawer.css",
+  "proposal.css",
   "visual.css"
 ]
