@@ -50,6 +50,7 @@ import { draftRoutes } from './drafts/routes'
 import type { PreviewStore } from './preview/store'
 import { previewRoutes } from './preview/routes'
 import { recordsRoutes } from './records/routes'
+import type { ProposalStore } from './records/proposals'
 import type { RecordsStore } from './records/store'
 import { sourceRoutes } from './widget-write/routes'
 import type { GrantStore } from './grants'
@@ -116,6 +117,8 @@ export interface RouteContext {
   workspace: Workspace
   /** 领域记录的共享存储（D36）：导出与导入路由按它读写。 */
   recordStore: RecordsStore
+  /** 科研建议存储：待确认的助手变更建议。 */
+  proposalStore?: ProposalStore
   /**
    * 当前选中的看板。
    *
@@ -657,7 +660,7 @@ export function createHandler(context: RouteContext): (req: HostRequest, res: Ho
     }
     const url = new URL(request.url ?? '/', 'http://board.invalid')
     const path = url.pathname.startsWith(PLUGIN_ROUTE) ? url.pathname.slice(PLUGIN_ROUTE.length) : ''
-    const matched = [...ROUTES, ...arrangementRoutes(), ...shareRoutes(context), ...settingsRoutes(), ...groupRoutes(), ...capabilityRoutes(), ...contentRoutes(context), ...itemImportRoutes(context), ...mediaRoutes(), ...selfCheckRoutes(), ...sourceRoutes(context), ...draftRoutes(context.drafts), ...previewRoutes(context.previews), ...recordsRoutes(context.recordStore), ...visibilityRoutes()].flatMap((route) => {
+    const matched = [...ROUTES, ...arrangementRoutes(), ...shareRoutes(context), ...settingsRoutes(), ...groupRoutes(), ...capabilityRoutes(), ...contentRoutes(context), ...itemImportRoutes(context), ...mediaRoutes(), ...selfCheckRoutes(), ...sourceRoutes(context), ...draftRoutes(context.drafts), ...previewRoutes(context.previews), ...recordsRoutes(context.recordStore, context.proposalStore), ...visibilityRoutes()].flatMap((route) => {
       const match = route.pattern.exec(path)
       return match === null ? [] : [{ route, match }]
     })

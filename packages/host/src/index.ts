@@ -34,6 +34,7 @@ import type { LibraryLoad } from './library'
 import { createLive } from './live'
 import { openDrafts, draftsDirOf } from './drafts/store'
 import { openRecords } from './records/store'
+import { openProposals } from './records/proposals'
 import { registerRecords } from './records/access'
 import { createPreviews } from './preview/store'
 import type { RouteContext } from './routes'
@@ -60,6 +61,7 @@ import {
 import type { BoardSourceDeps } from './board-sources'
 import { registerGithub } from './github'
 import { registerLiteratureDoi } from './literature/doi'
+import { registerLiteratureCapture } from './literature/capture'
 import { registerLiteratureZotero } from './literature/zotero'
 import { materialsDeviceCapability } from './literature/device'
 import { registerTheme } from './theme'
@@ -192,6 +194,10 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
   const drafts = openDrafts(draftsDirOf(home))
   // 领域记录的共享存储（D36）：会议、行动项与小论文独立于卡片存在，随宿主启动读盘。
   const recordsStore = await openRecords(join(home, 'records.json'))
+  // 文献智能收录能力：识别 DOI、arXiv ID/链接与 BibTeX，查重后写入待读记录。
+  const disposeLiteratureCapture = registerLiteratureCapture(sources, recordsStore)
+  // 科研建议存储：保存 DSH 会话助手提交的待确认变更，经用户确认后才写入记录库。
+  const proposalStore = await openProposals(join(home, 'proposals.json'), recordsStore)
   // 预览会话：还没写进组件库的那一份代码（技术契约 5）。与正式的 records、versions、grants 分开。
   const previews = createPreviews()
   const media = createMediaStore(join(home, 'media'), workspace)
@@ -223,6 +229,7 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
     versions,
     workspace,
     recordStore: recordsStore,
+    proposalStore,
     get board() { return workspace.active() },
     save,
     live,
@@ -464,6 +471,7 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
     disposeTheme()
     disposeGithub()
     disposeLiteratureDoi()
+    disposeLiteratureCapture()
     disposeLiteratureZotero()
     disposeMaterialsDevice()
     disposeUsage()

@@ -34,3 +34,28 @@
 :root[data-box-height="short"] .lit__body {
   gap: 6px;
 }
+
+.lit__dup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px 9px;
+  border: 1px solid var(--sc-line, var(--w-border, rgb(0 0 0 / 10%)));
+  border-radius: 8px;
+  background: var(--sc-chip-bg, rgb(0 0 0 / 4%));
+  font-size: 12px;
+}
+
+.lit__dup[hidden] {
+  display: none;
+}
+
+.lit__dup-text {
+  flex: 1 1 120px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
