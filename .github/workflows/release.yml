@@ -113,6 +113,7 @@ jobs:
         if: steps.plan.outputs.skip != 'true' && steps.draft.outputs.skip != 'true'
         env:
           NEW: ${{ steps.plan.outputs.new }}
+          PRIVACY_FORBIDDEN: ${{ secrets.PRIVACY_FORBIDDEN }}
         run: |
           node scripts/release.mjs --version "${{ steps.version.outputs.version }}" --out release \
             --note-zh "计划任务 ${NEW} 完成，本次发布包含该阶段改动。" \
@@ -120,7 +121,11 @@ jobs:
 
       - name: 打包后的完整检查
         if: steps.plan.outputs.skip != 'true' && steps.draft.outputs.skip != 'true'
-        run: node scripts/verify.mjs --no-smoke
+        env:
+          PRIVACY_FORBIDDEN: ${{ secrets.PRIVACY_FORBIDDEN }}
+        run: |
+          node scripts/privacy-check.mjs --tarball "release/dsh-scholar-board-${{ steps.version.outputs.version }}.tgz"
+          node scripts/verify.mjs --no-smoke
 
       - name: 创建草稿 Release
         if: steps.plan.outputs.skip != 'true' && steps.draft.outputs.skip != 'true'

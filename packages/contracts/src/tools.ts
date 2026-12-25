@@ -36,6 +36,9 @@ export type WidgetToolName = (typeof WIDGET_TOOL_NAMES)[keyof typeof WIDGET_TOOL
 /** 虚拟 skill 的名字（D9）：kebab-case，模型按它加载编写指南。 */
 export const WIDGET_SKILL_NAME = 'widget-authoring'
 
+/** 工具与执行环境的关联方式（DSH `dsh-tools` 的 `ToolEnvironmentMode`）。 */
+export type ToolEnvironmentMode = 'bound' | 'explicit' | 'independent'
+
 /** 模型可见的一段内容。 */
 export interface ToolContentBlock {
   type: 'text'
@@ -52,6 +55,19 @@ export interface WidgetToolSpec {
   description: string
   /** 参数的 JSON Schema（对象根）。 */
   parameters: Record<string, unknown>
+  /**
+   * 工具与执行环境的关联方式（DSH 0.2.3-alpha.4 `ToolDefinition.environment`）。
+   *
+   * 省略时宿主仅允许在本地环境调用，远端环境会话会以 `ENVIRONMENT_UNSUPPORTED` 拒绝；声明为
+   * `'independent'` 的工具不绑定远端主机，可在任意环境选择下运行。
+   */
+  environment?: ToolEnvironmentMode
+  /**
+   * 此次调用能否与其他并发安全工具并行执行（DSH `dsh-tools` 的 `ToolDefinition.isConcurrencySafe`）。
+   *
+   * 省略时宿主按独占串行处理；纯只读工具声明后可在同一轮中与其他只读工具并行执行。
+   */
+  isConcurrencySafe?(args: unknown): boolean
   /**
    * 跑一次工具，返回规范 JSON 值。
    *
@@ -96,6 +112,8 @@ export interface WidgetToolRegistration {
   name: string
   description: string
   parameters: Record<string, unknown>
+  environment?: ToolEnvironmentMode
+  isConcurrencySafe?(args: unknown): boolean
   output: {
     schema: Record<string, unknown>
     render(args: unknown, value: unknown): ToolContentBlock[]

@@ -25,6 +25,7 @@ export function defineTool(context: ToolContext): WidgetToolSpec {
   return {
     name: WIDGET_TOOL_NAMES.define,
     description: 'Create or replace a widget type. Writes the files into the user widget directory, validates the manifest, and reloads the library. Requires index.html and style.css; pass the whole widget each time because a replace rewrites the directory. Load the widget-authoring skill first for the format.',
+    environment: 'independent',
     parameters: {
       type: 'object',
       additionalProperties: false,

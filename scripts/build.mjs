@@ -43,11 +43,12 @@ const campusValidatorFile = path.join(ROOT, 'packages/model/src/campus/validator
 if (!fs.existsSync(campusValidatorFile) || fs.readFileSync(campusValidatorFile, 'utf8') !== campusValidators) fs.writeFileSync(campusValidatorFile, campusValidators)
 
 /** 宿主的模块表交给浏览器半边的包：留在产物里，由加载器的 `require` 解析。 */
-const HOST_CLIENT_PACKAGES = ['react', 'react/jsx-runtime', 'react-dom/client']
+const HOST_CLIENT_PACKAGES = ['react', 'react/jsx-runtime', 'react-dom', 'react-dom/client']
 
 /**
- * 宿主模块表在启动时冻结的平台种子（与宿主 Web shell 的静态表一致）。浏览器半边的产物只能取
- * 这些模块或本包自己的分块；功能插件不能值导入另一个插件的包。
+ * 宿主模块表向浏览器插件开放的平台基线（外壳静态种子、DSH 0.2.3-alpha.4 起由 `immediately: true` 行
+ * `@deepseek-ai/dsh-client-ui-react` 提供的 React 模块，以及 `immediately: true` 动态插件包的三个 UI 基座及其
+ * `/client` 子路径）。浏览器半边的产物只能取这些模块或本包自己的分块；功能插件不能值导入另一个插件的包。
  */
 const CLIENT_BASELINE = [
   'react',
@@ -57,20 +58,38 @@ const CLIENT_BASELINE = [
   '@deepseek-ai/cordis',
   '@deepseek-ai/dsh-client-store',
   '@deepseek-ai/dsh-client-ui-slots',
+  '@deepseek-ai/dsh-client-ui-slots/client',
   '@deepseek-ai/dsh-client-ui-primitives',
+  '@deepseek-ai/dsh-client-ui-primitives/client',
   '@deepseek-ai/dsh-client-ui-dockkit',
+  '@deepseek-ai/dsh-client-ui-dockkit/client',
 ]
 
 /** 平台包及原生图片库保留模块导入，由运行时加载对应的平台二进制。 */
 const HOST_NODE_PACKAGES = ['@deepseek-ai/*', 'sharp']
 
 /**
- * 加载器工厂的包装：`require` 解析宿主提供的包，产物的 `module.exports` 就是加载器拿到的插件导出。
+ * 加载器工厂的包装：`require` 解析宿主提供的包，产物的 `module.exports` 就是加载器拿到的插件导出；
+ * `meta.stylesheets` 向 DSH 0.2.3 `ui-renderer` 声明共享压缩样式表，与兜底 `mountStyle()` 共用同一份文本。
  */
-const FACTORY_OPEN = `/**
+const CLIENT_STYLE_PATH = 'packages/client/src/style.css'
+
+/** 收集并压缩浏览器半边的全部外壳样式表。 */
+async function compileClientStylesheet() {
+  const dir = path.join(ROOT, 'packages', 'client', 'src')
+  const files = JSON.parse(fs.readFileSync(path.join(dir, 'style-files.json'), 'utf8'))
+  const joined = files.map((file) => fs.readFileSync(path.join(dir, file), 'utf8')).join('\n')
+  const { code } = await esbuild.transform(joined, { loader: 'css', minify: true })
+  return code
+}
+
+function clientFactoryOpen(cssText) {
+  return `/**
  * ${PACKAGE.name} — ${PACKAGE.description}
  * GENERATED FILE — 不要编辑。源码在 packages/client/src/，由 \`npm run build\` 打包。
  */
+(() => {
+var __dshScholarBoardCss = ${JSON.stringify(cssText)};
 window.__ModuleLoader__.load({
   id: ${JSON.stringify(PACKAGE.name)},
   factory: (require) => {
@@ -79,9 +98,19 @@ window.__ModuleLoader__.load({
     // 加载器给的 require 带一个 async：按需加载的分包经它去取（源码编辑器那一份，D2）。
     // 加载器不把这个 require 交给插件的 apply，只能在工厂执行时记下来。
     globalThis.__dshScholarBoardRequire = require`
+}
+
 const FACTORY_CLOSE = `    return module.exports
   },
-})`
+  meta: () => ({
+    stylesheets: {
+      ${JSON.stringify(CLIENT_STYLE_PATH)}: {
+        text: () => __dshScholarBoardCss,
+      },
+    },
+  }),
+})
+})()`
 
 /**
  * 一个按需加载的分包的包装：源码面板进入高级模式时才去取它。
@@ -201,8 +230,39 @@ function writeAtomic(file, text) {
   fs.renameSync(temporary, file)
 }
 
-/** 浏览器半边。 */
+/** 浏览器半边：样式只在闭包顶层保留一份压缩文本，同时供 `meta.stylesheets` 与旧宿主兜底读取。 */
 async function buildClientHalf() {
+  const cssText = await compileClientStylesheet()
+  const styleEntry = path.join(ROOT, 'packages', 'client', 'src', 'style.ts')
+  const reuseClientCss = {
+    name: 'reuse-client-css',
+    setup(build) {
+      build.onLoad({ filter: /[\\/]packages[\\/]client[\\/]src[\\/]style\.ts$/ }, (args) => {
+        if (path.resolve(args.path) !== path.resolve(styleEntry)) return null
+        return {
+          loader: 'ts',
+          contents: `
+import { PACKAGE_NAME, clientModulesOf } from '@dsh-scholar-board/contracts'
+declare const __dshScholarBoardCss: string
+export const CLIENT_STYLESHEET_PATH = ${JSON.stringify(CLIENT_STYLE_PATH)}
+export const CLIENT_STYLESHEET = __dshScholarBoardCss
+export function mountStyle(): () => void {
+  const element = document.createElement('style')
+  element.dataset.plugin = PACKAGE_NAME
+  element.dataset.path = CLIENT_STYLESHEET_PATH
+  element.textContent = CLIENT_STYLESHEET
+  document.head.append(element)
+  return () => element.remove()
+}
+export function ensureStyle(context: unknown): () => void {
+  if (typeof clientModulesOf(context)?.activeRecords === 'function') return () => {}
+  return mountStyle()
+}
+`,
+        }
+      })
+    },
+  }
   const code = await output({
     entryPoints: [path.join(ROOT, 'packages', 'client', 'src', 'entry.ts')],
     outfile: path.join(LIB, 'client.js'),
@@ -215,7 +275,8 @@ async function buildClientHalf() {
     external: HOST_CLIENT_PACKAGES,
     jsx: 'automatic',
     loader: { '.css': 'text' },
-    banner: { js: FACTORY_OPEN },
+    plugins: [reuseClientCss],
+    banner: { js: clientFactoryOpen(cssText) },
     footer: { js: FACTORY_CLOSE },
   }, '.js')
   checkClientBoundary(code)
@@ -241,6 +302,7 @@ async function buildClientChunk() {
     target: 'esnext',
     minify: true,
     sourcemap: 'linked',
+    external: HOST_CLIENT_PACKAGES,
     jsx: 'automatic',
     loader: { '.css': 'text' },
     banner: { js: CHUNK_OPEN },
@@ -258,7 +320,7 @@ async function buildHostHalf() {
     bundle: true,
     format: 'esm',
     platform: 'node',
-    target: 'node22',
+    target: 'node24',
     external: HOST_NODE_PACKAGES,
   }, '.js')
   writeAtomic(path.join(LIB, 'host', 'index.js'), code)

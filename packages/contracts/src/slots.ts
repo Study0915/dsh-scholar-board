@@ -10,8 +10,26 @@
 /** 侧栏的全局面板行：外壳画按钮、标签、高亮与收起后的图标栏，插件只画图标。 */
 export const SIDEBAR_PANELLIST_SLOT = 'sidebar.panellist'
 
+/** 侧栏全局面板行的行尾区域：展开态排在标题之后、取消固定按钮之前；折叠窄栏画在图标右上角。 */
+export const SIDEBAR_PANELLIST_TRAILING_SLOT = 'sidebar.panellist.trailing'
+
 /** 中栏页面：只在该面板被选中时挂载。 */
 export const MAIN_SLOT = 'main'
+
+/** 右侧栏标签页正文：按 `SidebarRightTabDefinition.id` 键控分派，停靠与浮窗共用。 */
+export const SIDEBAR_RIGHT_TAB_SLOT = 'sidebar.right.pane.tab'
+
+/** 右侧栏标签页芯片标题：按 `SidebarRightTabDefinition.id` 键控分派。 */
+export const SIDEBAR_RIGHT_TAB_TITLE_SLOT = 'sidebar.right.pane.tab.title'
+
+/** 会话面板分栏列表（DSH 0.2.3）：渲染在对话视图侧边层中，可由用户拖动排序。 */
+export const SESSION_PANEL_SECTION_SLOT = 'conversation.session.panel.section'
+
+/** 会话面板分栏标题尾部内容（例如计数），以分栏 id 为键；悬停标题行时让位给拖动图标。 */
+export const SESSION_PANEL_SECTION_ACTIONS_SLOT = 'conversation.session.panel.section.actions'
+
+/** 会话面板分栏长列表的共享收起控件 Component Factory。 */
+export const SESSION_PANEL_FOLD_FACTORY = 'conversation.session.panel.fold'
 
 /**
  * 设置页里的一节（D21）。
@@ -57,10 +75,130 @@ export interface PanelRowRegistration {
   label?: SlotLabel
 }
 
+/** 侧栏面板行尾内容的注册选项（与面板行使用相同 id）。 */
+export interface PanelTrailingRegistration {
+  name: typeof SIDEBAR_PANELLIST_TRAILING_SLOT
+  id: string
+}
+
+/**
+ * 宿主 `ui-renderer` 向所有 Slot 挂载点注入的标准属性（DSH 0.2.3-alpha.3，D1）。
+ *
+ * 所有字段均标为可选，以兼容静态演示页与未提供这些服务的测试替身（D11）。
+ */
+export interface SlotStandardProps {
+  readonly useTheme?: () => unknown
+  readonly useMediaQuery?: (query: string) => boolean
+  readonly useMobile?: () => boolean
+  readonly useDocumentPortal?: () => unknown
+  readonly useDocumentViewport?: () => unknown
+}
+
+/** 侧栏面板行尾组件收到的宿主属性。 */
+export interface PanelTrailingProps extends SlotStandardProps {
+  /** 侧栏是否处于展开态；收起窄栏时只给图标角留出几个像素。 */
+  readonly wide: boolean
+  /** 该面板当前是否在中栏选中。 */
+  readonly active: boolean
+}
+
 /** 中栏页面的注册选项。 */
 export interface PanelPageRegistration {
   name: typeof MAIN_SLOT
   key: string
+}
+
+/** 右侧栏标签页正文或标题的注册选项。 */
+export interface SidebarRightTabSlotRegistration {
+  name: typeof SIDEBAR_RIGHT_TAB_SLOT | typeof SIDEBAR_RIGHT_TAB_TITLE_SLOT
+  /** 与 `SidebarRightTabDefinition.id` 一致。 */
+  key: string
+}
+
+/** 右侧栏标签页在运行时经 `useTabInfo()` 读到的状态（出处：`dsh-client-ui-sidebar-right`）。 */
+export interface SidebarRightTabInfo {
+  readonly sidebar: {
+    readonly expanded: boolean
+    readonly fullscreen: boolean
+  }
+  readonly panel: {
+    readonly id: string
+    readonly isFloating: boolean
+  }
+  readonly tab: {
+    readonly id: string
+    readonly kind: string
+    readonly contentId: string
+    readonly title: string
+    readonly visible: boolean
+    readonly navigation: {
+      readonly address: string
+      readonly params: unknown
+      readonly revision: number
+    }
+    readonly signal: AbortSignal
+    /** 宿主当前语言与平台下的刷新快捷键描述，可透传给 `aria-keyshortcuts`。 */
+    readonly refreshShortcut?: {
+      readonly aria: string
+      readonly display: string
+    }
+    readonly actions: {
+      bindCommands(commands: { readonly refresh?: () => void }): () => void
+      openResource(address: string, options?: {
+        readonly paneId?: string
+        readonly preferNewPane?: boolean
+        readonly revealIfOpened?: boolean
+        readonly replaceTab?: boolean
+        readonly destination?: 'sidebar' | 'float'
+        readonly params?: unknown
+      }): void
+      openTab(kind: string, options?: {
+        readonly paneId?: string
+        readonly preferNewPane?: boolean
+        readonly revealIfOpened?: boolean
+        readonly replaceTab?: boolean
+        readonly params?: unknown
+      }): void
+      close(): void
+    }
+  }
+}
+
+/** 右侧栏标签页正文与标题组件收到的运行时 hook。 */
+export interface SidebarRightTabSlotProps extends SlotStandardProps {
+  readonly useTabInfo: () => SidebarRightTabInfo
+  readonly sessionId?: string
+}
+
+/** 会话面板分栏的注册选项。 */
+export interface SessionPanelSectionRegistration {
+  name: typeof SESSION_PANEL_SECTION_SLOT
+  id: string
+  order?: number
+  label: SlotLabel
+}
+
+/** 会话面板分栏标题尾部内容的注册选项。 */
+export interface SessionPanelSectionActionsRegistration {
+  name: typeof SESSION_PANEL_SECTION_ACTIONS_SLOT
+  /** 目标分栏的 id。 */
+  key: string
+}
+
+/** 会话面板共享折叠行 Component Factory 的输入属性。 */
+export interface SessionPanelFoldProps {
+  readonly expanded: boolean
+  readonly label: string
+  readonly name: string
+  readonly onToggle: () => void
+}
+
+/** 会话面板分栏组件收到的宿主属性。 */
+export interface SessionPanelSectionProps extends SlotStandardProps {
+  readonly presentation: 'docked' | 'overlay'
+  readonly dismissOverlay: () => void
+  readonly sessionId?: string
+  readonly renderFactorySlot?: (name: string, props: unknown) => unknown
 }
 
 /**
@@ -86,7 +224,7 @@ export type ToolViewProps = {
 )
 
 /** 设置页里一节收到的宿主能力：关掉设置面板。 */
-export interface SettingsSectionProps {
+export interface SettingsSectionProps extends SlotStandardProps {
   close: () => void
 }
 
@@ -99,9 +237,13 @@ export interface SettingsSectionProps {
 export interface SlotsService {
   inject(slot: string, callback: () => () => void): () => void
   register(options: PanelRowRegistration, component: unknown): () => void
+  register(options: PanelTrailingRegistration, component: unknown): () => void
   register(options: PanelPageRegistration, component: unknown): () => void
   register(options: SettingsSectionRegistration, component: unknown): () => void
   register(options: ToolViewRegistration, component: unknown): () => void
+  register(options: SidebarRightTabSlotRegistration, component: unknown): () => void
+  register(options: SessionPanelSectionRegistration, component: unknown): () => void
+  register(options: SessionPanelSectionActionsRegistration, component: unknown): () => void
 }
 
 /**

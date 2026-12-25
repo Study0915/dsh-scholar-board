@@ -38,6 +38,8 @@ jobs:
       - run: npm run docs:check
       - run: npm run changelog:check
       - run: npm run agents:check
+      - run: node scripts/privacy-check.mjs --self-test
+      - run: node scripts/privacy-check.mjs --tree HEAD
 
   build-unit:
     needs: [checks]
@@ -70,7 +72,7 @@ jobs:
       - run: npm ci
       - run: npm run build
       # 宿主装进全局：冒烟用 `dsh plugin add` 把本仓库装进临时 profile，再起 `dsh web`。
-      - run: npm install --global pnpm@11 @deepseek-ai/dsh@0.2.1-rc.1
+      - run: npm install --global pnpm@11 @deepseek-ai/dsh@0.3.0-rc.4
         timeout-minutes: 10
       - run: npm run smoke
         timeout-minutes: 20

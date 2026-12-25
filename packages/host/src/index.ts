@@ -20,6 +20,7 @@ import {
   credentialsOf,
   sessionsOf,
   webServerOf,
+  workingDirectoryOf,
   workspaceRegistryOf,
 } from '@dsh-scholar-board/contracts'
 import { createVersionStore } from './blobs'
@@ -67,6 +68,7 @@ import { createScheduler } from './refresh'
 import { createSubscriptions, intervalCardsOf } from './subscriptions'
 import { registerDataRead } from './data-read'
 import { createToolContext, registerTools } from './tools'
+import { registerActionCards } from './action-cards'
 import { createProviderHealth } from './provider-health'
 import { createSelfChecks } from './selfcheck'
 import type { ToolRegistration } from './tools'
@@ -254,6 +256,7 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
   // 没填时跟随当前活跃会话或第一个工作区；卡片可见期间由它自己的订阅每 5 秒推一份（D32）。
   const disposeGitDiff = sources.registerDataSource(createGitDiffSource({
     sessions: () => sessionsOf(ctx),
+    workingDirectory: () => workingDirectoryOf(ctx),
     workspaces: () => workspaceRegistryOf(ctx),
   }))
   /**
@@ -269,6 +272,7 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
   // 仓库与文档的三个数据源：提交时间线、仓库链接与一份 Markdown 文档。都只读本机，不声明权限（D6）。
   const gitDeps: GitLogDeps = {
     sessions: () => sessionsOf(ctx),
+    workingDirectory: () => workingDirectoryOf(ctx),
     workspaces: () => workspaceRegistryOf(ctx),
     origin: () => originOf(),
   }
@@ -355,13 +359,14 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
   const disposeRoute = webServerOf(ctx).register({
     kind: 'prefix',
     path: PLUGIN_ROUTE,
-    handler: async (request, response) => {
+    auth: 'required',
+    handler: async (request, response, peer) => {
       if (!enabled) {
         response.writeHead(503, { 'content-type': 'application/json; charset=utf-8' })
         response.end(JSON.stringify({ error: '组件看板已经被关掉，在设置里打开它' }))
         return
       }
-      await handler(request, response)
+      await handler(request, response, peer)
     },
   })
 
@@ -412,20 +417,30 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
   const provide = (ctx as { provide?: (name: string, value: unknown) => void }).provide
   if (typeof provide === 'function') provide.call(ctx, WIDGET_BOARD_SERVICE_NAME, service)
 
-  // 面向会话的工具与 skill（D9）：只在宿主有工具注册表、且这一行开着时出现。注册与撤销跟着总开关
-  // 走——关掉看板之后，会话里也不该再看见这几个工具。
+  // 面向会话的工具、skill 与操作卡片（D9）：只在宿主具备对应服务且总开关开启时出现。
+  // 注册与撤销跟着总开关走——关掉看板之后，会话里也不再出现工具或操作卡片推荐。
   const toolContext = createToolContext(context, save, reload)
   let tools: ToolRegistration | undefined
+  let disposeActionCards: (() => void) | undefined
   const syncTools = (): void => {
-    if (enabled && tools === undefined) {
-      tools = registerTools(ctx, toolContext, (names) => {
-        console.log(`widget-board: 注册了 ${names.join('、')}`)
-      })
+    if (enabled) {
+      if (tools === undefined) {
+        tools = registerTools(ctx, toolContext, (names) => {
+          console.log(`widget-board: 注册了 ${names.join('、')}`)
+        })
+      }
+      if (disposeActionCards === undefined) {
+        disposeActionCards = registerActionCards(ctx, toolContext)
+      }
       return
     }
-    if (!enabled && tools !== undefined) {
+    if (tools !== undefined) {
       tools.dispose()
       tools = undefined
+    }
+    if (disposeActionCards !== undefined) {
+      disposeActionCards()
+      disposeActionCards = undefined
     }
   }
   syncTools()
@@ -452,6 +467,7 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
     disposeLiteratureZotero()
     disposeMaterialsDevice()
     disposeUsage()
+    disposeActionCards?.()
     tools?.dispose()
     disposeSystemMetrics()
     disposeGitDiff()
