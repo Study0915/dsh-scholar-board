@@ -372,6 +372,11 @@ const COPY = {
   icsExportDone: { zh: '已导出日历：{name}', en: 'Calendar exported: {name}' },
   icsPreviewSummary: { zh: '共 {n} 条未完成日程（{first} 至 {last}）。只包含标题前缀与日期。', en: '{n} open events ({first} to {last}). Titles and dates only.' },
   icsPreviewEmpty: { zh: '当前没有带日期的未完成日程。', en: 'No open dated events to export.' },
+  showcaseLoad: { zh: '载入示例数据', en: 'Load sample data' },
+  showcaseClear: { zh: '清理示例数据', en: 'Clear sample data' },
+  showcaseLoaded: { zh: '已载入 {n} 条合成示例记录（可随时一键清理，不影响真实记录）。', en: 'Loaded {n} synthetic sample records (safe to clear anytime).' },
+  showcaseAlreadyLoaded: { zh: '当前已有 {n} 条示例记录。', en: '{n} sample records are already loaded.' },
+  showcaseCleared: { zh: '已清理 {n} 条示例记录，其余记录保持不变。', en: 'Cleared {n} sample records; your own records are untouched.' },
 } satisfies Record<string, Pair>
 
 /** 一条文案的键。 */

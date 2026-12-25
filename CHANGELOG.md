@@ -16,6 +16,7 @@
 - 新增第十二类记录 member 与成员卡：成员有稳定 id、显示称呼、角色说明、启用状态与备注，同名允许，停用后仍可查询且不级联删除历史分工。行动项、组会与横向项目的事项增加负责人、协作人与待确认人，项目增加评审记录（对象/版本、评审人、日期、意见、决定与后续行动）与交接清单（接手人、进度、材料、操作说明、已知问题、待办与用户手动确认）。成员字段只作个人记录，不表示账号、权限或审批身份。宿主校验、检索、导出导入重映射、成员卡与项目卡编辑面板、内置组件画廊与单元测试同步覆盖，旧包没有成员与分工字段时照常导入。
 - 重设计学术记录卡片与统一编辑体验：新增 520px 右侧滑出记录编辑抽屉（支持查看/编辑/新建、跨来源栈导航、修订冲突处理与快捷键保存），上线共享极简编辑部视觉套件与 16 周科研活跃热力图，并精简重绘全部 14 张学术记录与追踪卡片，让日常录入、勾选与阅读焦点一屏清晰。
 - 新增文献智能收录、BibTeX 复制、日历 .ics 导出、跨学科模板与会话科研建议：文献卡单框识别 DOI、arXiv ID/链接与 BibTeX 并按 DOI→arXiv→URL 查重；支持一键复制规范 BibTeX 与导出隐私安全的 .ics 日历；新增 AI/机器学习训练与通用理工模板；DSH 会话提供只读检索与待确认写入建议工具，所有变更须经差异预览与逐项勾选确认后按修订号写入。
+- 升级为四标签个人科研默认布局并提供可选示例数据：首次启动铺设「日常科研」「学业与项目」「效率工具」「组件画廊」四块看板（记录空白冷启动）；设置页支持一键载入或安全清理合成示例数据（仅删除示例清单 ID，不影响个人记录）；同步更新双语 README、实施计划与浅深色截图。
 
 ### 体验优化
 
@@ -38,6 +39,7 @@
 - Adds the twelfth record kind, member, with a member card: stable id, display name, role note, enabled flag and note; duplicate names are allowed, disabled members stay queryable and never cascade-delete past assignments. Actions, meetings and project tasks gain an owner plus collaborators and confirmers, and projects gain reviews (target/version, reviewer, date, opinion, decision and follow-up) and handovers (receiver, progress, materials, instructions, known issues, todos and a user-recorded confirmation). Member fields are personal notes, not accounts, permissions or approval identities. Host validation, search, export/import remapping, the member card and project editor, the built-in gallery and unit tests cover the new fields, and older packages without members or assignments still import cleanly.
 - Redesigned academic cards and unified record editing: added a spacious 520px right slide-over record editor drawer (view/edit/create modes, cross-source navigation stack, conflict handling, and keyboard save), introduced a shared minimalist editorial runtime kit and a 16-week research activity heatmap, and simplified all 14 academic record and feed cards for focused daily capture and reading.
 - Added smart literature capture, BibTeX copy, .ics calendar export, interdisciplinary templates, and chat agent scholar proposals: the literature card detects DOI, arXiv ID/URL, and BibTeX with DOI→arXiv→URL deduplication; added deterministic BibTeX copy and privacy-safe .ics export; added AI/ML training and General STEM templates; added read-only search and confirmation-gated proposal tools for DSH chat sessions with inline diff approval and revision checks.
+- Upgraded the fresh-install workspace to four personal research tabs and added optional synthetic sample data: Daily Research, Study & Projects, Utility Tools, and Widget Gallery (blank cold start for records); Settings offers safe load/clear buttons for synthetic sample records tracked separately so personal records are never touched; refreshed bilingual READMEs, implementation plan, and light/dark screenshots.
 
 ### Improvements
 

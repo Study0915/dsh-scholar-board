@@ -93,7 +93,7 @@ async function layoutPass(page, url) {
   // 默认看板是整齐行列（D33）：自由坐标的拖放检查先把看板切回自由布局，顺带验收排列路由。
   const switched = await page.evaluate(async () => {
     const workspace = await (await fetch('api/widget-board/boards')).json()
-    const board = workspace.boards[0]
+    const board = workspace.boards.find((entry) => entry.id === workspace.active) ?? workspace.boards[0]
     if (board.arrangement?.mode !== 'aligned') return true
     const response = await fetch(`api/widget-board/boards/${board.id}/arrangement`, {
       method: 'POST',

@@ -2,89 +2,100 @@
 
 [中文](README.md) · [Live demo](https://study0915.github.io/dsh-scholar-board/)
 
-A scholar board plugin for DeepSeek Harness. A page of draggable, resizable widget cards, plus a set of research record cards for graduate students in communications: group meetings, action items, manuscripts, literature, research notes, the thesis, projects, members and assignments, courses and errands live on one page. Cards reference each other, and the host stores every record.
+A personal scholar workbench and draggable widget-board plugin for DeepSeek Harness (DSH). Four curated board tabs and a spacious 520px right slide-over record editor drawer organize papers, literature, experiments, group meetings, projects, and daily tasks for graduate researchers in communications, optics, signal processing, and STEM. Every shared record lives locally on the host with a clean blank cold start—no cloud sync or user accounts.
 
 <p align="center">
-  <img src="docs/images/scholar-light.png" alt="The Scholar board in light mode: group-meeting briefs, submission countdown, calendar, academic links, to-dos, milestones and the paper feed" width="49%">
-  <img src="docs/images/scholar-dark.png" alt="The Scholar board in dark mode" width="49%">
-</p>
-
-## What it records
-
-| Card | What it holds |
-|---|---|
-| Group meeting | Brief, discussion feedback, open questions and materials. Feedback creates an action item that keeps its source; a new meeting can be prepared from the last one; the outline copies as Markdown |
-| Action items | Capture and complete a task in place, with due dates, blockers and completion notes. Find search, completed items, archive and trash under All records |
-| Manuscript | Research question, stage and stage history, next step, blockers, target venue and submission date; a figure and table list, submission rounds and revision items trace feedback to the change and evidence |
-| Literature | To read, reading and understood, with authors, venue, year, source link and your own understanding; a feed abstract never becomes your notes |
-| Research notes | Derivation, simulation or experiment with the research question, environment, seeds, parameters and metrics with units, conclusion and result materials |
-| Thesis | Chapter progress, result sources, experiments still to run and degree milestones; results keep only the source record id and a missing source is marked |
-| Project | Requirement summary, your own tasks, deliverable versions, communication conclusions, acceptance milestones and open issues; the default template keeps no contract amounts, quotes or payment milestones |
-| Course | Courses grouped by term with assignments, exams and study notes; a coming-up section lines up open dated work across courses |
-| Other tasks | Errands outside courses and papers under custom categories, ordered by due date with filters for overdue, next seven days and no due date, archivable when done |
-| Research overview | See three open actions and the next manuscript deadline first. Add or complete an action in place, expand recent meetings, or follow a source |
-
-The **paper feed** follows new arXiv submissions by category. Open the original from its title, expand the abstract, or check for duplicates and add it to reading. The **literature** card shows your current paper, reading position and latest note, with an action to capture the next note.
-
-## How records work
-
-- The host stores records and shares them. One record can appear on several cards and views; removing a card keeps the record.
-- Lists search and switch between active, archived and trash; trashed records are cleared after thirty days.
-- Details edit in place and keep a draft while you type; a failed save keeps your input, and a revision conflict offers the latest record.
-- Cross-card links keep forward references only, and a missing source is marked rather than filled in.
-- Record backup in the settings page exports `.dshrecords`; importing previews the count, gives every record a new id, keeps references inside the package and leaves existing records untouched.
-
-<p align="center">
-  <img src="docs/images/records-light.png" alt="The research record board in light mode: group meetings, literature, action items, manuscripts, research notes and the research overview" width="49%">
-  <img src="docs/images/records-study-light.png" alt="The study and project board in light mode: thesis, project, courses and other tasks" width="49%">
-</p>
-
-## The board itself
-
-- Several board tabs with free dragging, resizing and arranging. A fresh Scholar board opens with the overview, meetings, literature, manuscripts, runs, the paper feed, action items and academic links. Research records start empty. Existing workspaces open with their saved layouts.
-- The widget library slides up from the bottom. Built-in widgets and the ones you write share one format: `widget.json`, `index.html`, `style.css`, plus `main.js` when a widget needs a script.
-- Each widget runs in its own sandboxed iframe: strict CSP, no network or cookies, and a MessagePort bridge to the host. Permission is bound to the content hash, so changing one byte asks again.
-- The source editor loads CodeMirror on demand and offers drafts and a real sandbox preview. Replacing every instance requires an explicit choice and a version check.
-- The agent in a session can list widgets, write widgets, place cards and push data; `widget_show` draws one in the answer. Only `widget_catalog` is exposed by default, and the other tools appear when it names them in `expose`.
-- Other plugins can register widgets, data sources, actions, host capabilities and markets.
-
-Details: [writing a widget](docs/widgets.md) and [the provider API](docs/provider.md).
-
-<p align="center">
-  <img src="docs/images/board-light.png" alt="The widget gallery in light mode" width="88%">
+  <img src="docs/images/scholar-light.png" alt="Daily Research board in light mode: overview, manuscripts, literature, and arXiv paper feed" width="49%">
+  <img src="docs/images/scholar-dark.png" alt="Daily Research board in dark mode" width="49%">
 </p>
 
 ## Install
 
-Node 22 or newer and dsh 0.2.1-rc.1 or newer.
+Requirements: Node.js 24+, DeepSeek Harness `>= 0.2.3-alpha.4`.
+
+### Option 1: Install prebuilt Release tarball via script (recommended)
+
+Linux / macOS:
 
 ```sh
-dsh plugin --profile web add github:Study0915/dsh-scholar-board
+curl -fsSL https://raw.githubusercontent.com/Study0915/dsh-scholar-board/main/scripts/install.sh | bash
 ```
 
-Replace `web` with the profile you boot. If pnpm blocks the dependency build script, approve the `allowBuilds` line it prints and retry. The repository carries no `lib/`, so installing from GitHub builds the package once at install time.
+Windows PowerShell:
 
-From a checkout:
+```powershell
+irm https://raw.githubusercontent.com/Study0915/dsh-scholar-board/main/scripts/install.ps1 | iex
+```
+
+You can also install a prebuilt `.tgz` from [GitHub Releases](https://github.com/Study0915/dsh-scholar-board/releases) directly:
 
 ```sh
+dsh plugin --profile web add https://github.com/Study0915/dsh-scholar-board/releases/latest/download/dsh-scholar-board-<version>.tgz
+# Or from a local file:
+./scripts/install.sh --profile web --file ./dsh-scholar-board-<version>.tgz
+```
+
+### Option 2: From source
+
+```sh
+git clone https://github.com/Study0915/dsh-scholar-board.git
+cd dsh-scholar-board
 npm install
 npm run build
 dsh plugin --profile web add .
 ```
 
-## Development
+## Four-tab default workspace
+
+Fresh installations (when no saved boards exist) seed four tabs; existing workspaces keep their layouts untouched:
+
+| Tab | Cards |
+|---|---|
+| Daily Research | Research overview, Manuscripts, Literature, Paper feed, Run records, Group meetings, Research activity heatmap, Action items |
+| Study & Projects | Thesis, Research topics, Research notes, Projects, Courses, Members |
+| Utility Tools | Board hero, Weather, Pomodoro, Todo, Flip clock, Calendar/Fortune flip group, DSH balance, Other tasks, Academic links, Activity heatmap |
+| Widget Gallery | Every built-in widget grouped by category |
+
+<p align="center">
+  <img src="docs/images/records-study-light.png" alt="Study and Projects board in light mode" width="49%">
+  <img src="docs/images/drawer-light.png" alt="520px right slide-over record editor drawer with Crossref lookup and Copy BibTeX" width="49%">
+</p>
+
+## Highlights
+
+- **Minimalist cards & unified slide-over drawer**: Cards keep key metrics, focus items, stage filters, and single-line quick capture. Full fields, cross-record relations, backlinks, archive/trash, and `Ctrl/Cmd+S` save live inside the 520px slide-over drawer with navigation history and revision-conflict handling.
+- **Smart literature capture & BibTeX**: A single input detects DOI, `doi.org` links, arXiv IDs/URLs, and pasted BibTeX (including single-line pastes), deduplicates by `DOI → arXiv base ID → URL`, and always adds new papers as `queued`. Copy deterministic BibTeX (`@article`, `@inproceedings`, `@misc`) from both the drawer and the card hero.
+- **Interdisciplinary experiment templates**: Built-in presets for Signal Processing, Optical Detection, Speech Recognition (ASR), AI/ML Training, and General STEM.
+- **Privacy-safe `.ics` calendar export**: Export RFC 5545 calendars from Settings → Record backup or the Overview header button (`VALUE=DATE` all-day entries, UTC-converted instants with IANA zones, titles and dates only—no local paths or private notes).
+- **DSH chat agent scholar tools & diff approval**: Registers `scholar_records_read` (concurrency-safe, read-only) and `scholar_records_propose` (confirmation-gated proposals stored separately in `proposals.json`). The assistant cannot mark papers as `understood`, actions/chores as `done`, runs as `succeeded`, or manuscripts as `submitted`/`accepted`. Review field-level diffs and confirm selected items via the inline chat card or the board drawer.
+- **Backup & optional sample data**: Export/import gzip `.dshrecords` backups with preview and ID remapping. Settings includes quiet Load/Clear controls for synthetic sample records tracked separately so clearing never touches personal records.
+- **Open widget contract**: Built-in and user widgets share the same format (`widget.json`, `index.html`, `style.css`, optional `main.js`) inside strict CSP sandboxed iframes accessing shared services through `window.widget` and `window.widget.scholar`.
+
+<p align="center">
+  <img src="docs/images/proposal-light.png" alt="Pending suggestions drawer showing field-level diff and item checkboxes" width="60%">
+</p>
+
+## Development & checks
 
 ```sh
 npm install
-npm run verify   # lint, ADR and CHANGELOG checks, types and build, unit tests, real-host smoke, size matrix
+npm run lint
+npm run build
+node scripts/verify.mjs --no-smoke   # unit tests
+npm run smoke                        # real temporary DSH host smoke suite
+npm run matrix                       # size matrix & thumbnail checks
+npm run demo && npm run demo:check   # static read-only demo build & check
+node scripts/privacy-check.mjs --tree HEAD
 ```
 
-Product scope is in the [product plan (Chinese)](docs/scholar-product.md), tasks and acceptance in the [implementation plan (Chinese)](docs/PLAN-scholar.md), structure and cross-module invariants in [ARCHITECTURE.md](ARCHITECTURE.md).
+See [docs/scholar-product.md](docs/scholar-product.md), [docs/PLAN-scholar.md](docs/PLAN-scholar.md), and [ARCHITECTURE.md](ARCHITECTURE.md) for product and architecture notes.
 
-## Status
+## Privacy & safety
 
-S00–S08 are complete and the group meeting → action item → manuscript → research overview path is usable. Multi-user collaboration, cloud sync, a long-form editor and experiment execution are out of scope. The older campus card remains available with CSV/ICS import and export and in-board reminders.
+- Personal records, proposals, and optional sample-record tracking live strictly inside local `$DSH_HOME/widget-board/`.
+- Local material paths are plain text for manual copy only; the plugin never executes or reads referenced local files.
+- Commits, screenshots, and packaged tarballs are scanned with `scripts/privacy-check.mjs`.
 
 ## License and credits
 
-MIT. This project is a derivative of [Nwflower/dsh-widget-board](https://github.com/Nwflower/dsh-widget-board) (MIT, Copyright (c) 2026 Nwflower), independently maintained by Study0915 and not affiliated with upstream; the fork point is upstream master plus the stacked changes of upstream PRs #11–#14 (snapshot of 2026-11-04). The original copyright and license notices for upstream and every third-party dependency are kept in [LICENSE](LICENSE) and [THIRD_PARTY.md](THIRD_PARTY.md); the `nwflower.*` example widgets and market prototypes were written by Nwflower and keep that attribution under MIT.
+MIT. Derivative of [Nwflower/dsh-widget-board](https://github.com/Nwflower/dsh-widget-board) (MIT, Copyright (c) 2026 Nwflower), independently maintained by Study0915 and not affiliated with upstream. See [LICENSE](LICENSE) and [THIRD_PARTY.md](THIRD_PARTY.md) for full notices.

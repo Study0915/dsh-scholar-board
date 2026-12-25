@@ -35,6 +35,7 @@ import { createLive } from './live'
 import { openDrafts, draftsDirOf } from './drafts/store'
 import { openRecords } from './records/store'
 import { openProposals } from './records/proposals'
+import { openShowcase } from './records/showcase'
 import { registerRecords } from './records/access'
 import { createPreviews } from './preview/store'
 import type { RouteContext } from './routes'
@@ -198,6 +199,8 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
   const disposeLiteratureCapture = registerLiteratureCapture(sources, recordsStore)
   // 科研建议存储：保存 DSH 会话助手提交的待确认变更，经用户确认后才写入记录库。
   const proposalStore = await openProposals(join(home, 'proposals.json'), recordsStore)
+  // 可选合成示例数据存储：记录写入的示例 ID，支持在设置页一键载入与安全清理。
+  const showcaseStore = await openShowcase(join(home, 'showcase.json'), recordsStore)
   // 预览会话：还没写进组件库的那一份代码（技术契约 5）。与正式的 records、versions、grants 分开。
   const previews = createPreviews()
   const media = createMediaStore(join(home, 'media'), workspace)
@@ -230,6 +233,7 @@ export async function apply(ctx: Context, config: Config = {}): Promise<void> {
     workspace,
     recordStore: recordsStore,
     proposalStore,
+    showcaseStore,
     get board() { return workspace.active() },
     save,
     live,

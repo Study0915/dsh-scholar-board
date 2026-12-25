@@ -1,0 +1,8 @@
+{
+  "group": "new",
+  "order": 4,
+  "at": "2026-12-25",
+  "external": false,
+  "zh": "升级为四标签个人科研默认布局并提供可选示例数据：首次启动铺设「日常科研」「学业与项目」「效率工具」「组件画廊」四块看板（记录空白冷启动）；设置页支持一键载入或安全清理合成示例数据（仅删除示例清单 ID，不影响个人记录）；同步更新双语 README、实施计划与浅深色截图。",
+  "en": "Upgraded the fresh-install workspace to four personal research tabs and added optional synthetic sample data: Daily Research, Study & Projects, Utility Tools, and Widget Gallery (blank cold start for records); Settings offers safe load/clear buttons for synthetic sample records tracked separately so personal records are never touched; refreshed bilingual READMEs, implementation plan, and light/dark screenshots."
+}

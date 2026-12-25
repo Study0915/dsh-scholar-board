@@ -2,89 +2,100 @@
 
 [English](README.en.md) · [在线演示](https://study0915.github.io/dsh-scholar-board/)
 
-DeepSeek Harness 的学术看板插件。一块可拖拽、缩放的卡片看板，加上一组为通信方向硕博准备的科研记录卡：组会、行动项、小论文、文献、研究记录、毕业论文、横向项目、成员分工、课程与杂事都在同一页，卡片之间互相引用，记录由宿主统一保存。
+DeepSeek Harness（DSH）个人学术工作台与组件看板插件。侧栏一个入口、中栏四块可拖拽缩放的看板标签，配合统一的 520px 右侧滑出记录编辑抽屉，用来打理通信、光电、信号处理及理工科硕博日常的论文、文献、实验、组会与事务。所有共享记录存放在本机宿主目录中，默认空白冷启动，不附带云同步或账号系统。
 
 <p align="center">
-  <img src="docs/images/scholar-light.png" alt="浅色下的学术看板：组会汇报、投稿倒数、日历、学术入口、待办、里程碑与文献追踪" width="49%">
-  <img src="docs/images/scholar-dark.png" alt="深色下的学术看板" width="49%">
-</p>
-
-## 功能
-
-| 卡片 | 记什么 |
-|---|---|
-| 组会记录 | 汇报要点、讨论反馈、未决问题与材料；反馈可生成行动项并保留来源，新组会可从上次会议准备，提纲可复制为 Markdown |
-| 行动项 | 快捷记录与就地完成，保留期限、阻碍和完成说明；「全部记录」可搜索并查看已完成、归档和回收站 |
-| 小论文 | 研究问题、阶段与阶段历史、下一步、阻碍、目标刊会与投稿期限；图表目录、逐轮投稿与修回事项让反馈追到改动与证据 |
-| 文献阅读 | 待读、在读、已理解三档，记作者、刊会、年份、来源地址与自己的理解；订阅摘要不会自动变成理解 |
-| 研究记录 | 推导、仿真、实验的研究问题、环境、随机种子、参数与指标（带单位）、结论与结果材料 |
-| 毕业论文 | 章节进度、成果来源、待补实验与学位节点；成果只记来源记录 id，来源缺失直接标出 |
-| 横向项目 | 需求摘要、个人负责事项、交付物版本、沟通结论、验收节点与待确认问题；默认模板不收合同金额、报价与付款节点 |
-| 课程 | 按学期分组的课程、作业考试与学习笔记；近期事项把各门课未完成、有日期的作业考试按日期排在一起 |
-| 其他事务 | 用自定义类别整理课程与论文之外的杂事，按期限查看，可筛逾期、七天内与无期限，完成后归档 |
-| 科研总览 | 优先显示三条待处理行动和最近稿件期限；可快速记录和完成行动项，也可以展开最近组会或查看来源 |
-
-另有 **文献追踪** 卡，按 arXiv 分类订阅新稿。点标题打开原文，摘要按需展开，一键查重后加入待读。**文献阅读**卡默认显示正在读的论文、上次阅读位置和最近笔记，可直接续记。
-
-## 记录怎么工作
-
-- 记录由宿主共享保存。同一份记录可以出现在多张卡片和多个视图里，移除卡片不删除记录。
-- 列表可搜索，按活跃、归档与回收站切换；回收站里的记录三十天后自动清除。
-- 详情就地编辑，输入时自动存草稿；保存失败保留输入，修订冲突可以载入最新记录。
-- 跨卡片关联只存前向引用，来源缺失会直接标出，不补写结论。
-- 设置页的「记录备份」导出 `.dshrecords`；导入前预览条数，每条记录分配新 id，包内关联保留，已有记录不覆盖。
-
-<p align="center">
-  <img src="docs/images/records-light.png" alt="浅色下的科研记录看板：组会记录、文献阅读、行动项、小论文、研究记录与科研总览" width="49%">
-  <img src="docs/images/records-study-light.png" alt="浅色下的学业与项目看板：毕业论文、横向项目、课程与其他事务" width="49%">
-</p>
-
-## 看板本身
-
-- 多块看板标签，卡片自由拖动、缩放与整理。首次安装的「学术看板」按总览、组会、文献阅读、稿件、运行、文献追踪、行动项与学术入口排列，记录从空白开始。已有工作区打开时读取自己的布局。
-- 组件库从底部上拉，内置组件与你自己写的组件同一种格式：`widget.json`、`index.html`、`style.css`，需要脚本时加 `main.js`。
-- 组件运行在独立沙箱 iframe 里：严格 CSP，没有网络与 cookie，与宿主只经 MessagePort 通信；授权绑在组件内容的哈希上，改一个字节就要重新允许。
-- 源码编辑按需加载 CodeMirror，支持草稿与真实沙箱预览；更新全部实例前需要明确选择并核对版本。
-- 会话里的 agent 可以列出组件、写组件、放卡、推数据；`widget_show` 能在回答里当场画一张。默认只露出 `widget_catalog`，其余工具经它的 `expose` 点名后出现。
-- 其他插件可以注册组件、数据源、动作、宿主能力与市场。
-
-细节见 [组件编写](docs/widgets.md) 与 [提供方接口](docs/provider.md)。
-
-<p align="center">
-  <img src="docs/images/board-light.png" alt="浅色下的组件画廊" width="88%">
+  <img src="docs/images/scholar-light.png" alt="浅色下的日常科研看板：科研总览、小论文、文献阅读与文献追踪" width="49%">
+  <img src="docs/images/scholar-dark.png" alt="深色下的日常科研看板" width="49%">
 </p>
 
 ## 安装
 
-需要 Node 22 或更高、dsh 0.2.1-rc.1 或更高。
+环境要求：Node.js 24+、DeepSeek Harness `>= 0.2.3-alpha.4`。
+
+### 方式一：一键脚本安装 Release 预构建包（推荐）
+
+Linux / macOS：
 
 ```sh
-dsh plugin --profile web add github:Study0915/dsh-scholar-board
+curl -fsSL https://raw.githubusercontent.com/Study0915/dsh-scholar-board/main/scripts/install.sh | bash
 ```
 
-`web` 换成你启动的 profile。pnpm 拦下依赖的构建脚本时，按它提示的 `allowBuilds` 允许后重试；仓库里不带 `lib/`，从 GitHub 安装时包会在安装时自己构建一次。
+Windows PowerShell：
 
-从本仓库开发：
+```powershell
+irm https://raw.githubusercontent.com/Study0915/dsh-scholar-board/main/scripts/install.ps1 | iex
+```
+
+也可下载 [GitHub Releases](https://github.com/Study0915/dsh-scholar-board/releases) 中的预构建 `.tgz` 后直接安装：
 
 ```sh
+dsh plugin --profile web add https://github.com/Study0915/dsh-scholar-board/releases/latest/download/dsh-scholar-board-<version>.tgz
+# 或使用本地文件：
+./scripts/install.sh --profile web --file ./dsh-scholar-board-<version>.tgz
+```
+
+### 方式二：从源码开发安装
+
+```sh
+git clone https://github.com/Study0915/dsh-scholar-board.git
+cd dsh-scholar-board
 npm install
 npm run build
 dsh plugin --profile web add .
 ```
 
-## 开发
+## 默认四标签工作区
+
+首次安装（无既有看板数据时）自动铺设以下四块标签；已有工作区保持原样不被覆盖：
+
+| 标签 | 包含卡片 |
+|---|---|
+| 日常科研 | 科研总览、小论文、文献阅读、文献追踪、运行记录、组会记录、科研活跃热力图、行动项 |
+| 学业与项目 | 毕业论文、研究课题、研究记录、横向项目、课程、成员 |
+| 效率工具 | 看板题头、天气、番茄钟、待办、翻页时钟、月历/今日运势翻面组、DSH 余额、其他事务、学术入口、热力图 |
+| 组件画廊 | 全部内置小组件按类别排列 |
+
+<p align="center">
+  <img src="docs/images/records-study-light.png" alt="浅色下的学业与项目看板" width="49%">
+  <img src="docs/images/drawer-light.png" alt="520px 右侧滑出记录编辑抽屉（含 DOI 查询与复制 BibTeX）" width="49%">
+</p>
+
+## 核心功能
+
+- **极简卡片与统一抽屉编辑**：卡片只保留核心指标、焦点条目、阶段筛选与单步录入；完整字段、关联选择、反向引用、归档/回收站与 `Ctrl/Cmd+S` 保存集中在 520px 右侧滑出抽屉，支持跨来源栈导航与修订冲突提示。
+- **文献智能收录与 BibTeX**：文献卡单框识别 DOI、`doi.org` 链接、arXiv ID/链接及 BibTeX（含单行粘贴），经 `DOI → arXiv 主 ID → URL` 三级查重；新建文献一律设为「待读」。抽屉与卡片焦点区均支持一键复制规范 BibTeX（`@article` / `@inproceedings` / `@misc`）。
+- **跨学科实验模板**：内置信号处理、光检测、语音识别、AI/机器学习训练与通用理工五套实验方案模板。
+- **隐私安全的 `.ics` 日历导出**：在设置页「记录备份」或科研总览右上角「导出日历」生成标准 RFC 5545 日历（纯日期为全天事件，时刻按 IANA 时区换算 UTC，仅含标题前缀与日期，不写入本地路径或备注）。
+- **DSH 会话科研助手与差异审批**：提供 `scholar_records_read`（只读检索、并发安全）与 `scholar_records_propose`（生成待确认建议）。AI 建议保存在独立的 `proposals.json`，拒绝越权自动标记「已理解 / 已完成 / 成功 / 已投稿 / 已接收」，必须在会话内联卡片或看板「待确认建议」抽屉逐项勾选确认并校验修订号后才会写入。
+- **备份与可选示例数据**：设置页支持导出/导入 gzip `.dshrecords`（导入前预览条数且不覆盖已有记录）；提供「载入示例数据 / 清理示例数据」按钮，示例记录 ID 单独登记，清理时不影响个人记录。
+- **开放组件契约**：内置组件与用户组件采用相同目录格式（`widget.json`、`index.html`、`style.css`、可选 `main.js`），运行在严格 CSP 沙箱 iframe 中，通过 `window.widget` 与 `window.widget.scholar` 访问共享能力。
+
+<p align="center">
+  <img src="docs/images/proposal-light.png" alt="待确认科研建议抽屉：逐项差异对比与勾选确认" width="60%">
+</p>
+
+## 开发与校验
 
 ```sh
 npm install
-npm run verify   # lint、ADR 与 CHANGELOG 检查、类型与构建、单元测试、真实宿主冒烟、尺寸矩阵
+npm run lint
+npm run build
+node scripts/verify.mjs --no-smoke   # 单元测试
+npm run smoke                        # 真实临时 DSH 宿主冒烟测试
+npm run matrix                       # 全组件尺寸矩阵与缩略画面检查
+npm run demo && npm run demo:check   # 静态只读演示页构建与检查
+node scripts/privacy-check.mjs --tree HEAD
 ```
 
-产品范围见 [产品规划](docs/scholar-product.md)，任务与完成条件见 [实施计划](docs/PLAN-scholar.md)，结构与跨模块不变量见 [ARCHITECTURE.md](ARCHITECTURE.md)。
+产品规划见 [docs/scholar-product.md](docs/scholar-product.md)，实施记录见 [docs/PLAN-scholar.md](docs/PLAN-scholar.md)，架构说明见 [ARCHITECTURE.md](ARCHITECTURE.md)。
 
-## 状态
+## 隐私与安全说明
 
-S00–S08 已按计划完成，组会 → 行动项 → 小论文 → 科研总览的主路径可用。范围不含多人协作、云同步、长文编辑器与实验执行。旧版校园事务卡继续可用，支持 CSV/ICS 导入导出与看板内提醒。
+- 个人记录、建议清单与示例数据清单仅保存在本机 `$DSH_HOME/widget-board/` 下。
+- 本地材料路径只保存为纯文本并支持复制，插件不会执行或读取路径对应文件。
+- 仓库与预构建压缩包发布前均通过 `scripts/privacy-check.mjs` 检查。
 
 ## 许可与致谢
 
-MIT。本项目基于 [Nwflower/dsh-widget-board](https://github.com/Nwflower/dsh-widget-board)（MIT，Copyright (c) 2026 Nwflower）二次开发，由 Study0915 独立维护，与上游无从属关系；分叉点为上游 master 与上游 PR #11–#14 的叠加改动（2026-11-04 快照）。上游项目与全部第三方依赖的版权、许可声明见 [LICENSE](LICENSE) 与 [THIRD_PARTY.md](THIRD_PARTY.md)；内置示例组件与市场原型中的 `nwflower.*` 组件由 Nwflower 编写，按 MIT 保留署名。
+MIT。本项目基于 [Nwflower/dsh-widget-board](https://github.com/Nwflower/dsh-widget-board)（MIT，Copyright (c) 2026 Nwflower）二次开发，由 Study0915 独立维护，与上游无从属关系。上游项目与第三方依赖的版权、许可声明见 [LICENSE](LICENSE) 与 [THIRD_PARTY.md](THIRD_PARTY.md)。
