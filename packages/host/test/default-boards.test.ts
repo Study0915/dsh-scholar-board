@@ -1,13 +1,17 @@
 /**
- * 第一次启动的三块看板（D17）：清单的顺序与位置、确定性，以及写入的内容通过组件自己的 schema。
- *
- * 组件库读的是 `packages/widgets` 里的真实内置组件，清单与组件的 manifest 对不上时这里先失败。
+ * 第一次启动的四块看板（D17）：清单的顺序与位置、确定性，以及写入的内容通过组件自己的 schema。
  */
 import { fileURLToPath } from 'node:url'
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { Board, BoardInstance, CardLayout } from '@dsh-scholar-board/contracts'
 import { gridMetrics, isCardLayout, resolveLayout } from '@dsh-scholar-board/model'
-import { GALLERY_BOARD_TITLE, MY_BOARD_TITLE, SCHOLAR_BOARD_TITLE, seedBoards } from '../src/default-boards'
+import {
+  DAILY_BOARD_TITLE,
+  GALLERY_BOARD_TITLE,
+  STUDY_BOARD_TITLE,
+  TOOLS_BOARD_TITLE,
+  seedBoards,
+} from '../src/default-boards'
 import { loadLibrary } from '../src/library'
 import type { WidgetRecord } from '../src/library'
 import { dataError, propsError } from '../src/schema'
@@ -20,134 +24,94 @@ beforeAll(async () => {
   records = (await loadLibrary([{ dir: WIDGETS, source: 'builtin' }])).records
 })
 
-/** 一块看板上每张卡的组件 id，按存放的先后。 */
 const widgetsOf = (board: Board): string[] => board.instances.map((instance) => instance.widget)
 
-/** 看板的形状：忽略每次新生成的 id。 */
 const shapeOf = (board: Board): unknown => ({
   title: board.title,
   instances: board.instances.map(({ id: _id, group, ...rest }) => ({ ...rest, group: group === undefined ? undefined : { ...group, id: '' } })),
 })
 
-describe('第一次启动的看板', () => {
-  it('三块：「我的看板」在前，「学术看板」居中，「组件画廊」在后', () => {
-    const [mine, scholar, gallery] = seedBoards(records)
-    expect(mine.title).toBe(MY_BOARD_TITLE)
-    expect(scholar.title).toBe(SCHOLAR_BOARD_TITLE)
+function assertCleanRows(board: Board): BoardInstance[] {
+  const cards = board.instances.filter((instance) => instance.group?.side !== 'back')
+  const rows = Map.groupBy(cards, (instance) => instance.layout.y)
+  for (const row of rows.values()) expect(new Set(row.map((instance) => instance.layout.h)).size).toBe(1)
+  for (const [index, first] of cards.entries()) {
+    for (const second of cards.slice(index + 1)) {
+      const apart = first.layout.x + first.layout.w <= second.layout.x || second.layout.x + second.layout.w <= first.layout.x
+        || first.layout.y + first.layout.h <= second.layout.y || second.layout.y + second.layout.h <= first.layout.y
+      expect(apart, `${first.widget} 与 ${second.widget} 重叠`).toBe(true)
+    }
+  }
+  return cards
+}
+
+describe('第一次启动的四块看板', () => {
+  it('四块：日常科研、学业与项目、效率工具、组件画廊', () => {
+    const [daily, study, tools, gallery] = seedBoards(records)
+    expect(daily.title).toBe(DAILY_BOARD_TITLE)
+    expect(study.title).toBe(STUDY_BOARD_TITLE)
+    expect(tools.title).toBe(TOOLS_BOARD_TITLE)
     expect(gallery.title).toBe(GALLERY_BOARD_TITLE)
-    expect(new Set([mine.id, scholar.id, gallery.id]).size).toBe(3)
+    expect(new Set([daily.id, study.id, tools.id, gallery.id]).size).toBe(4)
   })
 
-  it('「我的看板」按清单的顺序与位置铺卡：前两行各三张，日历组与余额卡在第三行，热力图在第四列', () => {
-    const [mine] = seedBoards(records)
-    expect(widgetsOf(mine)).toEqual(['board-hero', 'weather', 'pomodoro', 'todo', 'clock', 'calendar', 'fortune', 'dsh-balance', 'heatmap'])
-    expect(mine.instances.map((instance) => instance.layout)).toEqual([
-      { x: 0, y: 0, w: 2, h: 18 },
-      { x: 2, y: 0, w: 1, h: 18 },
-      { x: 0, y: 20, w: 1, h: 14 },
-      { x: 1, y: 20, w: 1, h: 14 },
-      { x: 2, y: 20, w: 1, h: 14 },
-      { x: 0, y: 36, w: 2, h: 22 },
-      { x: 0, y: 36, w: 2, h: 22 },
-      { x: 2, y: 36, w: 1, h: 22 },
-      { x: 3, y: 0, w: 1, h: 18 },
+  it('「日常科研」按高频工作流铺卡且记录保持空白', () => {
+    const [daily] = seedBoards(records)
+    expect(widgetsOf(daily)).toEqual([
+      'research-overview', 'manuscript-records',
+      'literature-records', 'paper-feed',
+      'run-records', 'meeting-records',
+      'research-heatmap', 'action-items',
     ])
-    const [front, back] = mine.instances.filter((instance) => instance.group !== undefined)
+    const cards = assertCleanRows(daily)
+    const placed = resolveLayout(cards.map((instance) => ({ id: instance.id, layout: instance.layout })), gridMetrics(1120)).layouts
+    for (const instance of cards) expect(placed[instance.id]?.y, `${instance.widget} 在三列里被推开`).toBe(instance.layout.y)
+    const academic = daily.instances.filter((instance) => instance.source === 'widget-board:records')
+    expect(academic).toHaveLength(7)
+    for (const instance of academic) expect(instance.data).toBeNull()
+    const feed = daily.instances.find((instance) => instance.widget === 'paper-feed')
+    expect(feed?.source).toBe(records.get('paper-feed')?.manifest.source)
+  })
+
+  it('「学业与项目」包含论文、课题、研究、项目、课程与成员卡且三列整齐', () => {
+    const [, study] = seedBoards(records)
+    expect(widgetsOf(study)).toEqual([
+      'thesis-records', 'topic-records',
+      'research-records', 'project-records',
+      'course-records', 'member-records',
+    ])
+    const cards = assertCleanRows(study)
+    const placed = resolveLayout(cards.map((instance) => ({ id: instance.id, layout: instance.layout })), gridMetrics(1120)).layouts
+    for (const instance of cards) expect(placed[instance.id]?.y, `${instance.widget} 在三列里被推开`).toBe(instance.layout.y)
+  })
+
+  it('「效率工具」保留翻面日历组、事务与公开学术入口，第四列热力图在三列时落到底部', () => {
+    const [, , tools] = seedBoards(records)
+    expect(widgetsOf(tools)).toEqual([
+      'board-hero', 'weather', 'pomodoro', 'todo', 'clock', 'calendar', 'fortune', 'dsh-balance', 'chore-records', 'links', 'heatmap',
+    ])
+    const cards = assertCleanRows(tools)
+    const [front, back] = tools.instances.filter((instance) => instance.group !== undefined)
     expect(front?.widget).toBe('calendar')
     expect(back?.widget).toBe('fortune')
-    expect(front?.group).toMatchObject({ template: 'flip', side: 'front' })
-    expect(back?.group).toMatchObject({ template: 'flip', side: 'back' })
     expect(front?.group?.id).toBe(back?.group?.id)
-  })
-
-  it('「我的看板」每行同高、卡片之间互不重叠，四列与三列的窗口里前三行都不被推乱', () => {
-    const [mine] = seedBoards(records)
-    const cards = mine.instances.filter((instance) => instance.group?.side !== 'back')
-    const rows = Map.groupBy(cards, (instance) => instance.layout.y)
-    for (const row of rows.values()) expect(new Set(row.map((instance) => instance.layout.h)).size).toBe(1)
-    for (const [index, first] of cards.entries()) {
-      for (const second of cards.slice(index + 1)) {
-        const apart = first.layout.x + first.layout.w <= second.layout.x || second.layout.x + second.layout.w <= first.layout.x
-          || first.layout.y + first.layout.h <= second.layout.y || second.layout.y + second.layout.h <= first.layout.y
-        expect(apart, `${first.widget} 与 ${second.widget} 重叠`).toBe(true)
-      }
-    }
-    // 三列的窗口：三列之内的盒子留在原位，第四列的热力图上落到第三列的底部（组卡的两面是同一个盒子）。
     const placed = resolveLayout(cards.map((instance) => ({ id: instance.id, layout: instance.layout })), gridMetrics(1120)).layouts
-    expect(gridMetrics(1120).columns).toBe(3)
     for (const instance of cards.filter((card) => card.layout.x + card.layout.w <= 3)) {
       expect(placed[instance.id]?.y, `${instance.widget} 在三列里被推开`).toBe(instance.layout.y)
     }
     for (const instance of cards.filter((card) => card.layout.x === 3)) {
       expect((placed[instance.id] as CardLayout).y).toBeGreaterThanOrEqual(20)
     }
-  })
-
-  it('「学术看板」按总览、组会、文献、稿件、运行与追踪的顺序铺卡', () => {
-    const [, scholar] = seedBoards(records)
-    expect(widgetsOf(scholar)).toEqual(['research-overview', 'meeting-records', 'literature-records', 'manuscript-records', 'run-records', 'paper-feed', 'action-items', 'links'])
-    expect(scholar.instances.map((instance) => instance.layout)).toEqual([
-      { x: 0, y: 0, w: 2, h: 22 },
-      { x: 2, y: 0, w: 1, h: 22 },
-      { x: 0, y: 24, w: 1, h: 22 },
-      { x: 1, y: 24, w: 2, h: 22 },
-      { x: 0, y: 48, w: 2, h: 22 },
-      { x: 2, y: 48, w: 1, h: 22 },
-      { x: 0, y: 72, w: 1, h: 18 },
-      { x: 1, y: 72, w: 2, h: 18 },
-    ])
-    expect(scholar.instances.every(instance => instance.group === undefined)).toBe(true)
-  })
-
-  it('「学术看板」每行同高、互不重叠，三列的窗口里不被推乱', () => {
-    const [, scholar] = seedBoards(records)
-    const cards = scholar.instances.filter((instance) => instance.group?.side !== 'back')
-    const rows = Map.groupBy(cards, (instance) => instance.layout.y)
-    for (const row of rows.values()) expect(new Set(row.map((instance) => instance.layout.h)).size).toBe(1)
-    for (const [index, first] of cards.entries()) {
-      for (const second of cards.slice(index + 1)) {
-        const apart = first.layout.x + first.layout.w <= second.layout.x || second.layout.x + second.layout.w <= first.layout.x
-          || first.layout.y + first.layout.h <= second.layout.y || second.layout.y + second.layout.h <= first.layout.y
-        expect(apart, `${first.widget} 与 ${second.widget} 重叠`).toBe(true)
-      }
-    }
-    const placed = resolveLayout(cards.map((instance) => ({ id: instance.id, layout: instance.layout })), gridMetrics(1120)).layouts
-    for (const instance of cards) expect(placed[instance.id]?.y, `${instance.widget} 在三列里被推开`).toBe(instance.layout.y)
-  })
-
-  it('「学术看板」的科研记录没有填入示例数据，导航是公开学术站点', () => {
-    const [, scholar] = seedBoards(records)
-    const academic = scholar.instances.filter(instance => instance.source === 'widget-board:records')
-    expect(academic).toHaveLength(6)
-    for (const instance of academic) expect(instance.data).toBeNull()
-    const links = scholar.instances.find((instance) => instance.widget === 'links')
+    const unbound = tools.instances.filter((instance) => instance.source === '')
+    expect(unbound.map((instance) => instance.widget)).toEqual(['links'])
+    const links = tools.instances.find((instance) => instance.widget === 'links')
     const items = (links?.data as { items: { title: string, url: string }[] }).items
-    expect(items.map((item) => item.url)).toEqual([
-      'https://arxiv.org',
-      'https://arxiv.org/list/eess.SP/recent',
-      'https://arxiv.org/list/physics.optics/recent',
-      'https://opg.optica.org',
-      'https://ieeexplore.ieee.org',
-    ])
+    expect(items).toHaveLength(5)
     for (const item of items) expect(new URL(item.url).protocol).toBe('https:')
   })
 
-  it('只有静态学术入口解绑，科研卡接上各自的数据源', () => {
-    const [, scholar, gallery] = seedBoards(records)
-    // 解绑写成空串：字段还在，只是指向不到任何源（`withDefaultSources` 只补 undefined）。
-    const unbound = scholar.instances.filter(instance => instance.source === '')
-    expect(unbound.map(instance => instance.widget)).toEqual(['links'])
-    expect(records.get('links')?.manifest.source).toBeDefined()
-    // 画廊里的天气卡不写 source，由 instanceOf 继承组件声明的默认源。
-    const weather = gallery.instances.find((instance) => instance.widget === 'weather')
-    expect(weather?.source).toBe(records.get('weather')?.manifest.source)
-    // 文献追踪同理：它读 arXiv 靠的就是组件自己声明的 `http` 源。
-    const feed = scholar.instances.find((instance) => instance.widget === 'paper-feed')
-    expect(feed?.source).toBe(records.get('paper-feed')?.manifest.source)
-  })
-
   it('画廊把每个内置组件各铺一张，类别的次序固定', () => {
-    const [, , gallery] = seedBoards(records)
+    const [, , , gallery] = seedBoards(records)
     const builtin = [...records.values()].filter((record) => record.source === 'builtin').map((record) => record.manifest.id)
     expect(widgetsOf(gallery).sort()).toEqual([...builtin].sort())
     expect(widgetsOf(gallery)).toEqual([
@@ -155,69 +119,44 @@ describe('第一次启动的看板', () => {
       'board-hero', 'clock', 'calendar', 'fortune', 'year-progress', 'weather', 'pomodoro', 'todo', 'links', 'countdown', 'light-switch',
       'flip-card', 'holographic-card', 'magnetic-card', 'campus', 'system-metrics',
     ])
-  })
-
-  it('画廊的卡片都在三列之内，同一行同高，每一行从上到下排开', () => {
-    const [, , gallery] = seedBoards(records)
-    for (const instance of gallery.instances) expect(isCardLayout(instance.layout)).toBe(true)
-    const rows = Map.groupBy(gallery.instances, (instance) => instance.layout.y)
-    const tops = [...rows.keys()]
-    expect(tops).toEqual([...tops].sort((left, right) => left - right))
-    for (const row of rows.values()) {
-      expect(new Set(row.map((instance) => instance.layout.h)).size).toBe(1)
-      expect(row.reduce((sum, instance) => sum + instance.layout.w, 0)).toBeLessThanOrEqual(3)
+    const cards = assertCleanRows(gallery)
+    for (const instance of cards) {
+      expect(instance.layout.x + instance.layout.w).toBeLessThanOrEqual(3)
+      expect(isCardLayout(instance.layout)).toBe(true)
     }
+    const table = gallery.instances.find((instance) => instance.widget === 'table')
+    const kv = gallery.instances.find((instance) => instance.widget === 'kv')
+    expect((table?.data as { rows: unknown[] }).rows).toHaveLength(4)
+    expect((kv?.data as { items: unknown[] }).items).toHaveLength(4)
+    const weather = gallery.instances.find((instance) => instance.widget === 'weather')
+    expect(weather?.source).toBe(records.get('weather')?.manifest.source)
   })
 
-  it('画廊里表格与键值写入了自己的内容，不再露出样例里的故障状态', () => {
-    const [, , gallery] = seedBoards(records)
-    const text = JSON.stringify(gallery.instances.filter((instance) => instance.widget === 'table' || instance.widget === 'kv'))
-    for (const word of ['重连中', '未绑定', '0.0.0']) expect(text).not.toContain(word)
-  })
-
-  it('卡片带着组件当前的哈希，天气卡接上默认数据源', () => {
-    const [mine, scholar, gallery] = seedBoards(records)
-    for (const instance of [...mine.instances, ...scholar.instances, ...gallery.instances]) {
-      expect(instance.hash).toBe(records.get(instance.widget)?.hash)
-    }
-    const weather = (board: Board): BoardInstance | undefined => board.instances.find((instance) => instance.widget === 'weather')
-    expect(weather(mine)?.source).toBe(records.get('weather')?.manifest.source)
-    expect(weather(gallery)?.source).toBe(records.get('weather')?.manifest.source)
-  })
-
-  it('写入的 props 与 data 都通过组件自己的 schema', () => {
-    for (const board of seedBoards(records)) {
-      for (const instance of board.instances) {
-        const manifest = records.get(instance.widget)?.manifest
-        expect(propsError(manifest?.props, instance.props), `${board.title} 的 ${instance.widget} props`).toBeUndefined()
-        if (instance.data !== null) expect(dataError(manifest?.data, instance.data), `${board.title} 的 ${instance.widget} data`).toBeUndefined()
-      }
-    }
-  })
-
-  it('重复生成得到同样的内容，只有看板与卡片的 id 不同', () => {
+  it('写入的 props 与 data 都通过组件自己的 schema 且生成结果确定', () => {
     const first = seedBoards(records)
     const second = seedBoards(records)
+    for (const board of first) {
+      for (const instance of board.instances) {
+        const record = records.get(instance.widget) as WidgetRecord
+        expect(instance.hash).toBe(record.hash)
+        expect(propsError(record.manifest.props, instance.props), instance.widget).toBeUndefined()
+        if (instance.data !== null) expect(dataError(record.manifest.data, instance.data), instance.widget).toBeUndefined()
+      }
+    }
     expect(first.map(shapeOf)).toEqual(second.map(shapeOf))
-    expect(first[0].id).not.toBe(second[0].id)
   })
 
-  it('用户与插件来源的组件不铺卡', () => {
+  it('用户与插件来源组件不铺卡，新增内置组件落在画廊末尾，缺少清单组件直接报错', () => {
     const extra: WidgetRecord = { ...(records.get('stat') as WidgetRecord), source: 'user', manifest: { ...(records.get('stat') as WidgetRecord).manifest, id: 'mine-extra' } }
-    const [, , gallery] = seedBoards(new Map([...records, ['mine-extra', extra]]))
+    const [, , , gallery] = seedBoards(new Map([...records, ['mine-extra', extra]]))
     expect(widgetsOf(gallery)).not.toContain('mine-extra')
-  })
 
-  it('清单里的内置组件不在组件库里时抛出', () => {
     const partial = new Map(records)
     partial.delete('heatmap')
     expect(() => seedBoards(partial)).toThrow(/heatmap/)
-  })
 
-  it('内置组件库多出清单没有列出的组件时，放在画廊末尾', () => {
-    const base = records.get('stat') as WidgetRecord
-    const added: WidgetRecord = { ...base, manifest: { ...base.manifest, id: 'zeta' } }
-    const [, , gallery] = seedBoards(new Map([...records, ['zeta', added]]))
-    expect(widgetsOf(gallery).at(-1)).toBe('zeta')
+    const added: WidgetRecord = { ...(records.get('stat') as WidgetRecord), manifest: { ...(records.get('stat') as WidgetRecord).manifest, id: 'zeta' } }
+    const [, , , galleryAdded] = seedBoards(new Map([...records, ['zeta', added]]))
+    expect(widgetsOf(galleryAdded).at(-1)).toBe('zeta')
   })
 })

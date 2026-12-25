@@ -449,6 +449,7 @@ const ROUTES: Route[] = [
   { method: 'POST', pattern: /^\/instance\/([^/]+)\/grant$/, handle: async () => { throw unavailable('授权', 'grants') } },
   { method: 'POST', pattern: /^\/instance\/([^/]+)\/revoke$/, handle: async () => { throw unavailable('授权', 'grants') } },
   { method: 'POST', pattern: /^\/instance\/([^/]+)\/credential$/, handle: async () => { throw unavailable('凭据服务', 'credential service') } },
+  { method: 'GET', pattern: /^\/records\/proposals$/, handle: async () => json(200, { proposals: [] }) },
   { method: 'GET', pattern: /^\/events$/, handle: async (context) => context.live.subscribe() },
 ]
 

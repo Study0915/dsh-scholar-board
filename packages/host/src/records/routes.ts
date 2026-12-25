@@ -15,6 +15,7 @@ import { exportFileName, exportRecords, importRecords, previewRecords } from './
 import type { ExportScope } from './exchange'
 import { buildIcs, previewIcs } from './ics'
 import type { ProposalStore } from './proposals'
+import type { ShowcaseStore } from './showcase'
 import type { RecordsStore } from './store'
 
 /** 导出请求体很小：只有勾选范围。 */
@@ -63,7 +64,7 @@ function icsOptionsOf(value: unknown): { kinds?: readonly RecordKind[], includeF
  * @param proposalStore - 科研建议存储（可选）。
  * @returns 路由表。
  */
-export function recordsRoutes(store: RecordsStore, proposalStore?: ProposalStore): Route[] {
+export function recordsRoutes(store: RecordsStore, proposalStore?: ProposalStore, showcaseStore?: ShowcaseStore): Route[] {
   return [
     {
       method: 'POST',
@@ -166,6 +167,32 @@ export function recordsRoutes(store: RecordsStore, proposalStore?: ProposalStore
         const id = decodeURIComponent(match[1])
         const proposal = await proposalStore.dismiss(id)
         json(response, 200, { proposal })
+      },
+    },
+    {
+      method: 'GET',
+      pattern: /^\/records\/showcase$/,
+      limit: 0,
+      async handle(_context, _request, response) {
+        json(response, 200, { count: showcaseStore ? showcaseStore.count() : 0 })
+      },
+    },
+    {
+      method: 'POST',
+      pattern: /^\/records\/showcase\/load$/,
+      limit: EXPORT_BODY_LIMIT,
+      async handle(_context, _request, response) {
+        if (!showcaseStore) throw new Refusal(503, '示例数据存储未启用')
+        json(response, 200, await showcaseStore.load())
+      },
+    },
+    {
+      method: 'POST',
+      pattern: /^\/records\/showcase\/clear$/,
+      limit: EXPORT_BODY_LIMIT,
+      async handle(_context, _request, response) {
+        if (!showcaseStore) throw new Refusal(503, '示例数据存储未启用')
+        json(response, 200, await showcaseStore.clear())
       },
     },
   ]
