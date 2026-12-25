@@ -300,15 +300,8 @@ describe('样例与清单', () => {
       'materials.device',
     ])
     expect(manifest.scripts).toEqual([
-      'reading-focus.js',
       'records-model.js',
       'copy.js',
-      'view.js',
-      'reading-panel.js',
-      'doi-panel.js',
-      'zotero-panel.js',
-      'materials-panel.js',
-      'editor.js',
     ])
   })
 })

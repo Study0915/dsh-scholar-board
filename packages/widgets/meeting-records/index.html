@@ -1,136 +1,46 @@
-<div class="t-data mt" data-state="loading">
+<div class="t-data sc-card mt" data-state="loading">
   <header class="t-data__head">
     <div>
       <p class="t-data__kicker" data-field="kicker"></p>
       <h2 class="t-data__title" data-field="title">组会记录</h2>
     </div>
-    <div class="mt__head-aside">
-      <span class="t-data__meta mt__count" data-field="count"></span>
-      <button class="mt__primary t-pressable" type="button" data-action="prepare-next" hidden>准备下次组会</button>
-      <button class="mt__primary t-pressable" type="button" data-action="new">新建</button>
+    <div class="sc-head-actions">
+      <button class="sc-btn sc-btn--ghost sc-preview-hide" type="button" data-action="carry" hidden>沿用准备</button>
+      <button class="sc-btn sc-btn--ink sc-preview-hide t-pressable" type="button" data-action="create">+ 新建</button>
     </div>
   </header>
 
-  <details class="mt__browse">
-    <summary data-role="browse-label">组会历史</summary>
-  <div class="mt__toolbar">
-    <div class="mt__tabs" role="tablist" aria-label="记录范围">
-      <button class="mt__tab" type="button" role="tab" data-view="active" aria-selected="true">活跃</button>
-      <button class="mt__tab" type="button" role="tab" data-view="archived" aria-selected="false">归档</button>
-      <button class="mt__tab" type="button" role="tab" data-view="trash" aria-selected="false">回收站</button>
-    </div>
-    <input class="mt__search" type="search" data-role="search" aria-label="搜索记录" placeholder="搜索标题、反馈与问题" />
-  </div>
-  </details>
-
-  <div class="mt__body">
-    <div class="t-data__scroll mt__list" data-role="list" hidden></div>
-    <div class="mt__note-wrap">
-      <p class="t-data__empty mt__note" data-role="note">正在读取记录…</p>
-      <button class="mt__ghost mt__retry" type="button" data-action="retry" hidden>重试</button>
-    </div>
+  <div class="sc-chips sc-preview-hide" role="tablist" data-role="views">
+    <button class="sc-chip" type="button" role="tab" aria-selected="true" data-view="active">活跃</button>
+    <button class="sc-chip" type="button" role="tab" aria-selected="false" data-view="archived">归档</button>
+    <button class="sc-chip" type="button" role="tab" aria-selected="false" data-view="trash" hidden>回收站</button>
   </div>
 
-  <section class="mt__detail" data-role="detail" hidden aria-label="记录详情">
-    <div class="mt__detail-head">
-      <button class="mt__ghost mt__back" type="button" data-action="back">返回</button>
-      <span class="mt__state" data-role="detail-state"></span>
-      <span class="mt__spacer"></span>
-      <button class="mt__ghost" type="button" data-action="derive" hidden>从上次会议准备</button>
-      <button class="mt__ghost" type="button" data-action="generate" hidden>生成行动项</button>
-      <button class="mt__ghost" type="button" data-action="outline" hidden>复制提纲</button>
-      <button class="mt__ghost" type="button" data-action="archive" hidden>归档</button>
-      <button class="mt__ghost" type="button" data-action="restore" hidden>恢复</button>
-      <button class="mt__ghost mt__danger" type="button" data-action="trash" hidden>移入回收站</button>
-    </div>
-    <div class="t-data__scroll mt__detail-body">
-      <p class="mt__hint" data-role="detail-hint" hidden></p>
-      <label class="mt__field">
-        <span class="mt__label" data-role="label-title">标题</span>
-        <input class="mt__input" type="text" data-field="title-input" maxlength="200" autocomplete="off" />
-      </label>
-      <label class="mt__field">
-        <span class="mt__label" data-role="label-date">日期</span>
-        <input class="mt__input" type="date" data-field="date-input" />
-      </label>
-      <label class="mt__field">
-        <span class="mt__label" data-role="label-participants">参与者</span>
-        <select class="mt__input mt__select" data-field="participants" multiple size="3"></select>
-      </label>
-      <label class="mt__field">
-        <span class="mt__label" data-role="label-topics">汇报要点</span>
-        <textarea class="mt__input mt__textarea" rows="3" data-field="topics"></textarea>
-      </label>
-      <label class="mt__field">
-        <span class="mt__label" data-role="label-feedback">讨论反馈</span>
-        <textarea class="mt__input mt__textarea" rows="3" data-field="feedback"></textarea>
-      </label>
-      <label class="mt__field">
-        <span class="mt__label" data-role="label-questions">未决问题</span>
-        <textarea class="mt__input mt__textarea" rows="2" data-field="questions"></textarea>
-      </label>
-      <fieldset class="mt__materials">
-        <legend class="mt__label" data-role="label-materials">材料</legend>
-        <ul class="mt__material-list" data-role="materials"></ul>
-        <div class="mt__material-add">
-          <input class="mt__input" type="url" data-field="material-url" placeholder="https://…" autocomplete="off" spellcheck="false" />
-          <input class="mt__input" type="text" data-field="material-title" maxlength="200" placeholder="链接说明" autocomplete="off" />
-          <button class="mt__ghost" type="button" data-action="add-material">添加</button>
-        </div>
-        <p class="mt__error" data-role="material-error" role="status"></p>
-      </fieldset>
-      <p class="mt__source" data-role="derived" hidden></p>
-      <section class="mt__related" data-role="generated-section" hidden>
-        <h3 class="mt__label" data-role="label-generated">生成的行动项</h3>
-        <ul class="mt__related-list" data-role="generated"></ul>
-      </section>
-      <section class="mt__related" data-role="unfinished-section" hidden>
-        <h3 class="mt__label" data-role="label-unfinished">上次会议未完成的行动项</h3>
-        <ul class="mt__related-list" data-role="unfinished"></ul>
-      </section>
-      <div class="mt__detail-actions">
-        <button class="mt__primary" type="button" data-action="save">保存</button>
-        <button class="mt__ghost" type="button" data-action="close">关闭</button>
+  <div class="t-data__scroll mt__body">
+    <article class="sc-hero mt__hero" data-role="hero" hidden>
+      <div class="sc-hero__top">
+        <span class="sc-tag" data-role="hero-date"></span>
+        <span class="sc-count" data-role="hero-label">最新组会</span>
       </div>
-    </div>
-  </section>
+      <button class="sc-hero__title" type="button" data-role="hero-title"></button>
+      <p class="sc-hero__sub" data-role="hero-snippet" hidden></p>
+      <div class="sc-hero__foot sc-preview-hide">
+        <span class="sc-count" data-role="hero-meta"></span>
+        <div class="sc-head-actions">
+          <button class="sc-btn sc-btn--xs" type="button" data-action="to-action">反馈转行动</button>
+          <button class="sc-btn sc-btn--xs sc-btn--ghost" type="button" data-action="hero-open">编辑详情</button>
+        </div>
+      </div>
+    </article>
 
-  <dialog class="mt__dialog" data-role="confirm">
-    <p data-role="confirm-text"></p>
-    <div class="mt__dialog-actions">
-      <button class="mt__ghost" type="button" data-action="confirm-keep">继续编辑</button>
-      <button class="mt__primary" type="button" data-action="confirm-close">关闭并保留草稿</button>
-    </div>
-  </dialog>
+    <ul class="sc-list mt__list" data-role="list"></ul>
 
-  <dialog class="mt__dialog" data-role="conflict">
-    <p data-role="conflict-text"></p>
-    <div class="mt__dialog-actions">
-      <button class="mt__ghost" type="button" data-action="conflict-keep">继续编辑</button>
-      <button class="mt__primary" type="button" data-action="conflict-reload">载入最新（放弃本地修改）</button>
+    <div class="mt__note-wrap" data-role="note-wrap">
+      <p class="sc-empty" data-role="note">正在读取记录…</p>
+      <button class="sc-btn sc-preview-hide" type="button" data-action="retry" hidden>重试</button>
     </div>
-  </dialog>
+  </div>
 
-  <dialog class="mt__dialog" data-role="action-dialog">
-    <p data-role="action-hint"></p>
-    <label class="mt__field">
-      <span class="mt__label" data-role="label-action-title">行动项标题</span>
-      <input class="mt__input" type="text" data-field="action-title" maxlength="200" autocomplete="off" />
-    </label>
-    <div class="mt__dialog-actions">
-      <button class="mt__ghost" type="button" data-action="action-cancel">取消</button>
-      <button class="mt__primary" type="button" data-action="action-create">生成</button>
-    </div>
-  </dialog>
-
-  <dialog class="mt__dialog" data-role="outline-dialog">
-    <p data-role="outline-hint"></p>
-    <textarea class="mt__input mt__outline" data-field="outline" rows="10" readonly spellcheck="false"></textarea>
-    <div class="mt__dialog-actions">
-      <button class="mt__ghost" type="button" data-action="outline-select">全选</button>
-      <button class="mt__primary" type="button" data-action="outline-close">关闭</button>
-    </div>
-  </dialog>
-
+  <p class="sc-status" data-role="status" role="status" hidden></p>
   <p class="w-sr" data-role="sr" aria-live="polite"></p>
 </div>

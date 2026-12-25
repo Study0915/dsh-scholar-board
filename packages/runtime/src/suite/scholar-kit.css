@@ -1,0 +1,644 @@
+/*
+ * 学术组件共享视觉原语（D7、D10、D16）：与内置和用户组件共享同一套极简编辑部风格。
+ *
+ * 延续看板卡片的留白、墨色层次、发丝线边框、等宽数字、3px 细轨进度条与单行轻输入；
+ * 颜色、间距、字号与动效时长全部继承 --w-* 令牌，浅色与深色模式自动可读。
+ * 不覆盖 .t-data 的 padding 与 .t-data__title 的字号，保证跨卡片视觉契约一致。
+ */
+
+.sc-card {
+  position: relative;
+}
+
+.sc-head-actions {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+}
+
+.sc-count {
+  margin: 0;
+  color: var(--w-color-muted, #6b7684);
+  font-size: var(--w-type-caption, 12px);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+/* 按钮体系：克制墨色、轻底悬停与发丝线描边，不做高饱和堆砌。 */
+.sc-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 28px;
+  padding: 4px 11px;
+  border: 1px solid color-mix(in srgb, var(--w-color-fg, #0b1016) 14%, transparent);
+  border-radius: 999px;
+  corner-shape: round;
+  background: transparent;
+  color: var(--w-color-fg, #0b1016);
+  font: inherit;
+  font-size: var(--w-type-caption, 12px);
+  font-weight: 500;
+  line-height: 1.4;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--w-motion-fast, 150ms) var(--w-motion-ease-standard, ease-in-out),
+    border-color var(--w-motion-fast, 150ms) var(--w-motion-ease-standard, ease-in-out),
+    transform var(--w-motion-press, 150ms) var(--w-motion-ease-smooth, cubic-bezier(0.22, 1, 0.36, 1)),
+    opacity var(--w-motion-fast, 150ms) var(--w-motion-ease-standard, ease-in-out);
+}
+
+.sc-btn:active {
+  transform: scale(var(--w-motion-press-scale, 0.99));
+}
+
+.sc-btn:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+.sc-btn:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--w-color-fg, #0b1016) 45%, transparent);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .sc-btn:not(:disabled):hover {
+    background: color-mix(in srgb, var(--w-color-fg, #0b1016) 6%, transparent);
+    border-color: color-mix(in srgb, var(--w-color-fg, #0b1016) 24%, transparent);
+  }
+}
+
+.sc-btn--ink {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--w-color-fg, #0b1016) 88%, transparent);
+  color: var(--w-color-surface, #fff);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .sc-btn--ink:not(:disabled):hover {
+    background: var(--w-color-fg, #0b1016);
+    border-color: transparent;
+  }
+}
+
+.sc-btn--accent {
+  border-color: transparent;
+  background: var(--w-color-accent, #2563eb);
+  color: var(--w-color-on-accent, #fff);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .sc-btn--accent:not(:disabled):hover {
+    filter: brightness(0.94);
+    border-color: transparent;
+  }
+}
+
+.sc-btn--ghost {
+  border-color: transparent;
+  padding-inline: 8px;
+  color: var(--w-color-muted, #6b7684);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .sc-btn--ghost:not(:disabled):hover {
+    color: var(--w-color-fg, #0b1016);
+    background: color-mix(in srgb, var(--w-color-fg, #0b1016) 6%, transparent);
+    border-color: transparent;
+  }
+}
+
+.sc-btn--xs {
+  min-height: 24px;
+  padding: 2px 9px;
+}
+
+/* 顶部快捷分段条：横向不挤破卡片，选中态为墨色胶囊。 */
+.sc-chips {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 1px;
+}
+
+.sc-chips::-webkit-scrollbar {
+  display: none;
+}
+
+.sc-chip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 26px;
+  padding: 3px 10px;
+  border: 0;
+  border-radius: 999px;
+  corner-shape: round;
+  background: color-mix(in srgb, var(--w-color-fg, #0b1016) 5%, transparent);
+  color: var(--w-color-muted, #6b7684);
+  font: inherit;
+  font-size: var(--w-type-caption, 12px);
+  font-weight: 500;
+  line-height: 1.4;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--w-motion-fast, 150ms) var(--w-motion-ease-standard, ease-in-out),
+    color var(--w-motion-fast, 150ms) var(--w-motion-ease-standard, ease-in-out);
+}
+
+.sc-chip[aria-pressed="true"],
+.sc-chip[aria-selected="true"] {
+  background: color-mix(in srgb, var(--w-color-fg, #0b1016) 88%, transparent);
+  color: var(--w-color-surface, #fff);
+}
+
+.sc-chip:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--w-color-fg, #0b1016) 45%, transparent);
+  outline-offset: 1px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .sc-chip:not([aria-pressed="true"]):not([aria-selected="true"]):hover {
+    color: var(--w-color-fg, #0b1016);
+    background: color-mix(in srgb, var(--w-color-fg, #0b1016) 9%, transparent);
+  }
+}
+
+.sc-chip__count {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.72;
+}
+
+/* 3px 极细进度轨（沿用待办卡）。 */
+.sc-progress {
+  flex: none;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--w-color-fg, #0b1016) 9%, transparent);
+}
+
+.sc-progress__bar {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--w-color-fg, #0b1016) 72%, transparent);
+  transform-origin: left center;
+  transition: transform var(--w-motion-base, 250ms) var(--w-motion-ease-smooth, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+/* 焦点英雄块：用于核心倒计时、当前阅读焦点、基线指标或下一次组会。 */
+.sc-hero {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px;
+  border: 1px solid color-mix(in srgb, var(--w-color-fg, #0b1016) 10%, transparent);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--w-color-fg, #0b1016) 3%, transparent);
+}
+
+.sc-hero__top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+
+.sc-hero__kpi {
+  margin: 0;
+  color: var(--w-color-fg, #0b1016);
+  font-size: clamp(24px, 8vw, 38px);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.sc-hero__kpi[data-tone="warn"] { color: var(--w-tone-warn); }
+.sc-hero__kpi[data-tone="danger"] { color: var(--w-tone-danger); }
+.sc-hero__kpi[data-tone="ok"] { color: var(--w-tone-ok); }
+
+.sc-hero__title {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--w-color-fg, #0b1016);
+  font: inherit;
+  font-size: var(--w-type-body, 14px);
+  font-weight: 600;
+  line-height: 1.45;
+  text-align: left;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.sc-hero__sub {
+  margin: 0;
+  color: var(--w-color-muted, #6b7684);
+  font-size: var(--w-type-caption, 12px);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.sc-hero__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* 6 步横排阶段指示器（小论文等进度可视化）。 */
+.sc-stepper {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.sc-step {
+  flex: 1;
+  height: 4px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--w-color-fg, #0b1016) 11%, transparent);
+  transition: background-color var(--w-motion-fast, 150ms) var(--w-motion-ease-standard, ease-in-out);
+}
+
+.sc-step[data-state="done"] {
+  background: color-mix(in srgb, var(--w-color-fg, #0b1016) 55%, transparent);
+}
+
+.sc-step[data-state="current"] {
+  background: var(--w-color-accent, #2563eb);
+}
+
+/* 呼吸感极简行列表：发丝线分隔，不做层层边框嵌套。 */
+.sc-list {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+  scrollbar-width: thin;
+}
+
+.sc-list:empty {
+  flex: none;
+}
+
+.sc-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 9px 6px;
+  border-bottom: 1px solid color-mix(in srgb, var(--w-color-fg, #0b1016) 7%, transparent);
+  border-radius: 10px;
+  transition: background-color var(--w-motion-fast, 150ms) var(--w-motion-ease-standard, ease-in-out);
+}
+
+.sc-row:last-child {
+  border-bottom-color: transparent;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .sc-row:hover {
+    background: color-mix(in srgb, var(--w-color-fg, #0b1016) 4%, transparent);
+  }
+}
+
+.sc-row__main {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sc-row__main:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--w-color-fg, #0b1016) 45%, transparent);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+.sc-row__title {
+  color: var(--w-color-fg, #0b1016);
+  font-size: var(--w-type-body, 14px);
+  font-weight: 500;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+.sc-row[data-done="true"] .sc-row__title {
+  color: var(--w-color-muted, #6b7684);
+  text-decoration: line-through;
+  text-decoration-color: color-mix(in srgb, var(--w-color-muted, #6b7684) 55%, transparent);
+}
+
+.sc-row__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  color: var(--w-color-muted, #6b7684);
+  font-size: var(--w-type-caption, 12px);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.sc-row__aside {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+}
+
+/* 克制状态点与细标签。 */
+.sc-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  corner-shape: round;
+  background: var(--w-tone-idle);
+}
+
+.sc-dot[data-tone="ok"] { background: var(--w-tone-ok); }
+.sc-dot[data-tone="warn"] { background: var(--w-tone-warn); }
+.sc-dot[data-tone="danger"] { background: var(--w-tone-danger); }
+
+.sc-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  corner-shape: round;
+  background: color-mix(in srgb, var(--w-color-fg, #0b1016) 6%, transparent);
+  color: var(--w-color-muted, #6b7684);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.sc-tag[data-tone="ok"] {
+  background: color-mix(in srgb, var(--w-tone-ok) 13%, transparent);
+  color: var(--w-tone-ok);
+}
+
+.sc-tag[data-tone="warn"] {
+  background: color-mix(in srgb, var(--w-tone-warn) 14%, transparent);
+  color: var(--w-tone-warn);
+}
+
+.sc-tag[data-tone="danger"] {
+  background: color-mix(in srgb, var(--w-tone-danger) 14%, transparent);
+  color: var(--w-tone-danger);
+}
+
+/* 勾选圆角方块（与待办卡同源）。 */
+.sc-check {
+  position: relative;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 1.5px solid color-mix(in srgb, var(--w-color-fg, #0b1016) 28%, transparent);
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+  transition:
+    background-color var(--w-motion-fast, 150ms) var(--w-motion-ease-standard, ease-in-out),
+    border-color var(--w-motion-fast, 150ms) var(--w-motion-ease-standard, ease-in-out);
+}
+
+.sc-check[aria-checked="true"],
+.sc-check[data-checked="true"] {
+  border-color: color-mix(in srgb, var(--w-color-fg, #0b1016) 88%, transparent);
+  background: color-mix(in srgb, var(--w-color-fg, #0b1016) 88%, transparent);
+}
+
+.sc-check::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 5px;
+  width: 4px;
+  height: 8px;
+  border: solid var(--w-color-surface, #fff);
+  border-width: 0 2px 2px 0;
+  opacity: 0;
+  transform: rotate(45deg) scale(0.75);
+  transition: opacity var(--w-motion-fast, 150ms), transform var(--w-motion-fast, 150ms);
+}
+
+.sc-check[aria-checked="true"]::after,
+.sc-check[data-checked="true"]::after {
+  opacity: 1;
+  transform: rotate(45deg) scale(1);
+}
+
+.sc-check:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--w-color-fg, #0b1016) 45%, transparent);
+  outline-offset: 2px;
+}
+
+/* 指标横条（实验运行对比）。 */
+.sc-metric-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.sc-bar-track {
+  height: 4px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--w-color-fg, #0b1016) 8%, transparent);
+}
+
+.sc-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--w-color-accent, #2563eb);
+  transition: width var(--w-motion-base, 250ms) var(--w-motion-ease-smooth, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+/* 底部或顶部单行轻输入栏（沿用 todo-add 交互手感）。 */
+.sc-input-bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.sc-input-bar--foot {
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px solid color-mix(in srgb, var(--w-color-fg, #0b1016) 8%, transparent);
+}
+
+.sc-input {
+  flex: 1;
+  min-width: 0;
+  height: 34px;
+  padding: 0 11px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--w-color-fg, #0b1016) 5%, transparent);
+  color: var(--w-color-fg, #0b1016);
+  font: inherit;
+  font-size: var(--w-type-body, 14px);
+  outline: none;
+  transition: border-color var(--w-motion-fast, 150ms), background-color var(--w-motion-fast, 150ms);
+}
+
+.sc-input::placeholder {
+  color: color-mix(in srgb, var(--w-color-muted, #6b7684) 85%, transparent);
+}
+
+.sc-input:focus-visible {
+  border-color: color-mix(in srgb, var(--w-color-fg, #0b1016) 35%, transparent);
+  background: var(--w-color-surface, #fff);
+}
+
+.sc-submit {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  height: 34px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--w-color-fg, #0b1016) 88%, transparent);
+  color: var(--w-color-surface, #fff);
+  font: inherit;
+  font-size: var(--w-type-caption, 12px);
+  font-weight: 500;
+  cursor: pointer;
+  transition: transform var(--w-motion-press, 150ms), opacity var(--w-motion-fast, 150ms);
+}
+
+.sc-submit:active { transform: scale(var(--w-motion-press-scale, 0.99)); }
+.sc-submit:disabled { cursor: default; opacity: 0.45; }
+.sc-submit:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--w-color-fg, #0b1016) 50%, transparent);
+  outline-offset: 2px;
+}
+
+/* 静默空态与状态反馈行。 */
+.sc-empty {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 0;
+  padding: 16px 14px;
+  border: 1px dashed color-mix(in srgb, var(--w-color-fg, #0b1016) 15%, transparent);
+  border-radius: 12px;
+  color: var(--w-color-muted, #6b7684);
+  font-size: var(--w-type-caption, 12px);
+  line-height: 1.5;
+  text-align: center;
+}
+
+.sc-status {
+  flex: none;
+  margin: 0;
+  color: var(--w-color-muted, #6b7684);
+  font-size: var(--w-type-caption, 12px);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.sc-status[data-tone="error"] { color: var(--w-tone-danger); }
+.sc-status[data-tone="ok"] { color: var(--w-tone-ok); }
+
+/* 分节小标（科研总览等组合卡使用）。 */
+.sc-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 4px 0 2px;
+}
+
+.sc-section-title {
+  margin: 0;
+  color: var(--w-color-muted, #6b7684);
+  font-size: var(--w-type-caption, 12px);
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+/* 缩略预览模式收掉输入栏与按钮，画面干净聚焦。 */
+:root[data-size="preview"] .sc-input-bar,
+:root[data-size="preview"] .sc-preview-hide {
+  display: none !important;
+}
+
+/* 紧凑盒子适配。 */
+:root[data-box-height="short"] .sc-hero { padding: 10px 12px; gap: 6px; }
+:root[data-box-height="short"] .sc-hero__kpi { font-size: clamp(20px, 6vw, 28px); }
+:root[data-box-height="short"] .sc-row { padding: 6px 4px; }
+:root[data-box-height="short"] .sc-input,
+:root[data-box-height="short"] .sc-submit { height: 30px; }
+
+:root[data-box-width="narrow"] .sc-hero { padding: 11px 12px; }
+:root[data-box-width="narrow"] .sc-row { gap: 8px; padding: 7px 4px; }
+
+/* 减弱动效。 */
+:root[data-motion="reduced"] .sc-btn,
+:root[data-motion="reduced"] .sc-chip,
+:root[data-motion="reduced"] .sc-progress__bar,
+:root[data-motion="reduced"] .sc-step,
+:root[data-motion="reduced"] .sc-row,
+:root[data-motion="reduced"] .sc-check,
+:root[data-motion="reduced"] .sc-check::after,
+:root[data-motion="reduced"] .sc-bar-fill,
+:root[data-motion="reduced"] .sc-input,
+:root[data-motion="reduced"] .sc-submit {
+  transition: none;
+}

@@ -13,6 +13,6 @@
   "badge.css",
   "composer/source.css",
   "surfaces.css",
-  "record-navigator.css",
+  "record-drawer/record-drawer.css",
   "visual.css"
 ]

@@ -144,7 +144,7 @@ describe('样例与清单', () => {
       'widget-board:records.write',
       'widget-board:records.open',
     ])
-    expect(manifest.scripts).toEqual(['member-model.js', 'copy.js', 'view.js', 'editor.js', 'main.js'])
+    expect(manifest.scripts).toEqual(['member-model.js', 'copy.js'])
     expect(Object.keys(manifest.text).sort()).toEqual(Object.keys(copy).sort())
   })
 })

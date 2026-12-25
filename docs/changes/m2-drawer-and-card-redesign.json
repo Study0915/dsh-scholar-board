@@ -1,0 +1,8 @@
+{
+  "group": "new",
+  "order": 2,
+  "at": "2026-12-25",
+  "external": false,
+  "zh": "重设计学术记录卡片与统一编辑体验：新增 520px 右侧滑出记录编辑抽屉（支持查看/编辑/新建、跨来源栈导航、修订冲突处理与快捷键保存），上线共享极简编辑部视觉套件与 16 周科研活跃热力图，并精简重绘全部 14 张学术记录与追踪卡片，让日常录入、勾选与阅读焦点一屏清晰。",
+  "en": "Redesigned academic cards and unified record editing: added a spacious 520px right slide-over record editor drawer (view/edit/create modes, cross-source navigation stack, conflict handling, and keyboard save), introduced a shared minimalist editorial runtime kit and a 16-week research activity heatmap, and simplified all 14 academic record and feed cards for focused daily capture and reading."
+}

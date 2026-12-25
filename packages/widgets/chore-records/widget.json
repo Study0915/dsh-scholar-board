@@ -31,10 +31,7 @@
   },
   "scripts": [
     "chore-model.js",
-    "copy.js",
-    "view.js",
-    "rows.js",
-    "editor.js"
+    "copy.js"
   ],
   "props": {
     "type": "object",
