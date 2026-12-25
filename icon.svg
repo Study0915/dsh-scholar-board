@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="scholar-bg" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2563EB"/>
+      <stop offset="100%" stop-color="#1E3A8A"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="56" height="56" rx="14" fill="url(#scholar-bg)"/>
+  <rect x="13" y="14" width="19" height="16" rx="4" fill="#FFFFFF" fill-opacity="0.96"/>
+  <rect x="36" y="14" width="15" height="24" rx="4" fill="#FFFFFF" fill-opacity="0.9"/>
+  <rect x="13" y="34" width="19" height="16" rx="4" fill="#FFFFFF" fill-opacity="0.88"/>
+  <path d="M36 44.5C36 42.567 37.567 41 39.5 41H47.5C49.433 41 51 42.567 51 44.5V46.5C51 48.433 49.433 50 47.5 50H39.5C37.567 50 36 48.433 36 46.5V44.5Z" fill="#93C5FD"/>
+  <path d="M18 22H27M18 25.5H24" stroke="#1E3A8A" stroke-width="2" stroke-linecap="round"/>
+  <path d="M40.5 21H46.5M40.5 26H46.5M40.5 31H44.5" stroke="#1E3A8A" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="22.5" cy="42" r="4" stroke="#1E3A8A" stroke-width="2"/>
+</svg>

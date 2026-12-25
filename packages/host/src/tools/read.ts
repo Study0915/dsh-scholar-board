@@ -129,6 +129,7 @@ export function catalogTool(context: ToolContext): WidgetToolSpec {
   return {
     name: WIDGET_TOOL_NAMES.catalog,
     description: 'List the widget types in the board library: id, title, sizes, source, props/data JSON Schema, credentials, and declared host capabilities. Every other widget tool is already available, so call them directly; use this one before writing a new widget or placing a card.',
+    environment: 'independent',
     parameters: {
       type: 'object',
       additionalProperties: false,
@@ -141,6 +142,9 @@ export function catalogTool(context: ToolContext): WidgetToolSpec {
           description: 'Deprecated bookkeeping: every widget tool is already available. Accepted so older prompts keep working, and recorded in the returned status.',
         },
       },
+    },
+    isConcurrencySafe(args) {
+      return (args as { expose?: unknown } | undefined)?.expose === undefined
     },
     async execute(args) {
       const wanted = (args ?? {}) as { id?: unknown, source?: unknown, expose?: unknown }
@@ -188,6 +192,7 @@ export function boardTool(context: ToolContext): WidgetToolSpec {
   return {
     name: WIDGET_TOOL_NAMES.board,
     description: 'Read a widget board: every card with its widget, props, data, state, and box. Returns all boards with their ids; pass `board` to read another board. Use it to find the instance id a later widget_place, widget_push, or widget_remove call needs.',
+    environment: 'independent',
     parameters: {
       type: 'object',
       additionalProperties: false,
@@ -196,6 +201,9 @@ export function boardTool(context: ToolContext): WidgetToolSpec {
         widget: { type: 'string', description: 'Only cards of this widget type.' },
         board: { type: 'string', description: 'Board id from the boards list; omit for the selected board.' },
       },
+    },
+    isConcurrencySafe() {
+      return true
     },
     async execute(args) {
       const wanted = (args ?? {}) as { id?: unknown, widget?: unknown, board?: unknown }

@@ -1,0 +1,8 @@
+{
+  "group": "new",
+  "order": 1,
+  "at": "2026-12-25",
+  "external": false,
+  "zh": "升级 DeepSeek Harness 0.2.3+ 与 React 19 客户端契约：新增插件图标与双语元信息、右侧栏固定与浮窗、会话面板分栏、行尾徽标、操作卡片与宿主样式表托管；同时提供 Windows PowerShell 与 Linux/macOS 预构建包一键安装脚本，以及发布 tarball 的全包隐私扫描门禁。",
+  "en": "Upgrades to DeepSeek Harness 0.2.3+ and React 19 client contracts with plugin icon and bilingual manifest metadata, right sidebar pinning and floating windows, session panel section, sidebar trailing badge, action cards, and host-managed stylesheets; adds Windows PowerShell and Linux/macOS one-command prebuilt tarball installers plus full-archive tarball privacy scanning in release builds."
+}

@@ -9,6 +9,7 @@
  *   node scripts/privacy-check.mjs --self-test
  *   node scripts/privacy-check.mjs --tree [ref]
  *   node scripts/privacy-check.mjs --staged
+ *   node scripts/privacy-check.mjs --tarball [--require-private] <path.tgz>
  *   node scripts/privacy-check.mjs --pre-push [--require-private] <remote-url>
  */
 import assert from 'node:assert/strict'
@@ -43,13 +44,14 @@ const RULES = {
   macHome: /(?:^|[^A-Za-z0-9])\/Users\/[A-Za-z0-9._-]+\//,
   linuxHome: /(?:^|[^A-Za-z0-9])\/home\/([A-Za-z0-9._-]+)\//g,
   email: /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g,
-  mobile: /(^|[^0-9A-Za-z])(1[3-9][0-9]{9})(?=[^0-9A-Za-z]|$)/g,
+  mobile: /(^|[^0-9A-Za-z.])(1[3-9][0-9]{9})(?=[^0-9A-Za-z.]|$)/g,
   credential: /gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{40,}|-----BEGIN (?:RSA |OPENSSH |EC )?PRIVATE KEY-----|AKIA[0-9A-Z]{16}/,
 }
 const USAGE = `用法：
   node scripts/privacy-check.mjs --self-test
   node scripts/privacy-check.mjs --tree [ref]
   node scripts/privacy-check.mjs --staged
+  node scripts/privacy-check.mjs --tarball [--require-private] <path.tgz>
   node scripts/privacy-check.mjs --pre-push [--require-private] <remote-url>`
 
 const normalize = (value) => value.replace(/\s+/g, ' ').trim().toLowerCase()
@@ -253,6 +255,54 @@ function checkPush(root, url, rows, terms, allow) {
   return { findings: dedupe(findings), images: [...new Set(images)].sort() }
 }
 
+function walkFiles(dir, prefix = '') {
+  const results = []
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const rel = prefix === '' ? entry.name : `${prefix}/${entry.name}`
+    const full = path.join(dir, entry.name)
+    if (entry.isDirectory()) results.push(...walkFiles(full, rel))
+    else if (entry.isFile()) results.push({ rel, full })
+  }
+  return results
+}
+
+function scanTarball(tarballPath, terms, allow) {
+  const resolved = path.resolve(ROOT, tarballPath)
+  if (!fs.existsSync(resolved)) throw new Error(`找不到 tarball：${tarballPath}`)
+  fs.mkdirSync(DEBUG, { recursive: true })
+  const dir = fs.mkdtempSync(path.join(DEBUG, 'privacy-tarball-'))
+  if (!dir.startsWith(`${DEBUG}${path.sep}`) || !path.basename(dir).startsWith('privacy-tarball-')) {
+    throw new Error(`tarball 解包目录异常：${dir}`)
+  }
+  try {
+    const extract = spawnSync('tar', ['-xzf', resolved, '-C', dir], { encoding: 'utf8' })
+    if (extract.error) throw extract.error
+    if (extract.status !== 0) throw new Error(`解包 ${tarballPath} 失败：${(extract.stderr ?? '').trim()}`)
+    const findings = []
+    const images = []
+    for (const { rel, full } of walkFiles(dir)) {
+      findings.push(...checkPath(rel, terms))
+      if (rel.split('/').some((part) => part === '.debug' || part === 'node_modules' || part === '.git')) {
+        findings.push({ file: rel, line: 0, rule: 'tarball-forbidden-entry' })
+      }
+      if (/\.map$/i.test(rel)) {
+        findings.push({ file: rel, line: 0, rule: 'tarball-sourcemap' })
+      }
+      if (IMAGE.test(rel)) {
+        images.push(rel)
+        continue
+      }
+      if (rel.split('/').includes('vendor')) continue
+      const bytes = fs.readFileSync(full)
+      if (bytes.includes(0)) continue
+      findings.push(...scanText(bytes.toString('utf8'), rel, terms, allow))
+    }
+    return { findings: dedupe(findings), images: [...new Set(images)].sort() }
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true })
+  }
+}
+
 function dedupe(findings) {
   const seen = new Set()
   return findings.filter((finding) => {
@@ -265,7 +315,7 @@ function dedupe(findings) {
 
 function report(findings, images = []) {
   if (images.length > 0) {
-    console.log('警告：本次推送包含图片变更，请人工核对是否含个人信息：')
+    console.log('警告：本次检查包含图片文件，请人工核对是否含个人信息：')
     for (const image of images) console.log(`  ${image}`)
   }
   if (findings.length === 0) {
@@ -348,6 +398,26 @@ function selfTest() {
     assert.ok(targetPush.findings.some((finding) => finding.rule === 'target-repo'), '应拒绝上游仓库')
     const forcePush = checkPush(dir, 'https://github.com/Study0915/dsh-scholar-board.git', [`refs/heads/test ${cleanSha} refs/heads/test ${badSha}`], [], [])
     assert.ok(forcePush.findings.some((finding) => finding.rule === 'non-fast-forward'), '应拒绝强推')
+
+    const cleanStage = path.join(dir, 'pkg-clean')
+    fs.mkdirSync(path.join(cleanStage, 'package', 'lib'), { recursive: true })
+    fs.writeFileSync(path.join(cleanStage, 'package', 'package.json'), '{"name":"demo"}\n')
+    fs.writeFileSync(path.join(cleanStage, 'package', 'lib', 'index.js'), 'export const ok = true\n')
+    const cleanTgz = path.join(dir, 'clean.tgz')
+    assert.equal(spawnSync('tar', ['-czf', cleanTgz, '-C', cleanStage, 'package']).status, 0)
+    assert.equal(scanTarball(cleanTgz, [synthetic.privateTerm], []).findings.length, 0, '干净 tarball 不应有命中')
+
+    const badStage = path.join(dir, 'pkg-bad')
+    fs.mkdirSync(path.join(badStage, 'package', 'lib'), { recursive: true })
+    fs.writeFileSync(path.join(badStage, 'package', 'lib', 'index.js'), `const p = ${JSON.stringify(synthetic.userPath)}; const e = ${JSON.stringify(synthetic.email)};\n`)
+    fs.writeFileSync(path.join(badStage, 'package', 'lib', 'index.js.map'), '{}\n')
+    const badTgz = path.join(dir, 'bad.tgz')
+    assert.equal(spawnSync('tar', ['-czf', badTgz, '-C', badStage, 'package']).status, 0)
+    const badTgzResult = scanTarball(badTgz, [synthetic.privateTerm], [])
+    assert.ok(badTgzResult.findings.some((finding) => finding.rule === 'windows-user-path'), 'tarball 扫描应检出 lib 中的个人路径')
+    assert.ok(badTgzResult.findings.some((finding) => finding.rule === 'email'), 'tarball 扫描应检出 lib 中的邮箱')
+    assert.ok(badTgzResult.findings.some((finding) => finding.rule === 'tarball-sourcemap'), 'tarball 扫描应拒绝 .map 文件')
+
     console.log('隐私检查自测试通过。')
   } finally {
     fs.rmSync(dir, { recursive: true, force: true })
@@ -359,6 +429,7 @@ function parseArgs(args) {
   let ref = 'HEAD'
   let requirePrivate = false
   let remoteUrl = ''
+  let tarballPath = ''
   for (let index = 0; index < args.length; index += 1) {
     const arg = args[index]
     if (arg === '--self-test') mode = 'self-test'
@@ -366,14 +437,18 @@ function parseArgs(args) {
     else if (arg === '--tree') {
       mode = 'tree'
       if (args[index + 1] !== undefined && !args[index + 1].startsWith('--')) ref = args[++index]
+    } else if (arg === '--tarball') {
+      mode = 'tarball'
+      if (args[index + 1] !== undefined && !args[index + 1].startsWith('--')) tarballPath = args[++index]
     } else if (arg === '--pre-push') mode = 'pre-push'
     else if (arg === '--require-private') requirePrivate = true
     else if (arg === '--help' || arg === '-h') return { help: true }
     else if (arg.startsWith('--')) throw new Error(`未知参数：${arg}`)
     else if (mode === 'pre-push') remoteUrl = arg
+    else if (mode === 'tarball' && tarballPath === '') tarballPath = arg
     else throw new Error(`多余参数：${arg}`)
   }
-  return { mode, ref, requirePrivate, remoteUrl }
+  return { mode, ref, requirePrivate, remoteUrl, tarballPath }
 }
 
 function main() {
@@ -395,7 +470,10 @@ function main() {
   let result
   if (options.mode === 'tree') result = { findings: scanTree(ROOT, options.ref, terms, allow), images: [] }
   else if (options.mode === 'staged') result = scanStaged(ROOT, terms, allow)
-  else {
+  else if (options.mode === 'tarball') {
+    if (options.tarballPath === '') throw new Error('tarball 模式必须提供 .tgz 文件路径')
+    result = scanTarball(options.tarballPath, terms, allow)
+  } else {
     const rows = fs.readFileSync(0, 'utf8').trim().split(/\r?\n/).filter(Boolean)
     if (rows.length === 0) throw new Error('pre-push 没有收到引用')
     result = checkPush(ROOT, options.remoteUrl, rows, terms, allow)

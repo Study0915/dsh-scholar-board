@@ -68,6 +68,7 @@ export function placeTool(context: ToolContext): WidgetToolSpec {
   return {
     name: WIDGET_TOOL_NAMES.place,
     description: 'Put a widget on the board, or change a card that is already there: move it, resize it, change its props, or rebind its data source. Omit `id` to add a new card; pass an instance id from widget_board to change that card.',
+    environment: 'independent',
     parameters: {
       type: 'object',
       additionalProperties: false,
@@ -204,6 +205,7 @@ export function removeTool(context: ToolContext): WidgetToolSpec {
   return {
     name: WIDGET_TOOL_NAMES.remove,
     description: 'Remove one card from the board. A flip group is two cards sharing a group id: removing either side removes both.',
+    environment: 'independent',
     parameters: {
       type: 'object',
       additionalProperties: false,
@@ -249,6 +251,7 @@ export function pushTool(context: ToolContext): WidgetToolSpec {
   return {
     name: WIDGET_TOOL_NAMES.push,
     description: 'Push data to one card. The data is validated against the widget\'s data JSON Schema before it is stored; a mismatch is refused with the reason.',
+    environment: 'independent',
     parameters: {
       type: 'object',
       additionalProperties: false,
