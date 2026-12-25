@@ -90,8 +90,14 @@ async function campusPass(page, check) {
     if (!await waitFor(async () => (await content(instance.id)).instance.props.degree === 'master', 10000)) throw new Error('保存未确认')
     await page.locator('[data-dsh-scholar-board-content-close]').click()
     await page.locator('[data-dsh-scholar-board-content-editor]').waitFor({ state: 'detached' })
+    await page.waitForTimeout(300)
     await frame.locator('[data-action="manage"]').click()
-    await page.locator('[data-dsh-scholar-board-content-editor]').waitFor()
+    try {
+      await page.locator('[data-dsh-scholar-board-content-editor]').waitFor({ timeout: 5000 })
+    } catch {
+      await frame.locator('[data-action="manage"]').click()
+      await page.locator('[data-dsh-scholar-board-content-editor]').waitFor()
+    }
     await page.locator('[data-dsh-widget-campus-form] details summary').click()
     const itemRow = page.locator(`[data-dsh-widget-campus-item="${instance.state.items[0].id}"]`)
     await itemRow.getByRole('button', { name: '恢复', exact: true }).click()

@@ -563,7 +563,7 @@ describe('样例与清单', () => {
       'widget-board:records.draft',
       'widget-board:records.open',
     ])
-    expect(manifest.scripts).toEqual(['project-model.js', 'requirements.js', 'copy.js', 'view.js', 'rows.js', 'deep-rows.js', 'collab.js', 'editor.js'])
+    expect(manifest.scripts).toEqual(['project-model.js', 'requirements.js', 'copy.js'])
     expect(Object.keys(manifest.text).sort()).toEqual(Object.keys(copy).sort())
   })
 })

@@ -31,6 +31,8 @@ import { createTemplatePanel } from './template-panel'
 import type { TemplatePanel, TemplatePanelOptions } from './template-panel'
 import { templateApplication, templateCurrent, templateValuesOf } from './template-apply'
 import type { TemplateApplication } from './template-apply'
+import { createScholarRuntime } from './scholar-card'
+import type { ScholarRuntimeApi } from './scholar-card'
 
 /** 组件的公共接口，写在编写指南里的那一份。 */
 export interface WidgetApi extends WidgetHandles {
@@ -38,6 +40,8 @@ export interface WidgetApi extends WidgetHandles {
   createRecordRelations(options: RecordRelationsOptions): RecordRelations
   createMemberDirectory(): MemberDirectory
   createTemplatePanel(options: TemplatePanelOptions): TemplatePanel
+  /** 学术记录卡片共享工具（D7）：内置与用户组件同权。 */
+  readonly scholar: ScholarRuntimeApi
   /** 模板字段落进记录：输入项、观测项与种子 / 评估集合 / 环境。 */
   templateApplication(fields: readonly TemplateField[], current: Record<string, string>, existing?: { inputs?: readonly ResearchEntry[]; metrics?: readonly ResearchEntry[] }): TemplateApplication
   /** 记录里已有的值，按显示名索引。 */
@@ -290,6 +294,13 @@ function install(): void {
     templateApplication,
     templateCurrent,
     templateValuesOf,
+    scholar: createScholarRuntime({
+      getLang: () => lang,
+      t: (key) => api.t(key),
+      getData: () => data,
+      onData: (handler) => subscribe(listeners.data, handler),
+      call: (capability, args) => api.call(capability, args),
+    }),
     readMedia: async (ref, options) => await readMedia(api.call, ref, options?.signal === undefined ? mediaLifetime.signal : AbortSignal.any([mediaLifetime.signal, options.signal])),
     get size() { return size },
     get lang() { return lang },

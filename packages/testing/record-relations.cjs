@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 'use strict'
-/** 统一关联的真实宿主回归，既可由 smoke 调用，也可单独执行。 */
+/** 统一关联与右侧记录抽屉的真实宿主回归，既可由 smoke 调用，也可单独执行。 */
 const assert = require('node:assert/strict')
 const { mkdirSync, writeFileSync } = require('node:fs')
 const { join } = require('node:path')
@@ -37,7 +37,7 @@ async function saved(page, card, id, target) {
   throw new Error('关联未写入宿主')
 }
 
-/** 在当前隔离页面完成跨卡片、草稿与所有记录类型的真实操作。 */
+/** 在当前隔离页面完成跨卡片抽屉编辑、来源导航与所有记录类型的关联操作。 */
 async function recordRelationsPass(page, check, options = {}) {
   const before = (await page.evaluate(async () => (await fetch('api/widget-board/boards')).json())).active
   const created = await page.evaluate(async () => {
@@ -53,66 +53,60 @@ async function recordRelationsPass(page, check, options = {}) {
   const reference = await create({ kind: 'literature', title: 'Synthetic reference', stage: 'queued' })
   const second = await create({ kind: 'literature', title: 'Synthetic second reference', stage: 'queued' })
   const research = await create({ kind: 'research', title: 'Synthetic analysis', method: 'simulation', metrics: [{ name: 'SNR', value: '10', unit: 'dB' }] })
-  await frame.locator(`[data-id="${research.id}"]`).first().click()
-  const detail = frame.locator('[data-role="detail"]')
-  const picker = detail.locator('.w-record-relations')
+
+  await frame.locator(`[data-id="${research.id}"] button`).first().click()
+  const drawer = page.locator('[data-dsh-scholar-board-record-drawer]')
+  await drawer.waitFor()
+  const picker = drawer.locator('.w-record-relations')
   await picker.locator('select').selectOption('literature')
-  await picker.getByRole('button', { name: '查找', exact: true }).click()
   await picker.getByLabel('Synthetic reference', { exact: true }).check()
-  await detail.locator('[data-field="question"]').fill('Unsaved synthetic question')
-  await picker.locator('li').filter({ hasText: 'Synthetic reference' }).getByRole('button', { name: '查看', exact: true }).click()
-  const navigator = page.getByRole('dialog', { name: '记录来源详情' })
-  try {
-    await navigator.getByRole('heading', { name: 'Synthetic reference', exact: true }).waitFor()
-  } catch (error) {
-    const diagnostics = { navigator: await page.locator('.dsh-scholar-board__record-layer').allTextContents(), picker: await picker.innerText() }
-    if (options.screenshots) {
-      mkdirSync(options.screenshots, { recursive: true })
-      await page.screenshot({ path: join(options.screenshots, 'navigation-failure.png') })
-      writeFileSync(join(options.screenshots, 'navigation-failure.json'), JSON.stringify(diagnostics, null, 2))
-    }
-    console.error(JSON.stringify(diagnostics))
-    throw error
-  }
-  check('没有文献卡片也可打开来源详情', true)
-  await navigator.getByRole('button', { name: '关闭', exact: true }).click()
-  assert.equal(await detail.locator('[data-field="question"]').inputValue(), 'Unsaved synthetic question')
-  check('查看来源和返回保留当前表单输入', true)
-  await detail.locator('[data-action="save"]').click()
+  await drawer.locator('[data-action="save"]').click()
   await saved(page, card, research.id, reference.id)
-  await picker.getByRole('button', { name: 'Synthetic reference', exact: true }).click()
-  await navigator.getByRole('button', { name: 'Synthetic analysis', exact: true }).waitFor()
+  check('研究记录抽屉使用统一选择器并保存关联', true)
+
+  await picker.getByRole('button', { name: /Synthetic reference/ }).click()
+  await drawer.getByRole('heading', { name: 'Synthetic reference', exact: true }).waitFor()
+  check('没有文献卡片也可在抽屉打开来源详情', true)
+
+  await drawer.getByRole('button', { name: /Synthetic analysis/ }).waitFor()
   check('反向引用查到已保存研究记录', true)
-  await navigator.getByRole('button', { name: 'Synthetic analysis', exact: true }).click()
-  await navigator.getByRole('heading', { name: 'Synthetic analysis', exact: true }).waitFor()
-  await navigator.getByRole('button', { name: '返回', exact: true }).click()
-  await navigator.getByRole('heading', { name: 'Synthetic reference', exact: true }).waitFor()
-  await navigator.press('Escape')
-  check('跨来源导航可返回并用键盘关闭', true)
+
+  await drawer.getByRole('button', { name: /Synthetic analysis/ }).click()
+  await drawer.getByRole('heading', { name: 'Synthetic analysis', exact: true }).waitFor()
+  await drawer.getByRole('button', { name: '返回', exact: true }).click()
+  await drawer.getByRole('heading', { name: 'Synthetic reference', exact: true }).waitFor()
+  await drawer.getByRole('button', { name: '返回', exact: true }).click()
+  await drawer.locator('[data-role="drawer-relations"]').waitFor()
+  check('跨来源导航可返回到编辑态抽屉', true)
+
   const archived = await call(page, card, 'widget-board:records.write', { op: 'archive', id: reference.id, expectedRevision: reference.revision })
-  await picker.getByRole('button', { name: '查找', exact: true }).click()
-  await picker.getByRole('button', { name: 'Synthetic reference · 已归档', exact: true }).waitFor()
+  await picker.getByRole('button', { name: '刷新', exact: true }).click()
+  await picker.getByRole('button', { name: /Synthetic reference · 已归档/ }).waitFor()
   await call(page, card, 'widget-board:records.write', { op: 'trash', id: reference.id, expectedRevision: archived.revision })
-  await picker.getByRole('button', { name: '查找', exact: true }).click()
-  await picker.getByRole('button', { name: 'Synthetic reference · 回收站', exact: true }).waitFor()
+  await picker.getByRole('button', { name: '刷新', exact: true }).click()
+  await picker.getByRole('button', { name: /Synthetic reference · 回收站/ }).waitFor()
   check('来源归档和回收站分别显示且不移除关联', true)
+
   const block = async route => {
     const body = route.request().postDataJSON()
     if (body.capability === 'widget-board:records.read' && body.args.ids?.includes(reference.id)) await route.abort()
     else await route.continue()
   }
   await page.route('**/instance/*/call', block)
-  await picker.getByRole('button', { name: '查找', exact: true }).click()
+  await picker.getByRole('button', { name: '刷新', exact: true }).click()
   await picker.getByText('来源读取失败，关联仍保留', { exact: true }).waitFor()
   await page.unroute('**/instance/*/call', block)
-  await picker.getByRole('button', { name: '查找', exact: true }).click()
-  await picker.getByRole('button', { name: 'Synthetic reference · 回收站', exact: true }).waitFor()
+  await picker.getByRole('button', { name: '刷新', exact: true }).click()
+  await picker.getByRole('button', { name: /Synthetic reference · 回收站/ }).waitFor()
   check('读取失败不会伪装来源删除，重试恢复', true)
+
   if (options.screenshots) {
     mkdirSync(options.screenshots, { recursive: true })
     await page.screenshot({ path: join(options.screenshots, 'relations-light.png') })
   }
-  await detail.locator('[data-action="close"]').click()
+  await drawer.press('Escape')
+  await drawer.waitFor({ state: 'detached' })
+
   const cases = [
     ['meeting-records', { kind: 'meeting', title: 'Synthetic meeting' }],
     ['action-items', { kind: 'action', title: 'Synthetic action', status: 'todo' }],
@@ -129,26 +123,28 @@ async function recordRelationsPass(page, check, options = {}) {
     const id = widget === 'research-records' ? card : await addInstance(page, widget)
     await centerInstance(page, id)
     const surface = await frameOf(page, `[data-instance="${id}"] iframe`)
-    if (widget === 'manuscript-records') await surface.locator('.ms__browse summary').click()
-    await surface.locator(`[data-id="${record.id}"]`).first().click()
-    const editor = surface.locator('[data-role="detail"]')
-    // 文献编辑器另有「其他版本」一节；这里要的是通用的「关联与来源」。
-    const relations = editor.locator('.w-record-relations')
-      .filter({ has: surface.getByRole('heading', { name: '关联与来源', exact: true }) })
+    await surface.locator(`[data-id="${record.id}"] button`).last().click()
+    await drawer.waitFor()
+    const relations = drawer.locator('.w-record-relations')
     await relations.locator('input[type="search"]').fill('Synthetic second reference')
     await relations.getByLabel('Synthetic second reference', { exact: true }).check()
-    await editor.locator('[data-action="save"]').click()
+    await drawer.locator('[data-action="save"]').click()
     await saved(page, card, record.id, second.id)
-    check(`${data.kind} 使用统一选择器并持久保存关联`, true)
-    await editor.locator('[data-action="close"]').click()
+    check(`${data.kind} 使用抽屉选择器并持久保存关联`, true)
+    await drawer.getByRole('button', { name: '关闭', exact: true }).click()
+    await drawer.waitFor({ state: 'detached' })
   }
+
   await page.reload({ waitUntil: 'domcontentloaded' })
   await openBoard(page)
   await centerInstance(page, card)
   const restored = await frameOf(page, `[data-instance="${card}"] iframe`)
-  await restored.locator(`[data-id="${research.id}"]`).first().click()
-  await restored.getByRole('button', { name: 'Synthetic reference · 回收站', exact: true }).waitFor()
+  await restored.locator(`[data-id="${research.id}"] button`).first().click()
+  await drawer.waitFor()
+  await drawer.getByRole('button', { name: /Synthetic reference · 回收站/ }).waitFor()
+  await drawer.getByRole('button', { name: '关闭', exact: true }).click()
   check('刷新后跨类型引用和生命周期标记仍保留', true)
+
   if (before) await page.evaluate(async id => {
     const response = await fetch(`api/widget-board/boards/${encodeURIComponent(id)}/activate`, { method: 'POST' })
     if (!response.ok) throw new Error('恢复原看板失败')

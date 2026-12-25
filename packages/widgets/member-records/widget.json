@@ -30,10 +30,7 @@
   },
   "scripts": [
     "member-model.js",
-    "copy.js",
-    "view.js",
-    "editor.js",
-    "main.js"
+    "copy.js"
   ],
   "props": {
     "type": "object",

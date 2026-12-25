@@ -6,19 +6,20 @@
 .rc__primary,
 .rc__ghost {
   flex: none;
-  padding: 5px 10px;
+  min-height: 28px;
+  padding: 4px 11px;
   border: 1px solid transparent;
-  border-radius: var(--w-radius-sm, 8px);
+  border-radius: 999px;
   font: inherit;
   font-size: var(--w-type-caption, 12px);
-  font-weight: 600;
-  line-height: 18px;
+  font-weight: 500;
+  line-height: 1.4;
   cursor: pointer;
 }
 
 .rc__primary {
-  background: var(--w-color-accent, #2563eb);
-  color: var(--w-color-on-accent, #fff);
+  background: color-mix(in srgb, var(--w-color-fg, #0b1016) 88%, transparent);
+  color: var(--w-color-surface, #fff);
 }
 
 .rc__conditions > summary { cursor: pointer; }

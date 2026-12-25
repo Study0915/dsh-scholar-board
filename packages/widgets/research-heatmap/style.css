@@ -1,0 +1,120 @@
+/* 科研活跃热力图：延续 Nwflower heatmap 的大读数 + 居中色阶网格与悬停提示药丸。 */
+.rh {
+  position: relative;
+}
+
+.rh__head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'headline streak'
+    'total total';
+  align-items: start;
+  gap: 2px var(--w-space-sm, 8px);
+}
+
+.rh__headline { grid-area: headline; min-width: 0; }
+.rh__head .t-data__meta { grid-area: streak; align-self: start; }
+
+.rh__total {
+  grid-area: total;
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.rh__total-val {
+  color: var(--w-color-fg, #0b1016);
+  font-size: clamp(24px, 7vw + 8px, 44px);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.rh__total-lbl {
+  color: var(--w-color-muted, #6b7684);
+  font-size: var(--w-type-caption, 12px);
+  line-height: 1.4;
+}
+
+.rh__body {
+  gap: var(--w-space-sm, 8px);
+  justify-content: center;
+}
+
+.rh__grid-wrap {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.rh__grid {
+  display: grid;
+  grid-template-columns: repeat(var(--rh-cols, 16), var(--rh-cell, 10px));
+  grid-template-rows: repeat(7, var(--rh-cell, 10px));
+  grid-auto-flow: column;
+  gap: var(--rh-gap, 3px);
+  width: max-content;
+  max-width: 100%;
+}
+
+.rh__cell,
+.rh__swatch {
+  width: var(--rh-cell, 10px);
+  height: var(--rh-cell, 10px);
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--w-color-fg, #0b1016) 10%, transparent);
+}
+
+.rh__swatch {
+  width: 9px;
+  height: 9px;
+}
+
+.rh__cell[data-level="1"], .rh__swatch[data-level="1"] { background: color-mix(in srgb, var(--w-color-accent, #2563eb) 22%, transparent); }
+.rh__cell[data-level="2"], .rh__swatch[data-level="2"] { background: color-mix(in srgb, var(--w-color-accent, #2563eb) 44%, transparent); }
+.rh__cell[data-level="3"], .rh__swatch[data-level="3"] { background: color-mix(in srgb, var(--w-color-accent, #2563eb) 68%, transparent); }
+.rh__cell[data-level="4"], .rh__swatch[data-level="4"] { background: var(--w-color-accent, #2563eb); }
+
+.rh__cell[data-today="true"] {
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--w-color-fg, #0b1016) 60%, transparent);
+}
+
+.rh__legend {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  color: var(--w-color-muted, #6b7684);
+  font-size: 11px;
+  line-height: 1;
+}
+
+.rh__tip {
+  position: absolute;
+  z-index: 2;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--w-color-fg, #0b1016);
+  color: var(--w-color-surface, #fff);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--w-motion-fast, 150ms) var(--w-motion-ease-standard, ease-in-out);
+}
+
+.rh__tip[data-open="true"] { opacity: 1; }
+
+:root[data-box-height="short"] .rh__total-val { font-size: clamp(20px, 5vw + 6px, 30px); }
+:root[data-box-height="short"] .rh__legend { display: none; }
+:root[data-size="preview"] .rh__tip { display: none; }
+:root[data-motion="reduced"] .rh__tip { transition: none; }
