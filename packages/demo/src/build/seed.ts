@@ -21,27 +21,30 @@ import { openWorkspace } from '../../../host/src/workspace'
 import { DATA_DIR, HOST_DATA_FILE, documentFile } from '../data'
 import type { DemoWidget, HostData, UnsupportedWidget } from '../data'
 
-/** 演示页三块看板的标题，按第一次启动的次序：不分语言，中英文界面下都读得通。 */
-const BOARD_TITLES = ['Widget Board', 'Scholar Board', 'Gallery'] as const
+/** 演示页四块看板的标题，按第一次启动的次序：不分语言，中英文界面下都读得通。 */
+const BOARD_TITLES = ['Daily Research', 'Study & Projects', 'Utility Tools', 'Gallery'] as const
 
 /**
- * 精选看板上演示宿主兑现不了的卡，换成哪个组件：放在同一个盒子里，第一屏的版面不缺一块。
+ * 效率工具看板上演示宿主兑现不了的卡，换成哪个组件：放在同一个盒子里，第一屏的版面不缺一块。
  * 画廊里的这几张直接去掉，其余的卡片按阅读顺序收紧。
- *
- * 每个组件给的是候选而不是一个：第一个在演示页上可用的候选算数。替身自己有了数据源时（例如表盘
- * 指向容量表盘），版面仍然不缺一块。
  */
 const STAND_INS: Readonly<Record<string, readonly string[]>> = {
   weather: ['year-progress'],
   'dsh-balance': ['gauge', 'flip-card'],
   heatmap: ['chart', 'stat'],
+  'chore-records': ['stat', 'markdown'],
 }
 
 const SCHOLAR_PREVIEW: Readonly<Record<string, { title: string, markdown: string }>> = {
   'research-overview': { title: '科研总览 · 演示', markdown: '### 接下来做什么\n\n- 补一组基线对比\n- 整理下次组会的讨论问题' },
   'meeting-records': { title: '组会记录 · 演示', markdown: '### 最近组会\n\n本次讨论：统一图表的单位和测试口径。' },
-  'literature-records': { title: '继续阅读 · 演示', markdown: '### 光检测仿真实验\n\n读到第 4 页，图 2。' },
+  'literature-records': { title: '继续阅读 · 演示', markdown: '### 语义语音传输基线\n\n读到第 3 节，公式 (8)。' },
   'manuscript-records': { title: '小论文 · 演示', markdown: '### 仿真结果草稿\n\n下一步：补充研究条件与结果说明。' },
+  'run-records': { title: '运行记录 · 演示', markdown: '### Baseline · seed 42\n\nPESQ 2.84 / WER 11.2%（合成示例）。' },
+  'research-heatmap': { title: '科研活跃 · 演示', markdown: '近 16 周更新频率热力图（在真实宿主内按本地记录实时统计）。' },
+  'thesis-records': { title: '毕业论文 · 演示', markdown: '### 章节进度\n\n- 第一章 绪论（已完成）\n- 第二章 信道模型与基线（撰写中）' },
+  'topic-records': { title: '研究课题 · 演示', markdown: '### 当前问题\n\n低信噪比下语义保真度与码率的平衡。' },
+  'project-records': { title: '横向项目 · 演示', markdown: '### 里程碑\n\n- 原型验收评审（进行中）' },
 }
 
 /**
@@ -132,9 +135,9 @@ export async function writeDemoData({ lib, home, out }: SeedOptions): Promise<Ho
   await rm(home, { recursive: true, force: true })
   // 第一次启动按完整的内置组件库铺：清单里的组件少一个就抛出（D17），演示宿主兑现不了的卡在铺完之后换掉。
   const workspace = await openWorkspace(home, library.records, () => {})
-  const [mine, scholar, gallery] = workspace.list()
-  if (mine === undefined || scholar === undefined || gallery === undefined) throw new Error('第一次启动没有铺出三块看板（D17）')
-  await workspace.save(mine.id, (board) => ({
+  const [daily, study, tools, gallery] = workspace.list()
+  if (daily === undefined || study === undefined || tools === undefined || gallery === undefined) throw new Error('第一次启动没有铺出四块看板（D17）')
+  await workspace.save(tools.id, (board) => ({
     ...board,
     instances: board.instances.map((instance) => {
       if (!skipped.has(instance.widget)) return instance
@@ -143,21 +146,23 @@ export async function writeDemoData({ lib, home, out }: SeedOptions): Promise<Ho
       return instanceOf(stand, board.instances, { layout: instance.layout })
     }),
   }), { layoutChanged: true, event: () => ({ type: 'board' }) })
-  // 学术看板在只读环境中用明确标为演示的 Markdown 展示科研摘要。
+  // 日常科研与学业项目在只读环境中用明确标为演示的 Markdown 展示科研摘要。
   const markdown = supported.get('markdown')
   if (markdown === undefined) throw new Error('演示组件库缺少 Markdown')
-  await workspace.save(scholar.id, (board) => ({
-    ...board,
-    instances: board.instances.map((instance) => {
-      const preview = SCHOLAR_PREVIEW[instance.widget]
-      return preview === undefined ? instance : {
-        ...instanceOf(markdown, board.instances, { source: '', layout: instance.layout, props: { title: preview.title } }),
-        data: { markdown: preview.markdown },
-      }
-    }),
-  }), { layoutChanged: true, event: () => ({ type: 'board' }) })
-  // 学术看板与画廊保留只读宿主支持的组件。
-  for (const board of [scholar, gallery]) {
+  for (const board of [daily, study]) {
+    await workspace.save(board.id, (current) => ({
+      ...current,
+      instances: current.instances.map((instance) => {
+        const preview = SCHOLAR_PREVIEW[instance.widget]
+        return preview === undefined ? instance : {
+          ...instanceOf(markdown, current.instances, { source: '', layout: instance.layout, props: { title: preview.title } }),
+          data: { markdown: preview.markdown },
+        }
+      }),
+    }), { layoutChanged: true, event: () => ({ type: 'board' }) })
+  }
+  // 日常科研、学业与项目、画廊只保留只读宿主支持的组件。
+  for (const board of [daily, study, gallery]) {
     await workspace.save(board.id, (current) => {
       const kept = current.instances.filter((instance) => !skipped.has(instance.widget))
       const layouts = tidyLayout(kept, GALLERY_METRICS)
@@ -168,6 +173,7 @@ export async function writeDemoData({ lib, home, out }: SeedOptions): Promise<Ho
     const title = BOARD_TITLES[index]
     if (title !== undefined) await workspace.rename(board.id, title)
   }
+  await workspace.setActive(tools.id)
   const snapshot = workspaceSnapshot({ records: supported, entries, workspace, grants: { all: () => [] } })
 
   const widgets: Record<string, DemoWidget> = {}
