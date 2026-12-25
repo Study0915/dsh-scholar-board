@@ -319,6 +319,35 @@ const COPY = {
     en: 'The library already has this widget with different content; replacing it overwrites the installed copy.',
   },
   overwrite: { zh: '覆盖安装', en: 'Replace' },
+  // DSH 0.2.3 新表面：侧栏、右侧栏停靠/浮窗、会话面板、操作卡片与同步配置状态。
+  panelTitle: { zh: '看板', en: 'Widget board' },
+  boardDisabled: {
+    zh: '组件看板已在配置里停用；在插件配置中打开后即恢复。',
+    en: 'Widget board is disabled in configuration; enable it in plugin settings to resume.',
+  },
+  openBoard: { zh: '打开看板', en: 'Open board' },
+  openInSidebar: { zh: '固定到右侧栏', en: 'Pin to right sidebar' },
+  openFloating: { zh: '浮窗打开', en: 'Open floating' },
+  sidebarGuideTitle: { zh: '学术看板', en: 'Scholar board' },
+  sidebarGuideDescription: { zh: '在右侧栏或浮窗中常驻查看看板小组件', en: 'Keep board widgets pinned or floating beside your conversation' },
+  sidebarPickCard: { zh: '选一张卡片在右侧栏或浮窗中常驻', en: 'Pick a card to pin or float beside your conversation' },
+  sidebarCardMissing: { zh: '这张卡片已经不在看板上，或组件当前不可用。', en: 'This card is no longer on any board, or its widget is unavailable.' },
+  sidebarTabCardTitle: { zh: '看板卡片', en: 'Board widget' },
+  sessionPanelTitle: { zh: '学术看板', en: 'Scholar board' },
+  sessionPanelShowMore: { zh: '显示其余 {n} 张', en: 'Show {n} more' },
+  sessionPanelShowLess: { zh: '收起', en: 'Show less' },
+  sessionPanelCardsAria: { zh: '学术看板卡片', en: 'scholar board cards' },
+  actionCardPlace: { zh: '添加到看板', en: 'Add to board' },
+  actionCardPlacing: { zh: '正在添加…', en: 'Adding…' },
+  actionCardDismiss: { zh: '暂不需要', en: 'Not now' },
+  actionCardPlaced: { zh: '已添加到看板', en: 'Added to board' },
+  actionCardDismissed: { zh: '已忽略该提议', en: 'Dismissed' },
+  actionCardFailed: { zh: '添加失败，可以重试', en: 'Could not add; you can retry' },
+  actionCardUnavailable: { zh: '该操作当前不可用', en: 'This action is currently unavailable' },
+  actionCardTransportFailed: { zh: '请求未能送达宿主，请稍后重试', en: 'Could not reach the host; please retry' },
+  actionCardWidgetLabel: { zh: '组件', en: 'Widget' },
+  actionCardBoardLabel: { zh: '目标看板', en: 'Target board' },
+  actionCardActiveBoard: { zh: '当前看板', en: 'Active board' },
 } satisfies Record<string, Pair>
 
 /** 一条文案的键。 */
@@ -326,7 +355,8 @@ export type CopyKey = keyof typeof COPY
 
 /** 当前的界面语言：浏览器的文档语言优先，没有文档时按中文（单元测试与纯函数用）。 */
 function currentLang(): string {
-  const fromDocument = typeof document === 'undefined' ? '' : document.documentElement.lang
+  if (typeof document === 'undefined') return 'zh-CN'
+  const fromDocument = document.documentElement.lang
   const fromNavigator = typeof navigator === 'undefined' ? '' : navigator.language
   return fromDocument || fromNavigator || 'zh-CN'
 }

@@ -52,6 +52,7 @@ async function dismissOverlays(page) {
  * @param page - 宿主页面，侧栏入口已经出现。
  */
 async function openBoard(page) {
+  await page.waitForSelector(PANEL_ICON, { state: 'attached', timeout: 120000 })
   await dismissOverlays(page)
   await page.evaluate((selector) => document.querySelector(selector)?.closest('button')?.click(), PANEL_ICON)
   await page.waitForSelector(BOARD_VIEW, { timeout: 20000 })

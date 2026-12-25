@@ -10,10 +10,10 @@
     "./client": "./client.js",
     "./package.json": "./package.json"
   },
+  "engines": {
+    "dsh": ">=0.2.3-alpha.4"
+  },
   "dsh": {
-    "engines": {
-      "dsh": ">=0.2.1-rc.1"
-    },
     "bundle": {
       "patch": "./cordis.patch.yml"
     },

@@ -16,6 +16,13 @@
   font-family: var(--dsw-font-family);
 }
 
+.dsh-scholar-board__board-settings-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
 .dsh-scholar-board__board-settings-list {
   display: flex;
   flex-direction: column;
@@ -30,7 +37,7 @@
   align-items: center;
   gap: 8px;
   padding: 10px 12px;
-  border: 1px solid var(--dsw-alias-border-l1);
+  border: var(--dsh-hairline-width, 1px) solid var(--dsw-alias-border-l1);
   border-radius: 12px;
   background: var(--dsw-alias-bg-layer-1);
 }

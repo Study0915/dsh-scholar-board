@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # cloud-bootstrap.sh — 在 QoderWake 的 Ubuntu/Debian 云电脑上准备 dsh-scholar-board。
 #
-# 安装 Node 24、依赖、pnpm 与 dsh 0.2.1-rc.1、Chrome 或 Playwright Chromium、中文字体；
+# 安装 Node 24、依赖、pnpm 与 dsh 0.3.0-rc.4、Chrome 或 Playwright Chromium、中文字体；
 # 设置仓库局部 Git 身份和隐私 pre-push；运行隐私自测试与快速检查。需要完整验证时用
 # RUN_VERIFY=1。本脚本不改全局 Git/npm 配置，不写入任何秘密。
 set -euo pipefail
@@ -79,7 +79,7 @@ NPM_GLOBAL="$HOME/.npm-global"
 mkdir -p "$NPM_GLOBAL"
 export npm_config_prefix="$NPM_GLOBAL"
 export PATH="$NPM_GLOBAL/bin:$PATH"
-npm install --global --no-audit --no-fund pnpm@11 @deepseek-ai/dsh@0.2.1-rc.1
+npm install --global --no-audit --no-fund pnpm@11 @deepseek-ai/dsh@0.3.0-rc.4
 pnpm --version
 dsh --version || die "dsh 不可用"
 [ "$(pnpm --version | cut -d. -f1)" -ge 11 ] || die "pnpm 版本低于 11"
