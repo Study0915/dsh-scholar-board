@@ -72,6 +72,7 @@ export function showTool(context: ToolContext): WidgetToolSpec {
   return {
     name: WIDGET_TOOL_NAMES.show,
     description: 'Show a widget inline in this conversation, in the answer itself. Pass `id` for a card that is already on the board (its state and actions keep working); pass `widget` with optional `props` and `data` for a one-off snapshot that touches no board and keeps its state only on the page. Call widget_catalog first for the widget id and its props/data JSON Schema.',
+    environment: 'independent',
     parameters: {
       type: 'object',
       additionalProperties: false,

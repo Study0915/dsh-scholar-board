@@ -163,14 +163,50 @@ run('npm', ['pack', '--pack-destination', out])
 const tarball = path.join(out, `dsh-scholar-board-${version}.tgz`)
 if (!fs.existsSync(tarball)) throw new Error(`release: 没有找到 npm pack 写出的 ${path.basename(tarball)}`)
 const entries = execFileSync('tar', ['-tzf', tarball], { encoding: 'utf8' }).split('\n')
-for (const required of ['package/package.json', 'package/lib/host/index.js', 'package/cordis.patch.yml']) {
+for (const required of [
+  'package/package.json',
+  'package/lib/host/index.js',
+  'package/lib/client.js',
+  'package/cordis.patch.yml',
+  'package/icon.svg',
+  'package/locale/zh.json',
+  'package/locale/en.json',
+]) {
   if (!entries.includes(required)) throw new Error(`release: ${path.basename(tarball)} 里缺 ${required}`)
 }
 
+run(process.execPath, [path.join(ROOT, 'scripts', 'privacy-check.mjs'), '--tarball', tarball])
+
 const bytes = fs.readFileSync(tarball)
 const sha256 = crypto.createHash('sha256').update(bytes).digest('hex')
-const url = `https://github.com/${repositorySlug()}/releases/download/${tag}/${path.basename(tarball)}`
-const notes = `${notesOf(version)}\n\n## 安装 / Install\n\n\`\`\`sh\ndsh plugin --profile web add ${url}\n\`\`\`\n`
+const slug = repositorySlug()
+const url = `https://github.com/${slug}/releases/download/${tag}/${path.basename(tarball)}`
+const installBlock = [
+  '## 安装 / Install',
+  '',
+  '直接从 Release 预构建包安装（无需本地编译或 npm 账号）：',
+  '',
+  '```sh',
+  `dsh plugin --profile web add ${url}`,
+  '# Desktop 版请将 web 改为 desktop',
+  '```',
+  '',
+  '或使用仓库附带的一键安装 / 升级脚本：',
+  '',
+  '```powershell',
+  `# Windows PowerShell`,
+  `./scripts/install.ps1 -Profile web -Tag ${tag}`,
+  '```',
+  '',
+  '```sh',
+  `# Linux / macOS`,
+  `./scripts/install.sh --profile web --tag ${tag}`,
+  '```',
+  '',
+  `SHA-256: \`${sha256}\``,
+  '',
+].join('\n')
+const notes = `${notesOf(version)}\n\n${installBlock}`
 fs.writeFileSync(path.join(out, 'notes.md'), notes)
 fs.writeFileSync(path.join(out, 'release.json'), `${JSON.stringify({ version, tag, tarball: path.basename(tarball), sha256, bytes: bytes.byteLength, notes: 'notes.md', url }, null, 2)}\n`)
 
