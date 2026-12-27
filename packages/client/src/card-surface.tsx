@@ -17,7 +17,8 @@ import { capabilityFaceOf } from './capability-face'
 import { openInNewTab } from './open-url'
 import { campusAction, closeCampusDialog } from './campus/actions'
 
-/** 卡片这么久没有收到组件的任何一条消息，就重新连一次（D11）。 */
+/** 画廊会同时请求几十份文档，排队下载不占用连接后的应答时间。 */
+const DOCUMENT_TIMEOUT_MS = 30000
 const ANSWER_TIMEOUT_MS = 6000
 
 /** 重连次数上限：用完还在失败就把原因写在卡片上，等人来处理。 */
@@ -217,7 +218,7 @@ export function CardSurface({
         },
       )
     }
-    const watchdog = window.setTimeout(() => {
+    const retry = (): void => {
       if (!live || answeredRef.current) return
       // 通道是新建的，旧文档里握着的端口已经关了：重新导入一次再握手（D11 里可见的失败）。
       if (attempt < RETRY_LIMIT) {
@@ -225,7 +226,8 @@ export function CardSurface({
         return
       }
       setFailure(t('noAnswer'))
-    }, ANSWER_TIMEOUT_MS)
+    }
+    let watchdog = window.setTimeout(retry, DOCUMENT_TIMEOUT_MS)
     port.onmessage = (event: MessageEvent) => {
       const message = event.data as WidgetMessage | undefined
       if (!isWidgetMessage(message)) return
@@ -282,6 +284,8 @@ export function CardSurface({
     const connect = (): void => {
       if (!live || readyRef.current) return
       readyRef.current = true
+      window.clearTimeout(watchdog)
+      watchdog = window.setTimeout(retry, ANSWER_TIMEOUT_MS)
       frame.contentWindow?.postMessage({ type: 'connect' }, '*', [channel.port2])
       held = frames.hold(port, { frame, paused: () => pausedRef.current })
       const { props, data, state, text, face: capabilityFace } = initRef.current

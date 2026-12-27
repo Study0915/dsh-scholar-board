@@ -51,15 +51,18 @@ async function noticePass(page, { check, openBoard }) {
   // 番茄钟到点自己发一条：把结束时刻改成过去，重载后组件从宿主状态恢复，走 stop(true) 那条路。
   const id = await page.evaluate(() => document.querySelector('iframe.dsh-scholar-board__frame[title="番茄钟"]')?.closest('[data-instance]')?.getAttribute('data-instance') ?? '')
   await page.evaluate(async (id) => {
-    await fetch(`api/widget-board/instance/${id}/state`, {
+    const response = await fetch(`api/widget-board/instance/${id}/state`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ patch: { minutes: 5, endsAt: Date.now() - 1000 } }),
     })
+    if (!response.ok) throw new Error(`保存番茄钟到期状态失败：${response.status}`)
   }, id)
   await page.reload({ waitUntil: 'domcontentloaded' })
   await page.waitForSelector(PANEL_ICON, { timeout: 120000 })
   await openBoard(page)
+  // 看板出现时第一张卡已挂载，番茄钟还可能在等待自己的文档与初始状态。
+  await frameOf(page, POMODORO_FRAME)
   await page.waitForFunction((selector) => document.querySelector(selector)?.getAttribute('data-open') === 'true', BADGE, { timeout: 10000 })
   const finished = await page.evaluate((selector) => document.querySelector(`${selector} .dsh-scholar-board__badge-dot`)?.textContent, BADGE)
   check('番茄钟到点后自己发通知', finished === '1', finished)

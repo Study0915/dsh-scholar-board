@@ -57,6 +57,8 @@ async function openBoard(page) {
   await page.evaluate((selector) => document.querySelector(selector)?.closest('button')?.click(), PANEL_ICON)
   await page.waitForSelector(BOARD_VIEW, { timeout: 20000 })
   await page.waitForSelector(CARD_FRAME, { timeout: 30000 })
+  // 刷新后宿主的凭据提示有时晚于看板挂载，遮罩会挡住下一次真实点击。
+  await dismissOverlays(page)
 }
 
 /**
