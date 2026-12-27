@@ -60,14 +60,6 @@ if ! command -v dsh >/dev/null 2>&1; then
   exit 1
 fi
 
-TMPDIR_WORK=""
-cleanup() {
-  if [ -n "$TMPDIR_WORK" ] && [ -d "$TMPDIR_WORK" ]; then
-    rm -rf "$TMPDIR_WORK"
-  fi
-}
-trap cleanup EXIT
-
 if [ -n "$FILE" ]; then
   if [ ! -f "$FILE" ]; then
     echo "找不到本地文件：$FILE" >&2
@@ -90,29 +82,21 @@ else
     API_URL="https://api.github.com/repos/${REPO}/releases/latest"
   fi
   echo "正在查询 ${REPO} 的发布包..."
-  TMPDIR_WORK="$(mktemp -d)"
-  RELEASE_JSON="${TMPDIR_WORK}/release.json"
-  curl -fsSL \
+  # pnpm 会把安装来源写进 profile。保留版本固定的下载地址，便于以后重装依赖。
+  TGZ_PATH="$(curl -fsSL \
     -H "User-Agent: dsh-scholar-board-installer" \
     -H "Accept: application/vnd.github+json" \
-    "$API_URL" -o "$RELEASE_JSON"
-
-  ASSET_INFO="$(node -e '
-    const fs = require("node:fs");
-    const rel = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+    "$API_URL" | node -e '
+    const rel = JSON.parse(require("node:fs").readFileSync(0, "utf8"));
     const assets = Array.isArray(rel.assets) ? rel.assets : [];
-    const pick = assets.find((a) => /^dsh-scholar-board-.*\.tgz$/.test(a.name)) || assets.find((a) => /\.tgz$/.test(a.name));
-    if (!pick || !pick.browser_download_url) {
-      console.error(`发布 ${rel.tag_name || ""} 中未找到 .tgz 预构建包。`);
+    const pick = assets.find((a) => /^dsh-scholar-board-.*\.tgz$/.test(a.name));
+    if (!pick?.browser_download_url?.startsWith("https://github.com/")) {
+      console.error(`发布 ${rel.tag_name || ""} 中未找到学术看板预构建包。`);
       process.exit(1);
     }
-    process.stdout.write(`${rel.tag_name || ""}\t${pick.name}\t${pick.browser_download_url}`);
-  ' "$RELEASE_JSON")"
-
-  IFS=$'\t' read -r FOUND_TAG ASSET_NAME DOWNLOAD_URL <<<"$ASSET_INFO"
-  TGZ_PATH="${TMPDIR_WORK}/${ASSET_NAME}"
-  echo "正在下载 ${ASSET_NAME} (${FOUND_TAG})..."
-  curl -fsSL -H "User-Agent: dsh-scholar-board-installer" "$DOWNLOAD_URL" -o "$TGZ_PATH"
+    process.stdout.write(pick.browser_download_url);
+  ')"
+  echo "使用发布包：$TGZ_PATH"
 fi
 
 echo "正在向 DSH profile [${PROFILE}] 安装插件（预构建包，无需本地编译）..."

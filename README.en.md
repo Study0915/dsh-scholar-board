@@ -11,9 +11,11 @@ A personal scholar workbench and draggable widget-board plugin for DeepSeek Harn
 
 ## Install
 
-Requirements: Node.js 24+, DeepSeek Harness `>= 0.2.3-alpha.4`.
+The source build requires Node.js `^24.22.3 || >=26.13.1` and DeepSeek Harness `>= 0.2.3-alpha.4`. Make sure `dsh` and `pnpm` are on your PATH.
 
-### Option 1: Install prebuilt Release tarball via script (recommended)
+**Install `v0.7.0` or build from source for the four-tab workspace.** The installer selects the latest public GitHub release and saves its versioned download URL in the DSH profile. If you install from a local file, keep it in place for future dependency installs.
+
+### Option 1: Install a published release
 
 Linux / macOS:
 
@@ -30,9 +32,9 @@ irm https://raw.githubusercontent.com/Study0915/dsh-scholar-board/main/scripts/i
 You can also install a prebuilt `.tgz` from [GitHub Releases](https://github.com/Study0915/dsh-scholar-board/releases) directly:
 
 ```sh
-dsh plugin --profile web add https://github.com/Study0915/dsh-scholar-board/releases/latest/download/dsh-scholar-board-<version>.tgz
+dsh plugin --profile web add https://github.com/Study0915/dsh-scholar-board/releases/download/v0.7.0/dsh-scholar-board-0.7.0.tgz
 # Or from a local file:
-./scripts/install.sh --profile web --file ./dsh-scholar-board-<version>.tgz
+dsh plugin --profile web add ./dsh-scholar-board-0.7.0.tgz
 ```
 
 ### Option 2: From source
@@ -40,9 +42,8 @@ dsh plugin --profile web add https://github.com/Study0915/dsh-scholar-board/rele
 ```sh
 git clone https://github.com/Study0915/dsh-scholar-board.git
 cd dsh-scholar-board
-npm install
-npm run build
-dsh plugin --profile web add .
+npm ci
+dsh plugin --profile web add "$PWD"
 ```
 
 ## Four-tab default workspace
@@ -94,7 +95,9 @@ See [docs/scholar-product.md](docs/scholar-product.md), [docs/PLAN-scholar.md](d
 
 - Personal records, proposals, and optional sample-record tracking live strictly inside local `$DSH_HOME/widget-board/`.
 - Local material paths are plain text for manual copy only; the plugin never executes or reads referenced local files.
-- Commits, screenshots, and packaged tarballs are scanned with `scripts/privacy-check.mjs`.
+- Chat reads require a record type, IDs or a search term. Literature links include only the site and path. Check your selection before sharing titles, summaries or notes with a chat.
+- Protect backups because they include material paths. Calendar exports hide titles containing recognized paths or URLs. Milestones and coursework now use stable identifiers. Check for duplicate events the first time you import over an older calendar.
+- `scripts/privacy-check.mjs` scans text and release archives. Review screenshots manually.
 
 ## License and credits
 

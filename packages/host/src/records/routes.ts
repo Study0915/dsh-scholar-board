@@ -29,17 +29,20 @@ const PROPOSAL_STATUSES: readonly ProposalStatus[] = ['pending', 'applied', 'par
 /**
  * 读导出范围：默认只含活跃记录。
  *
- * @param value - 请求体。
+ * @param body - 请求体。
  * @returns 归一后的范围。
  */
 function kindsOf(body: Record<string, unknown>): RecordKind[] | undefined {
-  if (!Array.isArray(body.kinds)) return undefined
-  const list = body.kinds.filter((kind): kind is RecordKind => typeof kind === 'string' && RECORD_KINDS.includes(kind as RecordKind))
-  return list.length === 0 ? undefined : list
+  if (body.kinds === undefined) return undefined
+  if (!Array.isArray(body.kinds) || !body.kinds.every((kind): kind is RecordKind => RECORD_KINDS.includes(kind))) {
+    throw new Refusal(400, 'kinds 必须是有效记录类型组成的数组')
+  }
+  return body.kinds
 }
 
 function scopeOf(value: unknown): ExportScope {
-  const body = isRecord(value) ? value : {}
+  if (!isRecord(value)) throw new Refusal(400, '请提供备份范围')
+  const body = value
   const kinds = kindsOf(body)
   return {
     includeArchived: body.includeArchived === true,
@@ -49,7 +52,8 @@ function scopeOf(value: unknown): ExportScope {
 }
 
 function icsOptionsOf(value: unknown): { kinds?: readonly RecordKind[], includeFinished?: boolean } {
-  const body = isRecord(value) ? value : {}
+  if (!isRecord(value)) throw new Refusal(400, '请提供日历范围')
+  const body = value
   const kinds = kindsOf(body)
   return {
     includeFinished: body.includeFinished === true,
@@ -151,10 +155,8 @@ export function recordsRoutes(store: RecordsStore, proposalStore?: ProposalStore
         if (!proposalStore) throw new Refusal(503, '科研建议存储未启用')
         const id = decodeURIComponent(match[1])
         const body = await readJson(request, EXPORT_BODY_LIMIT)
-        const selected = isRecord(body) && Array.isArray(body.selectedIndices)
-          ? body.selectedIndices.filter((i): i is number => typeof i === 'number' && Number.isInteger(i) && i >= 0)
-          : undefined
-        const proposal = await proposalStore.apply(id, selected)
+        if (!isRecord(body) || !Array.isArray(body.selectedIndices)) throw new Refusal(400, '请指定勾选的建议项')
+        const proposal = await proposalStore.apply(id, body.selectedIndices)
         json(response, 200, { proposal })
       },
     },

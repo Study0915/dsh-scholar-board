@@ -158,7 +158,10 @@ export function RecordDrawer({ anchor }: { anchor: HTMLElement | null }): ReactN
     available: () => true,
     async call(call) {
       if (call.preview || call.detached) throw new Error('预览模式下不能导出日历')
-      const body = call.args && typeof call.args === 'object' ? (call.args as Record<string, unknown>) : {}
+      const body = (call.args ?? {}) as Record<string, unknown>
+      if (typeof body !== 'object' || Array.isArray(body) || (body.kinds !== undefined && !Array.isArray(body.kinds))) {
+        throw new Error('请提供有效的日历导出范围')
+      }
       const options = {
         ...(Array.isArray(body.kinds) ? { kinds: body.kinds as RecordKind[] } : {}),
         ...(body.includeFinished === true ? { includeFinished: true } : {}),

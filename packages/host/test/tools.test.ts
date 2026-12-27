@@ -690,12 +690,8 @@ describe('widget_define', () => {
       preview: { props: {}, data: { n: 3 } },
     }, { callId: 'define-1', signal: new AbortController().signal })
     // 会话页面：轮询到任务，量完交回一个有问题的盒子。
-    let job = harnessed.context.selfChecks.take('define-1')
-    for (let attempt = 0; attempt < 50 && job === 'pending'; attempt += 1) {
-      await new Promise((resolve) => setTimeout(resolve, 1))
-      job = harnessed.context.selfChecks.take('define-1')
-    }
-    expect(job).toMatchObject({ widget: 'mine', data: { n: 3 }, boxes: [{ cols: 2, h: 14 }, { cols: 4, h: 30 }] })
+    await expect.poll(() => harnessed.context.selfChecks.take('define-1'), { interval: 1, timeout: 2000 })
+      .toMatchObject({ widget: 'mine', data: { n: 3 }, boxes: [{ cols: 2, h: 14 }, { cols: 4, h: 30 }] })
     harnessed.context.selfChecks.settle('define-1', [{ box: { cols: 2, h: 14 }, problems: ['脚本错误：boom'] }])
     const value = await running as DefineValue
     expect(value.check).toMatchObject({ status: 'failed', problems: ['脚本错误：boom'] })

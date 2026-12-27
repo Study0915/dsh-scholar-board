@@ -413,17 +413,23 @@ async function addRemovePass(page) {
   await page.locator('[data-dsh-scholar-board-add="weather"]').click()
   await page.waitForFunction((count) => document.querySelectorAll('[data-instance]').length === count + 1, before, { timeout: 10000 })
   check('从组件库加了一张卡', true)
-  const added = await page.evaluate(() => {
-    const cells = Array.from(document.querySelectorAll('[data-instance]'))
-    return cells.at(-1)?.getAttribute('data-instance') ?? ''
+  const added = await page.locator('[data-instance]').last().getAttribute('data-instance')
+  // 浏览器忙时点击返回前 250ms 的动画可能已结束。在节点进入退场状态时就采集样式。
+  const addedCell = page.locator(`[data-instance="${added}"]`)
+  const sample = await addedCell.evaluateHandle((cell) => {
+    const state = { exit: null }
+    const observer = new MutationObserver(() => {
+      const style = getComputedStyle(cell)
+      state.exit = { exiting: cell.getAttribute('data-exiting'), animation: style.animationName, duration: style.animationDuration }
+      observer.disconnect()
+    })
+    observer.observe(cell, { attributeFilter: ['data-exiting'] })
+    return state
   })
-  await page.locator(`[data-instance="${added}"] [data-dsh-scholar-board-handle="remove"]`).click()
-  const exit = await page.evaluate((instance) => {
-    const cell = document.querySelector(`[data-instance="${instance}"]`)
-    if (cell === null) return null
-    const style = getComputedStyle(cell)
-    return { exiting: cell.getAttribute('data-exiting'), animation: style.animationName, duration: style.animationDuration }
-  }, added)
+  await addedCell.locator('[data-dsh-scholar-board-handle="remove"]').click()
+  await addedCell.waitFor({ state: 'detached', timeout: 10000 })
+  const { exit } = await sample.jsonValue()
+  await sample.dispose()
   check(
     '删卡先播退场动画',
     exit?.exiting === 'true' && exit.animation === 'dsh-scholar-board-card-out' && exit.duration === '0.25s',

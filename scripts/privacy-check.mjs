@@ -45,7 +45,7 @@ const RULES = {
   linuxHome: /(?:^|[^A-Za-z0-9])\/home\/([A-Za-z0-9._-]+)\//g,
   email: /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g,
   mobile: /(^|[^0-9A-Za-z.])(1[3-9][0-9]{9})(?=[^0-9A-Za-z.]|$)/g,
-  credential: /gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{40,}|-----BEGIN (?:RSA |OPENSSH |EC )?PRIVATE KEY-----|AKIA[0-9A-Z]{16}/,
+  credential: /gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{40,}|-----BEGIN (?:RSA |OPENSSH |EC |ENCRYPTED )?PRIVATE KEY-----|AKIA[0-9A-Z]{16}|\bsk-[A-Za-z0-9_-]{28,}|\bnpm_[A-Za-z0-9]{30,}/,
 }
 const USAGE = `用法：
   node scripts/privacy-check.mjs --self-test
@@ -382,6 +382,12 @@ function selfTest() {
     assert.equal(allowedEmail('git@github.com'), true)
     assert.equal(allowedEmail('Study0915@users.noreply.github.com'), true)
     assert.equal(allowedEmail(synthetic.email), false)
+    for (const prefix of ['sk-', 'sk-proj-', 'npm_']) {
+      const sample = prefix + 'X'.repeat(36)
+      const findings = scanText(sample, 'fixture', [], [])
+      assert.equal(findings[0]?.rule, 'credential')
+      assert.equal(JSON.stringify(findings).includes(sample), false)
+    }
     assert.equal(scanText(SYNTHETIC_VALUES.values().next().value, 'fixture', [], []).length, 0, '合成测试路径应放行')
     assert.equal(scanText(`'${SYNTHETIC_VALUES.values().next().value}'`, 'fixture', [], []).length, 0, '带引号的合成测试路径应放行')
     const numericHandle = ['lxjs', '153', '3084', '9733', '-max'].join('')

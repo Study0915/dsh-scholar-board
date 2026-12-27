@@ -226,29 +226,24 @@ export async function openShowcase(file: string, store: RecordsStore): Promise<S
     }
   }
   const queue = createWriteQueue()
-  const persist = async (): Promise<void> => {
-    await queue(async () => {
-      await writeJsonFile(file, trackedIds)
-    })
-  }
   const liveCount = (): number => trackedIds.filter((id) => store.get(id) !== undefined).length
 
   return {
     count: liveCount,
-    async load() {
+    load: () => queue(async () => {
       const existing = liveCount()
       if (existing > 0) return { loaded: 0, total: existing }
       const ids = await seedSynthetic(store)
+      await writeJsonFile(file, ids)
       trackedIds = ids
-      await persist()
       return { loaded: ids.length, total: ids.length }
-    },
-    async clear() {
+    }),
+    clear: () => queue(async () => {
       const target = trackedIds
       const removed = target.length > 0 ? await store.removeMany(target) : 0
+      await writeJsonFile(file, [])
       trackedIds = []
-      await persist()
       return { removed, total: 0 }
-    },
+    }),
   }
 }

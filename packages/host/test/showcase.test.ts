@@ -23,7 +23,8 @@ describe('openShowcase', () => {
     const showcase = await openShowcase(join(dir, 'showcase.json'), store)
     expect(showcase.count()).toBe(0)
 
-    const loaded = await showcase.load()
+    const [loaded, concurrent] = await Promise.all([showcase.load(), showcase.load()])
+    expect(concurrent).toEqual({ loaded: 0, total: loaded.loaded })
     expect(loaded.loaded).toBeGreaterThanOrEqual(14)
     expect(showcase.count()).toBe(loaded.loaded)
 

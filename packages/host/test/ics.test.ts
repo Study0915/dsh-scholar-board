@@ -15,6 +15,22 @@ afterEach(async () => {
 })
 
 describe('records ICS export', () => {
+  it('显式空范围不导出记录，修改子项标题不改变 UID，路径和签名链接不外发', async () => {
+    await mkdir(join(ROOT, '.debug'), { recursive: true })
+    const dir = await mkdtemp(join(ROOT, '.debug', 'ics-scope-'))
+    homes.push(dir)
+    const store = await openRecords(join(dir, 'records.json'))
+    const due = { kind: 'date', date: '2026-06-15', timeZone: 'Asia/Tokyo' }
+    const item = { id: 'course-item', kind: 'assignment', title: 'https://example.org/doc?token=sample', status: 'todo', due }
+    const { record } = await store.create({ kind: 'course', title: '检查 /private/draft.tex', term: { label: 'Autumn' }, work: [item] }, ACTOR)
+    expect(previewIcs(store, { kinds: [] }).total).toBe(0)
+    const first = buildIcs(store)
+    expect(first).not.toMatch(/private|draft|token|sample/i)
+    const event = (text: string) => new ICAL.Event(new ICAL.Component(ICAL.parse(text)).getFirstSubcomponent('vevent')!)
+    await store.update(record.id, record.revision, { work: [{ ...item, title: 'Review' }] }, ACTOR)
+    expect(event(buildIcs(store)).uid).toBe(event(first).uid)
+  })
+
   it('生成可被 ical.js 解析的 RFC 5545 日历，区分全天与时刻且不包含私有长备注', async () => {
     await mkdir(join(ROOT, '.debug'), { recursive: true })
     const dir = await mkdtemp(join(ROOT, '.debug', 'ics-test-'))

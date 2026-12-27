@@ -88,7 +88,7 @@ export function RecordsExchange(): ReactNode {
       anchor.remove()
       URL.revokeObjectURL(url)
       setNotice(fill(t('recordsExportDone'), { name }))
-    }, (error: Error) => { setFailure(error.message) })
+    }).catch((error: Error) => { setFailure(error.message) })
       .finally(() => { setBusy(false) })
   }, [busy, includeArchived, includeTrashed])
 
@@ -131,7 +131,7 @@ export function RecordsExchange(): ReactNode {
       setNotice(fill(t('recordsImportDone'), { n: count }))
       setPending(null)
       if (fileRef.current !== null) fileRef.current.value = ''
-    }, (error: Error) => { setFailure(error.message) })
+    }).catch((error: Error) => { setFailure(error.message) })
       .finally(() => { setBusy(false) })
   }, [busy, pending])
 
@@ -174,7 +174,7 @@ export function RecordsExchange(): ReactNode {
         const result = await response.json() as { loaded?: number, total?: number }
         if ((result.loaded ?? 0) > 0) setNotice(fill(t('showcaseLoaded'), { n: result.loaded ?? 0 }))
         else setNotice(fill(t('showcaseAlreadyLoaded'), { n: result.total ?? 0 }))
-      }, (error: Error) => { setFailure(error.message) })
+      }).catch((error: Error) => { setFailure(error.message) })
       .finally(() => { setBusy(false) })
   }, [busy])
 
@@ -188,7 +188,7 @@ export function RecordsExchange(): ReactNode {
         if (!response.ok) throw await failureOf(response, t('showcaseClear'))
         const result = await response.json() as { removed?: number }
         setNotice(fill(t('showcaseCleared'), { n: result.removed ?? 0 }))
-      }, (error: Error) => { setFailure(error.message) })
+      }).catch((error: Error) => { setFailure(error.message) })
       .finally(() => { setBusy(false) })
   }, [busy])
 

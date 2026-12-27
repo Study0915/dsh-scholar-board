@@ -162,16 +162,9 @@ start({ home: scratchHome('matrix-') }).then(async (host) => {
       return workspace.boards.find((entry) => entry.id === workspace.active) ?? workspace.boards[0]
     })
     const instances = current.instances
-    // 卡片按实例 id 找：精选看板与画廊里同名组件不止一张，按标题会量到另一张。刚加上的卡要到
-    // 它被摆进视口之后才握手，所以先按盒子试一次，连不上就在量它之前重来。
+    // 同名卡片按实例区分。只在移入视口后等待握手，避免逐个等待尚未加载的屏外文档。
     const frameSelector = (id) => `.dsh-scholar-board__flow[data-active="true"] [data-instance="${id}"] iframe.dsh-scholar-board__frame`
     const frames = new Map()
-    for (const instance of instances) {
-      const widget = snapshot.widgets[instance.widget]
-      if (widget === undefined || widget.hash === undefined) continue
-      const frame = await frameOf(page, frameSelector(instance.id)).catch(() => null)
-      if (frame !== null) frames.set(instance.id, frame)
-    }
     mkdirSync(SHOTS, { recursive: true })
     for (const box of BOXES) {
       const width = Math.min(box.w, metrics.columns) * metrics.columnWidth + (Math.min(box.w, metrics.columns) - 1) * metrics.gap
@@ -193,7 +186,7 @@ start({ home: scratchHome('matrix-') }).then(async (host) => {
         await placeTarget(page, instance.id, box, metrics)
         await sleep(180)
         // 摆进视口之后再握手：刚加上的卡这时候才加载文档。
-        const frame = cached ?? await frameOf(page, frameSelector(instance.id)).catch(() => null)
+        const frame = cached && !cached.isDetached() ? cached : await frameOf(page, frameSelector(instance.id)).catch(() => null)
         if (frame === null) {
           check(label, false, '卡片的 iframe 没有接上')
           continue

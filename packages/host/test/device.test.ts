@@ -5,11 +5,20 @@
 import { describe, expect, it } from 'vitest'
 import os from 'node:os'
 import type { InstanceFace } from '@dsh-scholar-board/contracts'
+import { isLocalPath } from '@dsh-scholar-board/contracts'
 import { MATERIALS_DEVICE_CAPABILITY, devicePlatformOf, materialsDeviceCapability } from '../src/literature/device'
 
 const FACE: InstanceFace = { id: 'card', widget: 'literature-records', props: {} }
 
 describe('平台换算', () => {
+  it('接受 Windows 绝对路径，同时拒绝协议和控制字符', () => {
+    expect(isLocalPath(['D:', 'sample', 'notes.txt'].join('\\'))).toBe(true)
+    expect(isLocalPath(['D:', 'sample', 'notes.txt'].join('/'))).toBe(true)
+    expect(isLocalPath('file:///notes.txt')).toBe(false)
+    expect(isLocalPath('https://example.org')).toBe(false)
+    expect(isLocalPath('notes\n.txt')).toBe(false)
+  })
+
   it('三种认识的系统原样留下，其余都算 other', () => {
     expect(devicePlatformOf('win32')).toBe('win32')
     expect(devicePlatformOf('darwin')).toBe('darwin')

@@ -75,7 +75,8 @@ async function dockPass(page, check) {
 
   // 添加动作打开上拉的组件库：一扇铺满看板这一栏的面板，按来源分组的网格，每格画着组件自己的缩略画面。
   await page.locator(`${ACTION}[data-dsh-scholar-board-dock-action="add"]`).click()
-  await page.waitForSelector(`${LIBRARY}[data-open="true"]`, { timeout: 5000 })
+  // 打开组件库时浏览器会同时创建全部缩略画面的 iframe。
+  await page.locator(`${LIBRARY}[data-open="true"]`).waitFor({ state: 'visible', timeout: 30000 })
   await page.waitForSelector(`${LIBRARY} iframe`, { timeout: 10000 })
   // 打开过渡 400ms，等它走完再读稳定的计算样式。
   await sleep(450)

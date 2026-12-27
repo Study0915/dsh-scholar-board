@@ -6,9 +6,11 @@
 
 ## [Unreleased]
 
-[中文](#cn-unreleased) | [English](#en-unreleased)
+## [0.7.0] - 2026-12-27
 
-<h3 id="cn-unreleased">新增功能</h3>
+[中文](#cn-0.7.0) | [English](#en-0.7.0)
+
+<h3 id="cn-0.7.0">新增功能</h3>
 
 - 小论文卡的投稿轮次增加期限、用户定义的材料检查表与冻结时间：检查项有稳定 id、标签、缺/已就绪状态与可选版本说明，一轮最多 40 项；冻结只写日期并锁住该轮的检查表、期限与版本控件，解冻由人再点一次，旧轮次不被后续编辑覆盖。修回条目增加审稿人称呼、意见编号、修改位置、回复草稿与不采纳理由，标为不采纳时理由必填；意见可转行动项，按稿件与修回条目 id 重复点击回到已有行动项。按选定轮次导出 Markdown，逐项列出检查表、缺失数、意见、改动、回复、证据标题与缺失项。毕业论文的章节可关联课题、稿件与研究记录，待补实验可写方案并指向行动项，完成状态仍由人维护。记录契约、宿主读写校验、检索、导出导入、两张卡片与单元测试同步覆盖，旧投稿记录照常读取。
 - 升级 DeepSeek Harness 0.2.3+ 与 React 19 客户端契约：新增插件图标与双语元信息、右侧栏固定与浮窗、会话面板分栏、行尾徽标、操作卡片与宿主样式表托管；同时提供 Windows PowerShell 与 Linux/macOS 预构建包一键安装脚本，以及发布 tarball 的全包隐私扫描门禁。
@@ -30,8 +32,10 @@
 ### 问题修复
 
 - 发布管线沿用 CHANGELOG 里已有的版本段：打包的版本已经由发布提交写进 CHANGELOG 时，不再插一个只有占位说明的空段，发布说明取完整原文；这一版还有待发布条目时直接报错，不丢条目。
+- 限制科研检索与导出的范围，移除会话链接里的认证信息、查询参数与片段，隐藏日历标题中的路径和网址。并发确认建议或载入示例时避免重复创建记录。修复 Windows 盘符路径校验和备份操作的错误提示，并为画廊卡片分开计算文档加载和握手的等待时间。
+- 从 GitHub 安装时，脚本将对应版本的下载地址交给 DSH。后续更新插件或恢复依赖时，配置仍指向可用的安装来源。
 
-<h3 id="en-unreleased">New Features</h3>
+<h3 id="en-0.7.0">New Features</h3>
 
 - Manuscript submission rounds now carry a deadline, a user-defined material checklist and a freeze date: each check has a stable id, label, missing/ready status and optional version note, up to 40 per round; freezing records the date and locks that round's checklist, deadline and version controls until a person unfreezes it, so older rounds are not overwritten by later edits. Revision items gained reviewer, comment number, location, reply draft and a decline reason, which is required when an item is marked declined; an item can be converted to an action, and repeated clicks return to the existing action for the same manuscript and item. A selected round exports to Markdown with the checklist, missing count, comments, changes, replies, evidence titles and missing items. Thesis chapters can link topics, manuscripts and research notes, and experiments can record a plan and link an action, while completion stays manual. Contracts, host validation, search, export/import, both cards and unit tests cover the new fields, and older submission records still load.
 - Upgrades to DeepSeek Harness 0.2.3+ and React 19 client contracts with plugin icon and bilingual manifest metadata, right sidebar pinning and floating windows, session panel section, sidebar trailing badge, action cards, and host-managed stylesheets; adds Windows PowerShell and Linux/macOS one-command prebuilt tarball installers plus full-archive tarball privacy scanning in release builds.
@@ -53,6 +57,8 @@
 ### Bug Fixes
 
 - The release pipeline reuses the version section already in the CHANGELOG: when the packaged version was recorded by the release commit, it no longer prepends a placeholder-only section and the release notes use the full text; pending fragments for an already recorded version now fail the run instead of being dropped.
+- Validate record search and export scopes, strip credentials, queries and fragments from literature links sent to chat, and hide paths and URLs in calendar titles. Prevent duplicate records during concurrent approvals and sample loads. Accept Windows drive paths, show backup errors and separate gallery document loading from handshake timeouts.
+- The installers pass the versioned GitHub download URL to DSH so the profile retains a usable source for plugin upgrades and dependency restores.
 
 ## [0.5.0] - 2026-11-15
 
