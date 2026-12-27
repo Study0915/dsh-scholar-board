@@ -7,7 +7,14 @@
 import { describe, expect, it } from 'vitest'
 import '../../widgets/meeting-records/records-model.js'
 
+type Groups = Record<string, Array<{ id: string, group: string, text: string }>>
+
 interface RecordModel {
+  reviewRows(actions: unknown[], questions: Array<{ id: string, text: string }>): Groups
+  agendaOf(meeting: unknown, groups: Groups, picked: Set<string>, labels: Record<string, string>): {
+    count: number
+    prefill: { derivedFrom: string, related: unknown[], topics: string }
+  }
   dateText(record: unknown): string
   snippetOf(record: unknown): string
   daysLeft(record: unknown, now?: number): number | null
@@ -33,6 +40,36 @@ function meeting(overrides: Record<string, unknown> = {}): Record<string, unknow
     ...overrides,
   }
 }
+
+describe('进度回顾与下次提纲', () => {
+  const labels = { done: '已完成', blocked: '受阻', questions: '未决问题' }
+
+  it('只带入勾选的有效项和当前状态的说明，保留原组会和行动来源', () => {
+    const groups = model.reviewRows([
+      { id: 'a1', status: 'done', title: '评估', doneNote: '已验证\n结果稳定', blockedNote: '已解决' },
+      { id: 'a2', status: 'blocked', title: '训练', blockedNote: '等待数据' },
+      { id: 'a3', status: 'done', title: '未选择' },
+      { id: 'a4', status: 'cancelled', title: '已取消' },
+      { id: 'a5', status: 'done', title: '已回收', deletedAt: '2026-11-10' },
+    ], [{ id: '1', text: '对照组？' }, { id: '2', text: '对照组？' }])
+    const picked = new Set(['a1', 'a2', 'a4', 'a5', groups.questions![0]!.id])
+    expect(model.agendaOf(meeting(), groups, picked, labels)).toEqual({
+      count: 3,
+      prefill: {
+        derivedFrom: 'm1',
+        related: [{ kind: 'meeting', id: 'm1' }, { kind: 'action', id: 'a1' }, { kind: 'action', id: 'a2' }],
+        topics: '【已完成】评估 · 已验证\n结果稳定\n【受阻】训练 · 等待数据\n【未决问题】对照组？',
+      },
+    })
+  })
+
+  it('首次进入和已选问题发生变化时，不自动勾选新内容', () => {
+    const before = model.reviewRows([], [{ id: '1', text: '原始问题' }])
+    const after = model.reviewRows([], [{ id: '1', text: '新增问题' }])
+    expect(model.agendaOf(meeting(), before, new Set(), labels).count).toBe(0)
+    expect(model.agendaOf(meeting(), after, new Set([before.questions![0]!.id]), labels).prefill.topics).toBe('')
+  })
+})
 
 describe('日期与摘要', () => {
   it('日期与时刻都读成同一天的 YYYY-MM-DD，缺日期时是空串', () => {

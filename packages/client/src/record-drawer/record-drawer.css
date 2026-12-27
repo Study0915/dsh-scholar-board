@@ -397,6 +397,19 @@
   font-size: 13px;
 }
 
+.dsh-scholar-board__drawer-rel-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
 .dsh-scholar-board__drawer-rel-picker {
   max-height: 180px;
   overflow-y: auto;

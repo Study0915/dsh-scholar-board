@@ -27,22 +27,28 @@ export function DrawerRelations({
   zh: boolean
   onOpen: (ref: RecordRef) => void
 }): ReactNode {
+  const [expanded, setExpanded] = useState(() => Boolean(selfRef) || related.length > 0)
   const [search, setSearch] = useState('')
   const [filterKind, setFilterKind] = useState<string>('')
   const [candidates, setCandidates] = useState<DomainRecord[]>([])
+  const [queryState, setQueryState] = useState<'loading' | 'ready' | 'failed'>('loading')
   const [resolved, setResolved] = useState<Map<string, DomainRecord>>(new Map())
+  const [resolving, setResolving] = useState(related.length > 0)
   const [resolveFailed, setResolveFailed] = useState(false)
   const [refreshTick, setRefreshTick] = useState(0)
 
   useEffect(() => {
+    if (!expanded) return
     const controller = new AbortController()
     let live = true
     const ids = [...new Set(related.map((ref) => ref.id))]
     if (ids.length === 0) {
-      setResolved(new Map())
+      setResolved(current => current.size ? new Map() : current)
+      setResolving(false)
       setResolveFailed(false)
       return
     }
+    setResolving(true)
     setResolveFailed(false)
     void callInstanceCapability(
       caller,
@@ -55,16 +61,21 @@ export function DrawerRelations({
       const map = new Map<string, DomainRecord>()
       for (const row of view.records) map.set(`${row.kind}:${row.id}`, row)
       setResolved(map)
+      setResolving(false)
       setResolveFailed(false)
     }, () => {
-      if (live) setResolveFailed(true)
+      if (!live) return
+      setResolving(false)
+      setResolveFailed(true)
     })
     return () => { live = false; controller.abort() }
-  }, [caller, related, refreshTick])
+  }, [caller, related, refreshTick, expanded])
 
   useEffect(() => {
+    if (!expanded) return
     const controller = new AbortController()
     let live = true
+    setQueryState('loading')
     const query: Record<string, unknown> = {}
     if (filterKind !== '') query.kind = filterKind
     if (search.trim() !== '') query.search = search.trim()
@@ -76,9 +87,12 @@ export function DrawerRelations({
         && !(selfRef && row.kind === selfRef.kind && row.id === selfRef.id),
       )
       setCandidates(list.slice(0, 30))
-    }, () => {})
+      setQueryState('ready')
+    }, () => {
+      if (live) setQueryState('failed')
+    })
     return () => { live = false; controller.abort() }
-  }, [caller, filterKind, search, selfRef, refreshTick])
+  }, [caller, filterKind, search, selfRef?.kind, selfRef?.id, refreshTick, expanded])
 
   const selectedKeys = new Set(related.map((ref) => `${ref.kind}:${ref.id}`))
 
@@ -102,15 +116,23 @@ export function DrawerRelations({
   return (
     <section className="dsh-scholar-board__drawer-section w-record-relations" data-role="drawer-relations">
       <div className="dsh-scholar-board__drawer-section-head">
-        <h3 className="dsh-scholar-board__drawer-section-title">{zh ? '关联与来源' : 'Relations and sources'}</h3>
-        <button
+        <h3 className="dsh-scholar-board__drawer-section-title">
+          <button type="button" data-action="toggle-relations" className="dsh-scholar-board__drawer-rel-toggle"
+            aria-expanded={expanded} onClick={() => setExpanded(value => !value)}>
+            <span aria-hidden="true">{expanded ? '▾' : '▸'}</span>
+            {zh ? '关联与来源' : 'Relations and sources'}
+            {related.length ? ' (' + String(related.length) + ')' : null}
+          </button>
+        </h3>
+        {expanded ? <button
           type="button"
           className="dsh-scholar-board__drawer-btn dsh-scholar-board__drawer-btn--ghost"
           onClick={() => setRefreshTick((v) => v + 1)}
         >
           {zh ? '刷新' : 'Refresh'}
-        </button>
+        </button> : <span className="dsh-scholar-board__drawer-hint">{zh ? '展开以关联记录' : 'Expand to link records'}</span>}
       </div>
+      {expanded && <>
       {resolveFailed ? (
         <p className="dsh-scholar-board__drawer-error" role="status">
           {zh ? '来源读取失败，关联仍保留' : 'Could not read sources; links are preserved'}
@@ -120,7 +142,10 @@ export function DrawerRelations({
         <ul className="dsh-scholar-board__drawer-rel-list">
           {related.map((ref) => {
             const found = resolved.get(`${ref.kind}:${ref.id}`)
-            const label = found ? `${found.title}${badgeOf(found)}` : (zh ? '来源缺失' : 'Source missing')
+            const label = found ? `${found.title}${badgeOf(found)}`
+              : resolving ? (zh ? '读取来源中…' : 'Loading source…')
+                : resolveFailed ? (zh ? '来源读取失败' : 'Source unavailable')
+                  : (zh ? '来源缺失' : 'Source missing')
             return (
               <li key={`${ref.kind}:${ref.id}`} className="dsh-scholar-board__drawer-rel-item">
                 <button
@@ -147,7 +172,7 @@ export function DrawerRelations({
           })}
         </ul>
       ) : (
-        <p className="dsh-scholar-board__drawer-hint">{zh ? '暂无关联记录；在下方搜索勾选。' : 'No linked records yet; search below to link.'}</p>
+        <p className="dsh-scholar-board__drawer-hint">{zh ? '勾选记录即可关联。' : 'Select records to link.'}</p>
       )}
 
       <div className="dsh-scholar-board__drawer-rel-filters">
@@ -166,6 +191,7 @@ export function DrawerRelations({
         <input
           className="dsh-scholar-board__drawer-input"
           type="search"
+          aria-label={zh ? '搜索关联记录' : 'Search records to link'}
           value={search}
           disabled={disabled}
           placeholder={zh ? '搜索标题以关联…' : 'Search records to link…'}
@@ -173,7 +199,11 @@ export function DrawerRelations({
         />
       </div>
 
-      {candidates.length > 0 ? (
+      {queryState === 'failed' ? (
+        <p className="dsh-scholar-board__drawer-error" role="status">{zh ? '读取失败，请点击刷新重试。' : 'Could not load records. Select Refresh to retry.'}</p>
+      ) : queryState === 'loading' ? (
+        <p className="dsh-scholar-board__drawer-hint" role="status">{zh ? '正在查找记录…' : 'Searching…'}</p>
+      ) : candidates.length > 0 ? (
         <ul className="dsh-scholar-board__drawer-rel-picker">
           {candidates.map((row) => {
             const key = `${row.kind}:${row.id}`
@@ -197,7 +227,12 @@ export function DrawerRelations({
             )
           })}
         </ul>
-      ) : null}
+      ) : (
+        <p className="dsh-scholar-board__drawer-hint" role="status">{search.trim() || filterKind
+          ? (zh ? '没有匹配的记录，请调整筛选条件。' : 'No matches. Try another search.')
+          : (zh ? '还没有可关联的记录，可以稍后补充。' : 'No records to link yet. You can add them later.')}</p>
+      )}
+      </>}
     </section>
   )
 }

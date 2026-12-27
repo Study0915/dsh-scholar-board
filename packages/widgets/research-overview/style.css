@@ -91,3 +91,51 @@
 :root[data-box-height="short"] .ov__strip {
   display: none;
 }
+
+[data-task] .ov__filters {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ov__filters button {
+  border: 0;
+  border-radius: var(--w-radius-sm, 6px);
+  padding: 5px 8px;
+  background: transparent;
+  color: var(--w-color-muted);
+  font: inherit;
+  font-size: var(--w-type-caption);
+  cursor: pointer;
+}
+
+.ov__filters button:hover, .ov__filters [aria-pressed="true"] {
+  background-color: color-mix(in srgb, var(--w-color-fg) 7%, transparent);
+  color: var(--w-color-fg);
+  font-weight: 600;
+}
+
+.ov__filters button[data-today="overdue"] { color: var(--w-tone-danger); }
+.ov__filters button[data-today="blocked"] { color: var(--w-tone-warn); }
+.ov__filters button:focus-visible { outline: 2px solid var(--w-color-accent); }
+[data-task] .ov__body > * { flex-shrink: 0; }
+[data-task] .ov__body .sc-head-actions { justify-content: flex-end; }
+[data-task] .ov__list .sc-row { padding: 7px 4px; }
+[data-task] .ov__meetings > summary { display: list-item; list-style: disclosure-closed inside; }
+[data-task] .ov__meetings[open] > summary { list-style: disclosure-open; }
+[data-task] .ov__meetings > summary::-webkit-details-marker { display: inline; }
+[data-task] .ov [data-role="banner"] button { margin-inline-start: 8px; }
+
+.ov__blocker {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  color: var(--w-color-muted);
+  font-size: var(--w-type-caption);
+  line-height: 1.4;
+}

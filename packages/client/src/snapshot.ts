@@ -505,8 +505,8 @@ export async function addInstance(boardId: string, widget: string, layout?: Card
  * @returns 组 id 与加完之后宿主上的工作区。
  * @throws {Error} 请求失败；宿主给出的原因会带在消息里。
  */
-export async function addGroup(boardId: string, layout?: CardLayout): Promise<{ id: string, snapshot: WorkspaceSnapshot }> {
-  const body: GroupAddRequest = layout === undefined ? {} : { layout }
+export async function addGroup(boardId: string, layout?: CardLayout, task?: string): Promise<{ id: string, snapshot: WorkspaceSnapshot }> {
+  const body: GroupAddRequest = { layout, task }
   const response = await fetch(boardGroupPath(boardId), {
     method: 'POST',
     headers: { 'content-type': 'application/json' },

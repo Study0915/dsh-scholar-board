@@ -16,6 +16,7 @@ interface OverviewModel {
   dateText(record: unknown): string
   dueText(record: unknown): string
   dueTone(record: unknown, now?: number): string
+  todayRows(records: unknown[], now: number, limit: number, filter?: string): Sections & { counts: Record<string, number> }
   actionRows(records: unknown, now?: number, limit?: number): Sections
   meetingRows(records: unknown, limit?: number): Sections
   manuscriptRows(records: unknown, now?: number, limit?: number): Sections
@@ -37,6 +38,28 @@ describe('近期行动项', () => {
     { id: 'trashed', kind: 'action', title: '回收站', status: 'todo', deletedAt: '2026-11-04T00:00:00.000Z', updatedAt: '2026-11-04T00:00:00.000Z' },
     { id: 'meeting', kind: 'meeting', title: '组会', updatedAt: '2026-11-03T00:00:00.000Z' },
   ]
+
+  it('今天按逾期、到期、受阻、未排期展示，未来事项保留在全部行动', () => {
+    const daily = model.todayRows([...rows,
+      { id: 'past', kind: 'action', status: 'doing', due: { kind: 'date', date: '2026-11-10', timeZone: 'Asia/Shanghai' } },
+      { id: 'today', kind: 'action', status: 'todo', due: { kind: 'date', date: '2026-11-11', timeZone: 'Asia/Shanghai' } },
+      { id: 'new', kind: 'action', status: 'todo' },
+    ], now, 4)
+    expect(daily.rows.map(row => row.id)).toEqual(['past', 'today', 'nodue', 'new'])
+    expect(daily.total).toBe(4)
+  })
+
+  it('逾期受阻可以按任一条件找到，总数不重复，展开后仍保留筛选范围', () => {
+    const records = [...rows,
+      { id: 'past', kind: 'action', status: 'blocked', due: { kind: 'date', date: '2026-11-10', timeZone: 'Asia/Shanghai' } },
+      { id: 'new', kind: 'action', status: 'todo' },
+    ]
+    const first = model.todayRows(records, now, 1, 'blocked')
+    expect(first.counts).toEqual({ all: 3, overdue: 1, today: 0, blocked: 2, unscheduled: 1 })
+    expect(first.more).toBe(1)
+    expect(model.todayRows(records, now, 10, 'blocked').rows.map(item => item.id)).toEqual(['past', 'nodue'])
+    expect(model.todayRows(records, now, 10, 'unscheduled').rows.map(item => item.id)).toEqual(['new'])
+  })
 
   it('只挑待办、进行中与受阻，按期限从早到晚，没期限的在后', () => {
     const result = model.actionRows(rows, now, 5)

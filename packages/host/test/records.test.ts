@@ -256,6 +256,25 @@ function refusalOf(error: unknown): { status: number, code: unknown } {
 }
 
 describe('记录存储', () => {
+  it('反馈逐行关联，重排、重启和并发重复提交后仍指向原行动', async () => {
+    const { store, file } = await open()
+    const { record } = await store.create({ ...meeting(), feedback: '复现基线\n\n整理图表\n复现基线' }, ACTOR)
+    const keys = (record as MeetingRecord).feedbackKeys!
+    expect(new Set(keys).size).toBe(3)
+    const source = { kind: 'meeting', id: record.id } as const
+    const action = { kind: 'action', status: 'todo', title: '整理图表', source, sourceEntry: keys[1] }
+    const [first, repeated] = await Promise.all([store.create(action, ACTOR), store.create(action, ACTOR)])
+    expect(repeated.record.id).toBe(first.record.id)
+    const moved = await store.update(record.id, 1, { feedback: '整理图表\n复现基线\n复现基线\n提交论文' }, ACTOR)
+    const after = (moved.record as MeetingRecord).feedbackKeys!
+    expect(after.slice(0, 3)).toEqual([keys[1], keys[0], keys[2]])
+    expect(keys).not.toContain(after[3])
+    const reopened = await openRecords(file)
+    expect((await reopened.create(action, ACTOR)).record.id).toBe(first.record.id)
+    expect(reopened.view({ source }).records).toHaveLength(1)
+    await expect(reopened.update(record.id, 2, { feedbackKeys: [] }, ACTOR)).rejects.toThrow()
+  })
+
   it('新建写入系统字段并落盘，重开之后还在', async () => {
     const { store, file } = await open()
     const created = await store.create(meeting(), ACTOR)

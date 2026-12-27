@@ -5,8 +5,8 @@
     "en": "Group meetings"
   },
   "description": {
-    "zh": "按日期记录组会：标题、汇报要点、讨论反馈、未决问题与材料链接。列表可搜索、按活跃、归档与回收站切换，详情直接编辑并在输入时自动存草稿；保存失败保留输入，修订冲突可以载入最新记录。",
-    "en": "Group meetings by date: title, brief, discussion feedback, open questions and material links. The list searches and switches between active, archived and trash; the detail edits in place, keeps a draft while you type, keeps your input when saving fails, and offers the latest record on a revision conflict."
+    "zh": "选择一次组会，把反馈逐条转为行动。回顾完成说明、受阻原因与未决问题，勾选后带入下一次提纲草稿。",
+    "en": "Select meeting feedback to create actions. Review completion notes, blockers and open questions and choose what to carry into the next agenda."
   },
   "author": "dsh-scholar-board",
   "version": "0.1.0",

@@ -4,6 +4,7 @@ import { FLIP_GROUP_ID } from '@dsh-scholar-board/contracts'
 /** 看板上的一格：普通卡片，或一组翻面卡。 */
 export type BoardCard =
   | { kind: 'single', instance: BoardInstance }
+  | { kind: 'tabs', id: string, front: BoardInstance, members: BoardInstance[] }
   | { kind: 'group', id: string, front: BoardInstance, back: BoardInstance }
 
 /** 组件库里翻面组的那一行；它不是组件目录，添加时由宿主建出两张卡（D19）。 */
@@ -43,6 +44,12 @@ export function groupCards(instances: readonly BoardInstance[]): BoardCard[] {
     }
     if (seen.has(instance.group.id)) continue
     seen.add(instance.group.id)
+    if (instance.group.template === 'tabs') {
+      const id = instance.group.id
+      const members = instances.filter(item => item.group?.id === id)
+      cards.push({ kind: 'tabs', id, front: members[0]!, members })
+      continue
+    }
     const slot = slots.get(instance.group.id)
     if (slot?.front !== undefined && slot.back !== undefined) {
       cards.push({ kind: 'group', id: instance.group.id, front: slot.front, back: slot.back })
@@ -62,7 +69,7 @@ export function groupCards(instances: readonly BoardInstance[]): BoardCard[] {
  * @returns 实例 id。
  */
 export function cardId(card: BoardCard): string {
-  return card.kind === 'group' ? card.front.id : card.instance.id
+  return card.kind !== 'single' ? card.front.id : card.instance.id
 }
 
 /**
@@ -72,7 +79,7 @@ export function cardId(card: BoardCard): string {
  * @returns 卡片盒子。
  */
 export function cardLayout(card: BoardCard): CardLayout {
-  return card.kind === 'group' ? card.front.layout : card.instance.layout
+  return card.kind !== 'single' ? card.front.layout : card.instance.layout
 }
 
 /**

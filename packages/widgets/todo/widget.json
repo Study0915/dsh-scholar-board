@@ -1,11 +1,11 @@
 {
   "id": "todo",
   "title": {
-    "zh": "待办",
-    "en": "To-do"
+    "zh": "临时清单",
+    "en": "Quick list"
   },
   "description": {
-    "zh": "一张卡片上的待办清单：勾掉做完的，写一条回车就加上。",
+    "zh": "仅保存在本卡的临时清单。科研任务请使用行动项。",
     "en": "A to-do list on a card: tick what is done, press Enter to add an item."
   },
   "author": "dsh-scholar-board",
@@ -33,8 +33,8 @@
   },
   "text": {
     "title": {
-      "zh": "待办",
-      "en": "To-do"
+      "zh": "临时清单",
+      "en": "Quick list"
     },
     "empty": {
       "zh": "还没有待办，在下面输入",

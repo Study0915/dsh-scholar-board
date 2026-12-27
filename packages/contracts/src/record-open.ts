@@ -95,3 +95,9 @@ export function todayLocalIso(): string {
   const d = String(now.getDate()).padStart(2, '0')
   return `${y}-${m}-${d}`
 }
+
+/** 旧会议按原始非空行临时编号。宿主在下次编辑时保留未变动的条目标识。 */
+export function meetingFeedback(text = '', keys: readonly string[] = []): { id: string, text: string }[] {
+  return text.split(/\r?\n/).map(line => line.trim()).filter(Boolean)
+    .map((line, index) => ({ id: keys[index] ?? 'line-' + String(index), text: line }))
+}

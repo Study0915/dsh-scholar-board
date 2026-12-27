@@ -56,7 +56,7 @@ const SHEET = 'style[data-plugin="dsh-scholar-board"]'
 /** 两张内置卡片的 iframe 标题，来自 manifest 的中文标题。 */
 const WEATHER_FRAME = 'iframe.dsh-scholar-board__frame[title="天气"]'
 const POMODORO_FRAME = 'iframe.dsh-scholar-board__frame[title="番茄钟"]'
-const TODO_FRAME = 'iframe.dsh-scholar-board__frame[title="待办"]'
+const TODO_FRAME = 'iframe.dsh-scholar-board__frame[title="临时清单"]'
 const FLIP_FRAME = 'iframe.dsh-scholar-board__frame[title="翻转卡"]'
 const MAGNETIC_FRAME = 'iframe.dsh-scholar-board__frame[title="磁吸卡"]'
 const HOLO_FRAME = 'iframe.dsh-scholar-board__frame[title="全息卡"]'

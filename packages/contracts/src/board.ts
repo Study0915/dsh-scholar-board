@@ -22,8 +22,8 @@ export interface CardLayout {
   h: number
 }
 
-/** 组卡的模板：目前只有翻面一种（D19）。 */
-export const GROUP_TEMPLATES = ['flip'] as const
+/** 组卡的模板：翻面与任务标签（D19、D37）。 */
+export const GROUP_TEMPLATES = ['flip', 'tabs'] as const
 
 /** 一个组卡模板。 */
 export type GroupTemplate = (typeof GROUP_TEMPLATES)[number]
@@ -35,7 +35,7 @@ export const GROUP_SIDES = ['front', 'back'] as const
 export type GroupSide = (typeof GROUP_SIDES)[number]
 
 /**
- * 组卡的标记：两张普通卡片共享一个组 id，正面一张、背面一张（D19）。
+ * 组卡的标记：同组共享 id，front 是唯一布局代表，标签组其余成员按实例顺序排列。
  *
  * 组没有自己的组件文档，它由外壳把两张普通卡片放进一个盒子里；`side` 决定哪一张是正面。
  */
@@ -153,6 +153,7 @@ export function boardTitleProblem(title: unknown): BoardTitleProblem | null {
 
 /** 一块看板。 */
 export interface Board {
+  taskHome?: boolean
   version: number
   id: string
   title: string
@@ -488,11 +489,10 @@ export interface InstanceAddRequest {
 }
 
 /**
- * `POST /board/group` 的请求体：加一张固定的翻面组（D19）。
- *
- * 原型阶段正反两张卡的组件由宿主固定，请求只带落点。
+ * 加入预设任务组（D37），不传 task 时仍创建翻面组（D19）。
  */
 export interface GroupAddRequest {
+  task?: string
   layout?: CardLayout
 }
 

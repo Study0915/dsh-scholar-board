@@ -2,7 +2,7 @@
 
 [中文](README.md) · [Live demo](https://study0915.github.io/dsh-scholar-board/)
 
-A personal scholar workbench and draggable widget-board plugin for DeepSeek Harness (DSH). Four curated board tabs and a spacious 520px right slide-over record editor drawer organize papers, literature, experiments, group meetings, projects, and daily tasks for graduate researchers in communications, optics, signal processing, and STEM. Every shared record lives locally on the host with a clean blank cold start—no cloud sync or user accounts.
+A personal scholar workbench and draggable widget-board plugin for DeepSeek Harness (DSH). A task-based home, the original layouts and a spacious 520px right slide-over record editor drawer organize papers, literature, experiments, group meetings, projects, and daily tasks for graduate researchers in communications, optics, signal processing, and STEM. Every shared record lives locally on the host with a clean blank cold start—no cloud sync or user accounts.
 
 <p align="center">
   <img src="docs/images/scholar-light.png" alt="Daily Research board in light mode: overview, manuscripts, literature, and arXiv paper feed" width="49%">
@@ -13,7 +13,7 @@ A personal scholar workbench and draggable widget-board plugin for DeepSeek Harn
 
 The source build requires Node.js `^24.22.3 || >=26.13.1` and DeepSeek Harness `>= 0.2.3-alpha.4`. Make sure `dsh` and `pnpm` are on your PATH.
 
-**Install `v0.7.0` or build from source for the four-tab workspace.** The installer selects the latest public GitHub release and saves its versioned download URL in the DSH profile. If you install from a local file, keep it in place for future dependency installs.
+**Research home is included in releases starting with v0.8.0.** The installer selects the latest public GitHub release and saves its versioned download URL in the DSH profile. If you install from a local file, keep it in place for future dependency installs.
 
 ### Option 1: Install a published release
 
@@ -32,9 +32,9 @@ irm https://raw.githubusercontent.com/Study0915/dsh-scholar-board/main/scripts/i
 You can also install a prebuilt `.tgz` from [GitHub Releases](https://github.com/Study0915/dsh-scholar-board/releases) directly:
 
 ```sh
-dsh plugin --profile web add https://github.com/Study0915/dsh-scholar-board/releases/download/v0.7.0/dsh-scholar-board-0.7.0.tgz
+dsh plugin --profile web add https://github.com/Study0915/dsh-scholar-board/releases/download/v0.8.0/dsh-scholar-board-0.8.0.tgz
 # Or from a local file:
-dsh plugin --profile web add ./dsh-scholar-board-0.7.0.tgz
+dsh plugin --profile web add ./dsh-scholar-board-0.8.0.tgz
 ```
 
 ### Option 2: From source
@@ -46,9 +46,28 @@ npm ci
 dsh plugin --profile web add "$PWD"
 ```
 
-## Four-tab default workspace
+## Research home
 
-Fresh installations (when no saved boards exist) seed four tabs; existing workspaces keep their layouts untouched:
+The first launch after upgrade opens a new home. Use Layouts to switch back to any existing board. Future launches remember your choice. Layouts are independent and share local records. The six cards stack on narrow screens.
+
+| Card | Sections |
+|---|---|
+| Today | Overdue, due today, blocked and unscheduled work, all actions, activity |
+| Meetings | Meetings, progress, next agenda |
+| Literature | Reading and discovery, with separate bibliography, notes and citation sections |
+| Experiments | Plans, runs and comparison. New runs can link to their plan |
+| Writing | Papers and thesis, with figures, reviews, chapters and pending experiments |
+| Projects | Topics, contracts and members, with tasks, delivery and acceptance |
+
+Write one feedback item per line, save the meeting and select the lines to turn into actions. Edit actions in Today to add completion notes or blockers. Select a meeting in Progress, check the actions and questions you want to discuss and prepare the next agenda. The editable draft creates a new meeting only when saved.
+
+Click **Find tools or records** or press `/` while a workbench button has focus. Search for “Compare” or “Progress review” to jump to a page. Search for “Reading notes” or “Submission” and choose a record to open its editor at the right section. An empty search shows shortcuts and recent records. Use the arrow keys and Enter to open a result, or Escape to go back.
+
+Filter Today by overdue, due today, blocked or unscheduled. Expand lists longer than six items and add a completion note after checking off an action. In Progress, select individual items or whole groups, preview the agenda and adjust the selection before creating the next meeting.
+
+Tools supports search by feature and previous name. Use Actions for research, Quick list for local reminders and Errands for personal tasks. Archived and trashed records load on demand. The active editor section and unsaved changes survive a trip to the detail view within the same drawer.
+
+### Original layouts
 
 | Tab | Cards |
 |---|---|

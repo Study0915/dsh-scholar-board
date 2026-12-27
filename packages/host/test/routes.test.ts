@@ -213,7 +213,7 @@ async function harness(
     await writeBoard(join(home, 'boards', 'second.json'), board('second', '第二块'))
     ids.push('second')
   }
-  await writeFile(join(home, 'boards.json'), `${JSON.stringify({ version: 1, active: 'board', boards: ids })}\n`, 'utf8')
+  await writeFile(join(home, 'boards.json'), `${JSON.stringify({ version: 1, taskHomeCreated: true, active: 'board', boards: ids })}\n`, 'utf8')
   const sources = createRegistries(timeoutMs === undefined ? undefined : createProviderHealth({ timeoutMs }))
   const workspace = await openWorkspace(home, records ?? new Map([[record.manifest.id, record]]), (event) => { events.push(event) })
   // 真的通知器：/events 与可见性上报都落在它身上，测试因此判定的是真行为。

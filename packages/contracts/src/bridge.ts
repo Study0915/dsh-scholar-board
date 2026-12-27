@@ -16,6 +16,7 @@ export type WidgetPlacement = (typeof WIDGET_PLACEMENTS)[number]
 
 /** 组件拿到的自身尺寸：像素盒、位置、它占的列与尺寸族（D16）。 */
 export interface WidgetSize {
+  task?: boolean
   w: number
   h: number
   placement: WidgetPlacement
@@ -148,6 +149,7 @@ export type ParentMessage =
     capabilityMetadata?: CapabilityMetadata[]
   } & WidgetTheme)
   | { type: 'size', size: WidgetSize }
+  | { type: 'section', section: string }
   | { type: 'data', data: unknown }
   | { type: 'props', props: unknown }
   | { type: 'state', state: unknown }
@@ -296,6 +298,8 @@ export function isParentMessage(value: unknown): value is ParentMessage {
     case 'theme':
       return isRecord(value.tokens) && typeof value.lang === 'string'
         && (value.motion === 'full' || value.motion === 'reduced')
+    case 'section':
+      return typeof value.section === 'string' && /^[a-z][a-z0-9-]{0,39}$/.test(value.section)
     case 'size':
       return isWidgetSize(value.size)
     case 'pause':

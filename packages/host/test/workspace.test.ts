@@ -97,22 +97,24 @@ async function open(home: string, records: WidgetRecord[] = [record('weather')])
  */
 async function openStarted(home: string): ReturnType<typeof open> {
   await writeBoard(join(home, 'boards', 'start.json'), board('start', '看板'))
-  await writeFile(join(home, 'boards.json'), `${JSON.stringify({ version: 1, active: 'start', boards: ['start'] })}
+  await writeFile(join(home, 'boards.json'), `${JSON.stringify({ version: 1, taskHomeCreated: true, active: 'start', boards: ['start'] })}
 `, 'utf8')
   return await open(home, library)
 }
 
 describe('第一次打开', () => {
-  it('没有任何文件时铺四块看板：「日常科研」选中并排第一，其余为「学业与项目」「效率工具」「组件画廊」', async () => {
+  it('首次打开科研工作台，原来的四块看板仍可访问', async () => {
     const home = await tempHome()
     const { workspace } = await open(home, library)
     const boards = workspace.list()
-    expect(boards.map((entry) => entry.title)).toEqual(['日常科研', '学业与项目', '效率工具', '组件画廊'])
+    expect(boards.map((entry) => entry.title)).toEqual(['科研工作台', '日常科研', '学业与项目', '效率工具', '组件画廊'])
     expect(workspace.activeId()).toBe(boards[0]?.id)
     expect(boards[0]?.instances.length).toBeGreaterThan(0)
     expect(boards[1]?.instances.length).toBeGreaterThan(0)
     expect(boards[2]?.instances.length).toBeGreaterThan(0)
-    expect(boards[3]?.instances.length).toBeGreaterThan(boards[0]?.instances.length ?? 0)
+    expect(boards[0]?.instances).toHaveLength(14)
+    expect(new Set(boards[0]?.instances.map(row => row.group?.id)).size).toBe(6)
+    expect(boards[4]?.instances.length).toBeGreaterThan(boards[0]?.instances.length ?? 0)
     expect(existsSync(join(home, 'boards.json'))).toBe(true)
     for (const entry of boards) expect(existsSync(join(home, 'boards', `${entry.id}.json`))).toBe(true)
     const index = JSON.parse(await readFile(join(home, 'boards.json'), 'utf8')) as { active: string, boards: string[] }
@@ -123,9 +125,25 @@ describe('第一次打开', () => {
     const home = await tempHome()
     await open(home, library)
     const reopened = (await open(home, library)).workspace
-    expect(reopened.list().map((entry) => entry.title)).toEqual(['日常科研', '学业与项目', '效率工具', '组件画廊'])
+    expect(reopened.list().map((entry) => entry.title)).toEqual(['科研工作台', '日常科研', '学业与项目', '效率工具', '组件画廊'])
     const kept = await openStarted(await tempHome())
     expect(kept.workspace.list().map((entry) => entry.title)).toEqual(['看板'])
+  })
+
+  it('旧索引只切换一次，新首页删除后不会再生成', async () => {
+    const home = await tempHome()
+    await writeBoard(join(home, 'boards', 'start.json'), board('start', '看板'))
+    await writeFile(join(home, 'boards.json'), JSON.stringify({ version: 1, active: 'start', boards: ['start'] }))
+    const { workspace } = await open(home, library)
+    const id = workspace.activeId()
+    expect(workspace.board(id).taskHome).toBe(true)
+    await workspace.setActive('start')
+    const again = (await open(home, library)).workspace
+    expect(again.activeId()).toBe('start')
+    expect(again.list()).toHaveLength(2)
+    expect(again.board(id).taskHome).toBe(true)
+    await again.remove(id)
+    expect((await open(home, library)).workspace.list()).toHaveLength(1)
   })
 
   it('学术入口显式解绑，落盘再打开仍是空的源名', async () => {
@@ -243,7 +261,7 @@ describe('看板的增删改与选中', () => {
     expect(existsSync(join(home, 'boards', `${replacement.id}.json`))).toBe(true)
     expect(events.slice(before)).toEqual([{ type: 'board' }])
     const index = JSON.parse(await readFile(join(home, 'boards.json'), 'utf8')) as { active: string, boards: string[] }
-    expect(index).toEqual({ version: 1, active: replacement.id, boards: [replacement.id] })
+    expect(index).toEqual({ version: 1, taskHomeCreated: true, active: replacement.id, boards: [replacement.id] })
     const reopened = (await open(home)).workspace
     expect(reopened.list().map((entry) => entry.id)).toEqual([replacement.id])
     expect(reopened.activeId()).toBe(replacement.id)
@@ -252,7 +270,7 @@ describe('看板的增删改与选中', () => {
   it('缺少默认组件时仍可移除最后一块并补上空看板', async () => {
     const home = await tempHome()
     await writeBoard(join(home, 'boards', 'start.json'), board('start', '看板'))
-    await writeFile(join(home, 'boards.json'), `${JSON.stringify({ version: 1, active: 'start', boards: ['start'] })}\n`, 'utf8')
+    await writeFile(join(home, 'boards.json'), `${JSON.stringify({ version: 1, taskHomeCreated: true, active: 'start', boards: ['start'] })}\n`, 'utf8')
     const { workspace } = await open(home, library.filter((entry) => entry.manifest.id !== 'heatmap'))
     await workspace.remove('start')
     expect(workspace.list()).toHaveLength(1)
@@ -260,7 +278,7 @@ describe('看板的增删改与选中', () => {
     expect(workspace.active().instances).toEqual([])
     expect(existsSync(join(home, 'boards', 'start.json'))).toBe(false)
     const index = JSON.parse(await readFile(join(home, 'boards.json'), 'utf8')) as { active: string, boards: string[] }
-    expect(index).toEqual({ version: 1, active: workspace.activeId(), boards: [workspace.activeId()] })
+    expect(index).toEqual({ version: 1, taskHomeCreated: true, active: workspace.activeId(), boards: [workspace.activeId()] })
   })
 
   it('选中只改索引，同一块重复选中不再写', async () => {

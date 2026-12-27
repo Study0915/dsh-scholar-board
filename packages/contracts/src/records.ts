@@ -313,6 +313,7 @@ export interface MeetingRecord extends RecordBase {
   date?: Due
   topics?: string
   feedback?: string
+  feedbackKeys?: string[]
   openQuestions?: string
   /** 参会成员：成员 id 列表；只是记录，不是签到或权限。 */
   participants?: string[]

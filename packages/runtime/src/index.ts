@@ -70,6 +70,8 @@ export interface WidgetApi extends WidgetHandles {
    * 只随握手给一次：之后提供方撤下，由一次失败的调用见出来。
    */
   readonly capabilityMetadata: readonly CapabilityMetadata[]
+  /** 看板的定位请求只指向已知子页，不写入卡片状态。 */
+  onSection(handler: (section: string) => void): () => void
   onSize(handler: (size: WidgetSize) => void): () => void
   onProps(handler: (props: Record<string, unknown>) => void): () => void
   onData(handler: (data: unknown) => void): () => void
@@ -128,6 +130,7 @@ const pendingCalls = new Map<string, PendingCall>()
 let callSequence = 0
 
 type Listeners = {
+  section: Array<(section: string) => void>
   size: Array<(size: WidgetSize) => void>
   props: Array<(props: Record<string, unknown>) => void>
   data: Array<(data: unknown) => void>
@@ -135,7 +138,8 @@ type Listeners = {
   pause: Array<(paused: boolean) => void>
 }
 
-const listeners: Listeners = { size: [], props: [], data: [], state: [], pause: [] }
+let pendingSection: string | undefined
+const listeners: Listeners = { section: [], size: [], props: [], data: [], state: [], pause: [] }
 
 /** 发一条消息给父页面；没有端口时什么也不做（组件单独打开时）。 */
 function send(message: WidgetMessage): void {
@@ -150,6 +154,7 @@ function send(message: WidgetMessage): void {
  */
 function applySize(next: WidgetSize): void {
   size = next
+  root.toggleAttribute('data-task', Boolean(next.task))
   const box = boxClassesOf(next.w, next.h)
   root.dataset.size = next.family
   root.dataset.placement = next.placement
@@ -214,6 +219,10 @@ function receive(message: ParentMessage): void {
       // 端口回执不依赖正文高度，零高度组件也能确认初始化。
       send({ type: 'ready' })
       reportHeightSoon()
+      return
+    case 'section':
+      if (!listeners.section.length) pendingSection = message.section
+      for (const handler of listeners.section) handler(message.section)
       return
     case 'size':
       applySize(message.size)
@@ -310,6 +319,15 @@ function install(): void {
     get paused() { return paused },
     get capabilities() { return face.capabilities },
     get capabilityMetadata() { return face.capabilityMetadata },
+    onSection: (handler) => {
+      const unsubscribe = subscribe(listeners.section, handler)
+      if (pendingSection !== undefined) {
+        const section = pendingSection
+        pendingSection = undefined
+        handler(section)
+      }
+      return unsubscribe
+    },
     onSize: (handler) => subscribe(listeners.size, handler),
     onProps: (handler) => subscribe(listeners.props, handler),
     onData: (handler) => subscribe(listeners.data, handler),

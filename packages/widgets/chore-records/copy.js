@@ -1,5 +1,5 @@
 /*
- * 其他事务卡的两份文案：manifest 的 `text` 有就用它，组件单独打开时用这里的一份。
+ * 个人事务卡的两份文案：manifest 的 `text` 有就用它，组件单独打开时用这里的一份。
  *
  * 类别由用户自己起名；期限只用于排序与筛选，完成与取消是两件事。
  */
@@ -7,7 +7,7 @@
   'use strict'
 
   root.ChoreRecordsCopy = {
-    title: { zh: '其他事务', en: 'Other tasks' },
+    title: { zh: '个人事务', en: 'Errands' },
     kicker: { zh: '自定义类别，按期限查看', en: 'Custom categories, viewed by due date' },
     new: { zh: '新建', en: 'New' },
     search: { zh: '搜索标题、类别与说明', en: 'Search titles, categories and notes' },
@@ -17,7 +17,7 @@
     loading: { zh: '正在读取记录…', en: 'Reading records…' },
     failed: { zh: '读取失败', en: 'Records unavailable' },
     retry: { zh: '重试', en: 'Retry' },
-    emptyActive: { zh: '还没有其他事务；点「新建」记下报销、体检、证件这类事情。', en: 'No other tasks yet; use New to record errands such as reimbursements, checkups or documents.' },
+    emptyActive: { zh: '还没有个人事务；点「新建」记下报销、体检、证件这类事情。', en: 'No other tasks yet; use New to record errands such as reimbursements, checkups or documents.' },
     emptyArchived: { zh: '没有归档的事务。', en: 'No archived tasks.' },
     emptyTrash: { zh: '回收站是空的。移入回收站的记录三十天后自动清除。', en: 'The trash is empty. Trashed records are cleared after thirty days.' },
     emptySearch: { zh: '没有匹配的记录。', en: 'No matching records.' },

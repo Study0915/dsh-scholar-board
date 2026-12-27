@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict'
 /**
- * 首次打开四标签个人科研工作区：日常科研空启动可用，效率工具保留公开学术入口。
+ * 首次打开科研工作台并切换原布局：日常科研空启动可用，效率工具保留公开学术入口。
  */
 const { frameOf } = require('./frames.cjs')
 const { openBoard } = require('./panel.cjs')
@@ -25,7 +25,9 @@ async function scholarPass(page, check) {
   const tools = snapshot.boards.find(board => board.title === '效率工具')
   if (daily === undefined) throw new Error('工作区里没有「日常科研」')
   if (tools === undefined) throw new Error('工作区里没有「效率工具」')
-  await page.locator(`[data-dsh-scholar-board-tab="${daily.id}"]`).click()
+  const home = snapshot.boards.find(board => board.taskHome)
+  check('科研工作台首屏以六张任务卡承载十四个组件', home?.instances.length === 14 && await page.locator('[data-task-id]').count() === 6)
+  await page.locator('[data-original-layout]').selectOption(daily.id)
   check('日常科研按高频科研工作流铺卡', JSON.stringify(daily.instances.map(instance => instance.widget)) === JSON.stringify(DAILY_WIDGETS))
   const shared = daily.instances.filter(instance => instance.source === 'widget-board:records')
   check('七张科研卡共享记录，初始没有示例事实', shared.length === 7 && shared.every(instance => (instance.data?.records ?? []).length === 0))

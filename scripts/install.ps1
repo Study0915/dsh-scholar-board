@@ -5,8 +5,8 @@
 .EXAMPLE
   ./scripts/install.ps1
   ./scripts/install.ps1 -Profile desktop
-  ./scripts/install.ps1 -Profile web -Tag v0.7.0
-  ./scripts/install.ps1 -Profile web -File .\dsh-scholar-board-0.7.0.tgz
+  ./scripts/install.ps1 -Profile web -Tag v0.8.0
+  ./scripts/install.ps1 -Profile web -File .\dsh-scholar-board-0.8.0.tgz
 #>
 [CmdletBinding()]
 param(

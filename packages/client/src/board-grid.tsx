@@ -36,6 +36,7 @@ import type { CardControls } from './card'
 import { WidgetCard } from './card'
 import { CARD_RADIUS } from './card-shell'
 import { t } from './copy'
+import { TaskCard } from './task-card'
 import { FlipGroupCard } from './flip-group'
 import type { FrameHost } from './frame-host'
 import type { BoardCard } from './group'
@@ -56,14 +57,15 @@ function clamp(value: number, minimum: number, maximum: number): number {
  * @returns 最小盒子；没有声明时是 `undefined`。
  */
 function minBoxOfCard(card: BoardCard, widgets: Readonly<Record<string, WidgetSummary>>): WidgetMinBox | undefined {
-  const instances = card.kind === 'group' ? [card.front, card.back] : [card.instance]
+  const instances = card.kind === 'tabs' ? card.members : card.kind === 'group' ? [card.front, card.back] : [card.instance]
   let merged: WidgetMinBox | undefined
   for (const instance of instances) {
     const box = widgets[instance.widget]?.minBox
     if (box === undefined) continue
     merged = merged === undefined ? box : { w: Math.max(merged.w, box.w), h: Math.max(merged.h, box.h) }
   }
-  return merged
+  // 标签组的题头占约四行根字号，保证缩小时仍为组件保留声明的最小内容区。
+  return merged && card.kind === 'tabs' ? { ...merged, h: merged.h + 4 } : merged
 }
 
 /** 拖动时卡片跟手，自由宽度不低于这个像素值。 */
@@ -595,6 +597,19 @@ export function BoardGrid({
             const placement = drag !== null && drag.id === key
               ? { ...target, x: drag.free.x, y: drag.free.y, width: drag.free.width, height: drag.free.height }
               : target
+            if (card.kind === 'tabs') {
+              return (
+                <TaskCard key={card.id + '@' + String(refreshGeneration)}
+                  members={card.members} widgets={widgets} placement={placement}
+                  gesture={drag !== null && drag.id === key ? drag.kind : null}
+                  exiting={exiting.has(card.id)} theme={theme} frames={frames}
+                  onState={onState} onNotify={onNotify}
+                  onConfigure={(id, button) => onSettings('instance', id, button)}
+                  onRemoveGroup={() => onRemoveGroup(card.id)} controls={controls}
+                  onDragStart={beginDrag} onDragMove={moveDrag} onDragEnd={endDrag} onDragCancel={cancelDrag}
+                />
+              )
+            }
             if (card.kind === 'group') {
               const frontWidget = widgets[card.front.widget]
               const backWidget = widgets[card.back.widget]

@@ -135,6 +135,10 @@ export async function writeDemoData({ lib, home, out }: SeedOptions): Promise<Ho
   await rm(home, { recursive: true, force: true })
   // 第一次启动按完整的内置组件库铺：清单里的组件少一个就抛出（D17），演示宿主兑现不了的卡在铺完之后换掉。
   const workspace = await openWorkspace(home, library.records, () => {})
+  // 只读演示宿主没有共享记录能力，仍展示四个原布局的演示内容。
+  // 这里只处理本次构建生成的工作区，按标记识别科研首页，避免按下标错配。
+  const researchHome = workspace.list().find(board => board.taskHome)
+  if (researchHome) await workspace.remove(researchHome.id)
   const [daily, study, tools, gallery] = workspace.list()
   if (daily === undefined || study === undefined || tools === undefined || gallery === undefined) throw new Error('第一次启动没有铺出四块看板（D17）')
   await workspace.save(tools.id, (board) => ({

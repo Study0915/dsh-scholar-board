@@ -15,6 +15,7 @@
     title: card.querySelector('[data-field="title"]'),
     count: card.querySelector('[data-role="count"]'),
     create: card.querySelector('[data-action="create"]'),
+    sr: card.querySelector('[data-role="sr"]'),
     views: card.querySelector('[data-role="views"]'),
     list: card.querySelector('[data-role="list"]'),
     noteWrap: card.querySelector('[data-role="note-wrap"]'),
@@ -34,9 +35,6 @@
   }
   function render() {
     var zh = sc ? sc.isZh() : true
-    var trashed = pure.viewRows(records, 'trash', '')
-    var tt = nodes.views.querySelector('[data-view="trash"]')
-    if (tt) tt.hidden = trashed.length === 0 && view !== 'trash'
     var rows = pure.viewRows(records, view, '')
     nodes.count.textContent = rows.length > 0 ? String(rows.length) : ''
     nodes.list.textContent = ''
@@ -58,7 +56,18 @@
       if (sum) meta.appendChild(el('span', '', sum.slice(0, 72)))
       main.appendChild(meta)
       main.addEventListener('click', function () { if (sc) sc.open({ kind: 'research', id: item.id, mode: 'edit' }) })
-      li.appendChild(main); nodes.list.appendChild(li)
+      li.appendChild(main)
+      if (view === 'active') {
+        var run = el('button', 'sc-btn sc-btn--xs sc-preview-hide', sc.isZh() ? '新建运行' : 'New run')
+        run.type = 'button'
+        run.addEventListener('click', function () {
+          sc.open({ kind: 'run', mode: 'create', prefill: {
+            title: item.title, status: 'planned', plan: { kind: 'research', id: item.id },
+          } }).catch(function (error) { nodes.sr.textContent = error.message })
+        })
+        li.appendChild(run)
+      }
+      nodes.list.appendChild(li)
     })
   }
   nodes.create.addEventListener('click', function () { if (sc) sc.open({ kind: 'research', mode: 'create' }) })
@@ -70,5 +79,5 @@
   })
   nodes.retry.addEventListener('click', function () { card.dataset.state = 'loading'; nodes.retry.hidden = true; if (feed) feed.refresh() })
   applyLabels(); if (widget) widget.onProps(applyLabels)
-  if (sc) feed = sc.bindRecords({ kind: 'research', onLoading: function () { card.dataset.state = 'loading'; nodes.noteWrap.dataset.empty = 'true'; nodes.note.textContent = t('loading') }, onRecords: function (l) { records = l; card.dataset.state = 'ready'; render() }, onError: function (m) { card.dataset.state = 'failed'; nodes.noteWrap.dataset.empty = 'true'; nodes.note.textContent = t('failed') + (m ? '：' + m : ''); nodes.retry.hidden = false } })
+  if (sc) feed = sc.bindRecords({ views: nodes.views, kind: 'research', onLoading: function () { card.dataset.state = 'loading'; nodes.noteWrap.dataset.empty = 'true'; nodes.note.textContent = t('loading') }, onRecords: function (l) { records = l; card.dataset.state = 'ready'; render() }, onError: function (m) { card.dataset.state = 'failed'; nodes.noteWrap.dataset.empty = 'true'; nodes.note.textContent = t('failed') + (m ? '：' + m : ''); nodes.retry.hidden = false } })
 })(typeof globalThis !== 'undefined' ? globalThis : this)

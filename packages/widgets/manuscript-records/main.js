@@ -126,9 +126,6 @@
 
   function render() {
     var zh = sc ? sc.isZh() : true
-    var trashedCount = pure.viewRows(records, 'trash', '').length
-    var trashTab = nodes.views.querySelector('[data-view="trash"]')
-    if (trashTab) trashTab.hidden = trashedCount === 0 && currentView !== 'trash'
 
     var rows = pure.viewRows(records, currentView, '')
     nodes.count.textContent = rows.length > 0 ? String(rows.length) : ''
@@ -210,7 +207,7 @@
   applyLabels()
   if (widget) widget.onProps(applyLabels)
   if (sc) {
-    feed = sc.bindRecords({
+    feed = sc.bindRecords({ views: nodes.views,
       kind: 'manuscript',
       onLoading: function () {
         card.dataset.state = 'loading'

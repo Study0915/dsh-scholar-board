@@ -51,6 +51,9 @@ import {
   removeInstance,
   saveInstanceState,
 } from './snapshot'
+import { TaskBar } from './task-bar'
+import { TaskNavigationProvider } from './task-navigation'
+import { observeCards } from './observe-cards'
 import { BoardTabs } from './tabs'
 import type { ShellTheme } from './theme'
 import { resolveTheme, watchTheme } from './theme'
@@ -137,7 +140,6 @@ export function BoardPage({ context }: BoardPageProps): ReactNode {
   const tidyRef = useRef<(() => void) | null>(null)
   const frames = useMemo(() => frameHostOf(), [])
   /** 现在看得见的卡片：观察器每次回调都换成这一份，再交给宿主（D6 的单卡可见性）。 */
-  const visibleIdsRef = useRef(new Set<string>())
   const reporting = useMemo(() => createVisibilityReporting(), [])
 
   const controls = useMemo<CardControls>(() => ({
@@ -303,15 +305,15 @@ export function BoardPage({ context }: BoardPageProps): ReactNode {
   }, [activeBoard, apply, closeEditor, editor])
 
   /** 加一张翻面组（D19）：两张卡的落点相同；加完直接打开槽条，让用户挑两面（D27）。 */
-  const addGroupCard = useCallback((layout?: CardLayout): Promise<string | null> => {
+  const addGroupCard = useCallback((layout?: CardLayout, task?: string): Promise<string | null> => {
     if (busyRef.current || activeBoard === null) return Promise.resolve(null)
     busyRef.current = true
     setBusy(true)
-    return addGroup(activeBoard.id, layout).then(({ id, snapshot: next }) => {
+    return addGroup(activeBoard.id, layout, task).then(({ id, snapshot: next }) => {
       apply(next)
       setLibraryOpen(false)
       returnFocusRef.current = null
-      setEditor({ kind: 'group', id })
+      if (!task) setEditor({ kind: 'group', id })
       return id
     }, (error: Error) => {
       setFailure(error.message)
@@ -323,6 +325,10 @@ export function BoardPage({ context }: BoardPageProps): ReactNode {
   }, [activeBoard, apply])
 
   const onAdd = useCallback((id: string) => {
+    if (id.startsWith('task:')) {
+      void addGroupCard(undefined, id.slice(5))
+      return
+    }
     if (id === FLIP_GROUP_ID) {
       void addGroupCard()
       return
@@ -502,7 +508,12 @@ export function BoardPage({ context }: BoardPageProps): ReactNode {
     if (node === null) return
     const update = (): void => {
       const viewHeight = Math.max(shell?.clientHeight ?? 0, window.innerHeight || 0, window.screen?.availHeight || 0)
-      setMetrics(gridMetrics(node.clientWidth, rootFontSize(), viewHeight))
+      const next = gridMetrics(node.clientWidth, rootFontSize(), viewHeight)
+      if (activeBoard?.taskHome) {
+        next.columns = node.clientWidth >= next.rootFontSize * 46 ? 2 : 1
+        next.columnWidth = (node.clientWidth - (next.columns - 1) * next.gap) / next.columns
+      }
+      setMetrics(next)
     }
     update()
     const observer = new ResizeObserver(update)
@@ -513,7 +524,7 @@ export function BoardPage({ context }: BoardPageProps): ReactNode {
       observer.disconnect()
       window.removeEventListener('resize', update)
     }
-  }, [])
+  }, [activeBoard?.taskHome])
 
   // 观察器只随卡片名单重建：状态与布局的通知每秒都在改快照对象，观察器不能跟着每秒拆装一遍
   //（D18 的就地合并、页面级资源唯一拥有者）。同一批回调顺带把可见的卡片 id 报给宿主（D6）。
@@ -521,58 +532,7 @@ export function BoardPage({ context }: BoardPageProps): ReactNode {
   useEffect(() => {
     const node = boardsRef.current
     if (node === null) return
-    const visible = visibleIdsRef.current
-    const cells = [...node.querySelectorAll<HTMLElement>('[data-instance]')]
-    // 组卡的两面共用一个盒子，观察节点上只带正面那张的 id（D19）：背面那张与它同进同出。
-    const twins = new Map<string, string>()
-    const groups = new Map<string, string[]>()
-    for (const instance of activeBoard?.instances ?? []) {
-      const group = instance.group?.id
-      if (group === undefined) continue
-      groups.set(group, [...(groups.get(group) ?? []), instance.id])
-    }
-    for (const members of groups.values()) {
-      for (const id of members) {
-        for (const other of members) {
-          if (other !== id) twins.set(id, other)
-        }
-      }
-    }
-    const present = new Set<string>()
-    for (const cell of cells) {
-      const id = cell.dataset.instance
-      if (id === undefined) continue
-      present.add(id)
-      const twin = twins.get(id)
-      if (twin !== undefined) present.add(twin)
-    }
-    // 换到另一块看板时旧的一批 id 已经不在这块看板上了；观察器的第一次回调会补上新的那一批。
-    for (const id of [...visible]) {
-      if (!present.has(id)) visible.delete(id)
-    }
-    const observer = new IntersectionObserver((entries) => {
-      for (const entry of entries) {
-        const id = (entry.target as HTMLElement).dataset.instance
-        if (id === undefined) continue
-        const twin = twins.get(id)
-        if (entry.isIntersecting) {
-          visible.add(id)
-          if (twin !== undefined) visible.add(twin)
-        } else {
-          visible.delete(id)
-          if (twin !== undefined) visible.delete(twin)
-        }
-        const handlers = cardControls.current.get(id)
-        if (handlers === undefined) continue
-        if (entry.isIntersecting) handlers.resume()
-        else handlers.pause()
-      }
-      reporting.report([...visible])
-    }, { threshold: 0 })
-    for (const cell of cells) observer.observe(cell)
-    // 一块没有卡片的看板不会有回调：这一页看得见的是空集合。
-    if (cells.length === 0) reporting.report([])
-    return () => observer.disconnect()
+    return observeCards(node, activeBoard, cardControls.current, ids => reporting.report(ids))
     // 热刷新让每张卡换一个 key 重挂：节点换了，观察器也要重新登记。
   }, [activeBoard?.id, metrics, instanceIds, refreshGeneration, reporting])
 
@@ -581,7 +541,7 @@ export function BoardPage({ context }: BoardPageProps): ReactNode {
   else if (snapshot === null) body = <div className="dsh-scholar-board__notice">{t('loading')}</div>
 
   return (
-    <>
+    <TaskNavigationProvider>
       <div
         ref={shellRef}
         className="dsh-scholar-board"
@@ -589,7 +549,10 @@ export function BoardPage({ context }: BoardPageProps): ReactNode {
         data-dsh-scholar-board-columns={metrics?.columns ?? 0}
         style={SHELL_STYLE}
       >
-        <BoardTabs
+        {activeBoard?.taskHome && snapshot ? (
+          <TaskBar widgets={snapshot.widgets} boards={snapshot.boards} active={activeBoard} busy={busy} onSelect={onSelectBoard}
+            onTools={() => setLibraryOpen(true)} onCreate={onNewBoard} />
+        ) : <BoardTabs
           boards={snapshot === null ? [] : snapshot.boards}
           active={snapshot?.active ?? ''}
           busy={busy || snapshot === null}
@@ -598,7 +561,7 @@ export function BoardPage({ context }: BoardPageProps): ReactNode {
           onCreate={onNewBoard}
           onRename={onRenameBoard}
           onDelete={onDeleteBoard}
-        />
+        />}
         {pendingProposals > 0 ? (
           <button
             type="button"
@@ -717,6 +680,6 @@ export function BoardPage({ context }: BoardPageProps): ReactNode {
         onRefresh={onRefresh}
         onCreate={openComposer}
       />
-    </>
+    </TaskNavigationProvider>
   )
 }

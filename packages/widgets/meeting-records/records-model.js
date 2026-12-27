@@ -139,7 +139,40 @@
     return lines.join('\n') + '\n'
   }
 
+  /** 操作说明只随对应状态带入，未决问题保留逐行选择。 */
+  function reviewRows(actions, questions) {
+    var groups = { todo: [], doing: [], done: [], blocked: [], questions: [] }
+    actions.forEach(function (item) {
+      if (item.deletedAt || !Object.prototype.hasOwnProperty.call(groups, item.status) || item.status === 'questions') return
+      var note = item.status === 'done' ? item.doneNote : item.status === 'blocked' ? item.blockedNote : ''
+      groups[item.status].push({ id: item.id, action: item, group: item.status, text: item.title + (note ? ' · ' + note : '') })
+    })
+    questions.forEach(function (line) {
+      groups.questions.push({ group: 'questions', id: 'q-' + line.id + '-' + line.text, text: line.text })
+    })
+    return groups
+  }
+
+  /** 预览与提交共用一份文本，失效的选择不保留在关联里。 */
+  function agendaOf(meeting, groups, picked, labels) {
+    var related = [{ kind: 'meeting', id: meeting.id }]
+    var lines = []
+    Object.values(groups).forEach(function (group) {
+      group.forEach(function (row) {
+        if (!picked.has(row.id)) return
+        if (row.action) related.push({ kind: 'action', id: row.id })
+        lines.push('【' + labels[row.group] + '】' + row.text)
+      })
+    })
+    return {
+      count: lines.length,
+      prefill: { derivedFrom: meeting.id, related: related, topics: lines.join('\n') },
+    }
+  }
+
   root.MeetingRecords = {
+    reviewRows: reviewRows,
+    agendaOf: agendaOf,
     KIND: KIND,
     DAY: DAY,
     DRAFT_DELAY: DRAFT_DELAY,

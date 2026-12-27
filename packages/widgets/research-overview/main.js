@@ -43,6 +43,10 @@
     actions: card.querySelector('[data-role="actions"]'),
     actionsEmpty: card.querySelector('[data-role="actions-empty"]'),
     actionsMore: card.querySelector('[data-role="actions-more"]'),
+    filters: card.querySelector('[data-role="today-filters"]'),
+    actionHeading: card.querySelector('[data-role="action-heading"]'),
+    expand: card.querySelector('[data-action="expand-today"]'),
+    body: card.querySelector('.ov__body'),
     manuscriptsSec: card.querySelector('[data-section="manuscripts"]'),
     manuscripts: card.querySelector('[data-role="manuscripts"]'),
     meetingHistory: card.querySelector('[data-role="meeting-history"]'),
@@ -61,6 +65,67 @@
   var pending = new Set()
   var busy = false
   var feed = null
+  var filter = 'all'
+  var expanded = false
+  var initialLimit = 6
+
+  function isTask() { return document.documentElement.hasAttribute('data-task') }
+
+  function showToday(acts, zh) {
+    var names = {
+      all: zh ? '待办' : 'Open',
+      overdue: t('overdue'),
+      today: t('dueToday'),
+      blocked: t('blocked'),
+      unscheduled: zh ? '未排期' : 'Unscheduled',
+    }
+    nodes.filters.hidden = false
+    nodes.filters.setAttribute('aria-label', zh ? '筛选今日行动' : 'Filter today’s actions')
+    nodes.filters.querySelectorAll('button').forEach(function (btn) {
+      var key = btn.dataset.today
+      var count = acts.counts[key]
+      btn.hidden = key !== 'all' && key !== filter && !count
+      btn.setAttribute('aria-pressed', String(filter === key))
+      btn.textContent = names[key] + ' ' + count
+    })
+    if (acts.total <= initialLimit) expanded = false
+    nodes.actionHeading.hidden = acts.total <= initialLimit
+    nodes.expand.hidden = nodes.actionHeading.hidden
+    nodes.expand.setAttribute('aria-expanded', String(expanded))
+    nodes.expand.textContent = expanded ? (zh ? '收起' : 'Show less') :
+      (zh ? '展开其余 ' + acts.more + ' 项' : 'Show ' + acts.more + ' more')
+    card.querySelector('[data-role="label-actions"]').textContent =
+      zh ? '显示 ' + acts.rows.length + ' / ' + acts.total + ' 项' : 'Showing ' + acts.rows.length + ' of ' + acts.total
+    nodes.actionsEmpty.textContent = filter === 'all'
+      ? (zh ? '今天暂无待办。组会反馈可转为行动，也可以在下方速记。' : 'No actions today. Add one below or select meeting feedback.')
+      : (zh ? '这个分类已清空。点「待办」查看其余事项。' : 'Nothing in this category. Select Open to see other items.')
+    nodes.quickTitle.placeholder = zh ? '添加行动，回车保存' : 'Add an action and press Enter'
+    if (nodes.refresh.parentElement.parentElement !== nodes.body) {
+      nodes.quickAdd.hidden = true
+      nodes.body.appendChild(nodes.refresh.parentElement)
+    }
+  }
+
+  function chooseFilter(section) {
+    if (!isTask() || !['all', 'overdue', 'today', 'blocked', 'unscheduled'].includes(section)) return
+    filter = section
+    expanded = false
+    nodes.body.scrollTop = 0
+    render()
+  }
+
+  nodes.filters.addEventListener('click', function (event) {
+    var button = event.target.closest('button[data-today]')
+    if (button) chooseFilter(button.dataset.today)
+  })
+  if (widget && widget.onSection) widget.onSection(chooseFilter)
+
+  nodes.expand.addEventListener('click', function () {
+    expanded = !expanded
+    render()
+    if (expanded) nodes.actions.children[initialLimit].querySelector('.sc-row__main').focus()
+    else nodes.body.scrollTop = 0
+  })
 
   function setStatus(message, tone) {
     nodes.banner.textContent = message || ''
@@ -109,6 +174,13 @@
     }).then(function () {
       pending.delete(item.id)
       setStatus(t('completed'), 'ok')
+      if (isTask()) {
+        var note = el('button', 'sc-btn sc-btn--xs', isZh() ? '补充完成说明' : 'Add completion note')
+        note.type = 'button'
+        note.dataset.action = 'add-done-note'
+        note.addEventListener('click', function () { openInDrawer('action', item.id, 'edit') })
+        nodes.banner.appendChild(note)
+      }
       if (feed) feed.refresh()
     }, function (err) {
       pending.delete(item.id)
@@ -120,11 +192,13 @@
   function render() {
     var zh = isZh()
     var now = Date.now()
-    var acts = pure.actionRows(records, now, 6)
+    var task = isTask()
+    var acts = task ? pure.todayRows(records, now, expanded ? records.length : initialLimit, filter) : pure.actionRows(records, now, initialLimit)
     var ms = pure.nextDeadline(records, now)
     var meets = pure.meetingRows(records, 4)
 
-    nodes.strip.hidden = false
+    if (task) showToday(acts, zh)
+    nodes.strip.hidden = task
     nodes.statActions.textContent = String(acts.total)
     nodes.statMeetings.textContent = String(meets.total)
     if (ms && sc) {
@@ -136,11 +210,15 @@
       delete nodes.statDeadline.dataset.tone
     }
 
+    var oldFocus = document.activeElement
+    var focusedId = nodes.actions.contains(oldFocus) ? oldFocus.closest('[data-id]').dataset.id : null
+    var focusedIndex = focusedId ? Array.from(nodes.actions.children).indexOf(oldFocus.closest('[data-id]')) : -1
     nodes.actions.textContent = ''
     nodes.actionsEmpty.hidden = acts.rows.length > 0
     acts.rows.forEach(function (item) {
       var li = el('li', 'sc-row')
       li.dataset.id = item.id
+      if (task) li.dataset.priority = acts.byId.get(item.id)
       var chk = el('button', 'sc-check')
       chk.type = 'button'
       chk.setAttribute('role', 'checkbox')
@@ -152,25 +230,36 @@
       var main = el('button', 'sc-row__main')
       main.type = 'button'
       main.appendChild(el('span', 'sc-row__title', item.title))
+      if (task) main.title = item.title
       var meta = el('span', 'sc-row__meta')
       if (item.status === 'blocked') {
         var blk = el('span', 'sc-tag', t('blocked'))
         blk.dataset.tone = 'danger'
         meta.appendChild(blk)
       }
+      if (task && item.status === 'doing') meta.appendChild(el('span', 'sc-tag', zh ? '进行中' : 'In progress'))
+      if (task && !item.due && item.status !== 'blocked') meta.appendChild(el('span', 'sc-count', zh ? '未排期' : 'Unscheduled'))
       if (item.due && sc) {
         var info = sc.countdown(item.due, zh)
+        if (task && li.dataset.priority === 'overdue') info = { label: t('overdue') + ' · ' + pure.dueText(item), tone: 'danger' }
+        if (task && li.dataset.priority === 'today') info = { label: t('dueToday') + (item.due.kind === 'instant' ? ' · ' + pure.dueText(item).slice(-5) : ''), tone: 'warn' }
         var tag = el('span', 'sc-tag', info.label)
         tag.dataset.tone = info.tone
         meta.appendChild(tag)
       }
       if (meta.childNodes.length > 0) main.appendChild(meta)
+      if (task && item.status === 'blocked' && item.blockedNote) {
+        var reason = el('span', 'ov__blocker', item.blockedNote)
+        reason.title = item.blockedNote
+        main.appendChild(reason)
+      }
       main.addEventListener('click', function () { openInDrawer('action', item.id, 'edit') })
 
       li.appendChild(chk)
       li.appendChild(main)
       if (item.source && item.source.id) {
         var srcBtn = el('button', 'sc-btn sc-btn--ghost sc-btn--xs sc-preview-hide', t('source'))
+        if (task && item.source.kind === 'meeting') srcBtn.textContent = zh ? '来源组会' : 'Meeting'
         srcBtn.type = 'button'
         srcBtn.addEventListener('click', function () { openInDrawer(item.source.kind, item.source.id, 'view') })
         li.appendChild(srcBtn)
@@ -178,7 +267,14 @@
       nodes.actions.appendChild(li)
     })
 
-    if (acts.more > 0) {
+    if (focusedId) {
+      var row = Array.from(nodes.actions.children).find(function (entry) { return entry.dataset.id === focusedId })
+      var next = row || nodes.actions.children[Math.min(focusedIndex, acts.rows.length - 1)]
+      var target = next && next.querySelector(oldFocus.classList.contains('sc-check') ? '.sc-check' : '.sc-row__main')
+      if (target && !target.disabled) target.focus({ preventScroll: true })
+      else if (!next) nodes.quickTitle.focus({ preventScroll: true })
+    }
+    if (!task && acts.more > 0) {
       nodes.actionsMore.hidden = false
       nodes.actionsMore.textContent = pure.fill(t('actionsMore'), { n: acts.more })
     } else {
@@ -209,6 +305,7 @@
 
     nodes.meetings.textContent = ''
     nodes.meetingHistory.hidden = meets.rows.length === 0
+    if (task) card.querySelector('[data-role="label-meetings"]').textContent = t('meetings') + ' · ' + meets.rows.length
     meets.rows.forEach(function (meet) {
       var li = el('li', 'sc-row')
       var main = el('button', 'sc-row__main')
@@ -246,13 +343,15 @@
     }
     if (!widget || busy) return
     busy = true
+    // 新记录可能经数据推送先于写入回执到达，不能在回执里重置用户已切换的筛选。
+    if (isTask() && filter !== 'unscheduled') chooseFilter('all')
     setStatus(t('saving'), 'neutral')
     widget.call('widget-board:records.write', {
       op: 'create',
       record: { kind: 'action', title: title, status: 'todo' },
     }).then(function () {
       busy = false
-      nodes.quickTitle.value = ''
+      if (nodes.quickTitle.value.trim() === title) nodes.quickTitle.value = ''
       setStatus(t('created'), 'ok')
       if (feed) feed.refresh()
     }, function (err) {
