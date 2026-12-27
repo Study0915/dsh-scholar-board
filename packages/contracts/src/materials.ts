@@ -37,6 +37,7 @@ export function isLocalPath(value: unknown): value is string {
   const text = value.trim()
   if (text === '' || text.length > RECORDS_LIMITS.materialPathLength) return false
   if (/[\u0000-\u001F\u007F]/.test(text)) return false
+  if (/^[a-z]:[\\/]/i.test(text)) return true
   if (/^[a-z][a-z0-9+.-]*:/i.test(text)) return false
   return true
 }

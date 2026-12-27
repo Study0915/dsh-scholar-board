@@ -40,7 +40,7 @@ export interface ProposalStore {
     sourceRefs?: RecordRef[]
     items: ProposalInputItem[]
   }): Promise<ScholarProposal>
-  apply(id: string, selectedIndices?: number[]): Promise<ScholarProposal>
+  apply(id: string, selectedIndices: number[]): Promise<ScholarProposal>
   dismiss(id: string): Promise<ScholarProposal>
 }
 
@@ -63,13 +63,8 @@ export async function openProposals(file: string, records: RecordsStore): Promis
   }
 
   const queue = createWriteQueue()
-  const persist = async (): Promise<void> => {
-    await queue(async () => {
-      await writeJsonFile(file, proposals)
-    })
-  }
-
-  return {
+  const persist = async (): Promise<void> => writeJsonFile(file, proposals)
+  const store: ProposalStore = {
     list(status) {
       const sorted = [...proposals].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
       return status ? sorted.filter((p) => p.status === status) : sorted
@@ -138,12 +133,16 @@ export async function openProposals(file: string, records: RecordsStore): Promis
       const proposal = proposals.find((p) => p.id === id)
       if (!proposal) throw new Refusal(404, '找不到该条科研建议')
       if (proposal.status !== 'pending' && proposal.status !== 'partial') return proposal
-      const chosen = selectedIndices ? new Set(selectedIndices) : null
+      if (!Array.isArray(selectedIndices) || selectedIndices.length === 0 ||
+        selectedIndices.some(i => !Number.isInteger(i) || i < 0 || i >= proposal.items.length)) {
+        throw new Refusal(400, '请明确勾选有效的建议项')
+      }
+      const chosen = new Set(selectedIndices)
       const actor = { widget: 'scholar-agent', instance: proposal.id }
 
       for (const item of proposal.items) {
         if (item.status !== 'pending') continue
-        if (chosen && !chosen.has(item.index)) {
+        if (!chosen.has(item.index)) {
           item.status = 'skipped'
           continue
         }
@@ -182,6 +181,7 @@ export async function openProposals(file: string, records: RecordsStore): Promis
     async dismiss(id) {
       const proposal = proposals.find((p) => p.id === id)
       if (!proposal) throw new Refusal(404, '找不到该条科研建议')
+      if (!proposal.items.some(item => item.status === 'pending')) return proposal
       for (const item of proposal.items) {
         if (item.status === 'pending') item.status = 'skipped'
       }
@@ -190,5 +190,12 @@ export async function openProposals(file: string, records: RecordsStore): Promis
       await persist()
       return proposal
     },
+  }
+  // 看板与会话可以同时确认同一条建议。先排队再检查状态，覆盖整个记录写入过程。
+  return {
+    ...store,
+    create: input => queue(() => store.create(input)),
+    apply: (id, selected) => queue(() => store.apply(id, selected)),
+    dismiss: id => queue(() => store.dismiss(id)),
   }
 }

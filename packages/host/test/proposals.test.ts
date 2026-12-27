@@ -26,6 +26,30 @@ async function setup() {
 }
 
 describe('openProposals', () => {
+  it('无有效勾选时保留待确认状态', async () => {
+    const { records, proposals } = await setup()
+    const { id } = await proposals.create({
+      summary: 'Follow-up',
+      items: [{ op: 'create', kind: 'action', summary: 'Review', fields: { title: 'Review', status: 'todo' } }],
+    })
+    for (const selection of [[], [0, 5], [-1], [0.5]]) {
+      await expect(proposals.apply(id, selection)).rejects.toMatchObject({ status: 400 })
+    }
+    expect(records.snapshot()).toHaveLength(0)
+    expect(proposals.get(id)?.status).toBe('pending')
+  })
+
+  it('并发确认和关闭不重复写入或覆盖已确认结果', async () => {
+    const { records, proposals, file } = await setup()
+    const { id } = await proposals.create({
+      summary: 'Concurrent',
+      items: [{ op: 'create', kind: 'action', summary: 'Review', fields: { title: 'Review', status: 'todo' } }],
+    })
+    await Promise.all([proposals.apply(id, [0]), proposals.apply(id, [0]), proposals.dismiss(id)])
+    expect(records.snapshot()).toHaveLength(1)
+    expect((await openProposals(file, records)).get(id)?.status).toBe('applied')
+  })
+
   it('拒绝违反认知边界的自动完成字段', async () => {
     const { proposals } = await setup()
     await expect(proposals.create({

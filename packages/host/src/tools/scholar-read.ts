@@ -19,7 +19,12 @@ function compactRecord(record: DomainRecord): Record<string, unknown> {
   }
   if (record.archived) out.archived = true
   if (record.deletedAt) out.deletedAt = record.deletedAt
-  for (const key of ['stage', 'status', 'authors', 'venue', 'year', 'doi', 'arxivId', 'url', 'due', 'date', 'target', 'summary', 'understanding', 'questions', 'hypothesis', 'related']) {
+  if (record.kind === 'literature' && record.url) {
+    // 分享链接可能带登录信息、签名参数或片段令牌。原始地址只保留在记录库。
+    const url = new URL(record.url)
+    out.url = url.origin + url.pathname
+  }
+  for (const key of ['stage', 'status', 'authors', 'venue', 'year', 'doi', 'arxivId', 'due', 'date', 'target', 'summary', 'understanding', 'questions', 'hypothesis', 'related']) {
     if (rec[key] !== undefined && rec[key] !== '') out[key] = rec[key]
   }
   return out
@@ -28,7 +33,7 @@ function compactRecord(record: DomainRecord): Record<string, unknown> {
 export function scholarReadTool(context: ToolContext): WidgetToolSpec {
   return {
     name: SCHOLAR_TOOL_NAMES.read,
-    description: '读取科研看板共享领域记录（文献、稿件、组会、行动项、实验运行、研究记录、毕业论文、课题、项目、课程、成员、事务）。返回 id、kind、revision 与核心字段；提出修改建议前先调用本工具获取最新 revision。',
+    description: '按用户指定的类型、记录 ID 或关键词读取科研记录，至少提供一项筛选条件。返回 id、kind、revision 与核心字段。提出修改建议前先调用本工具获取最新 revision。',
     environment: 'independent',
     isConcurrencySafe: () => true,
     parameters: {
@@ -36,8 +41,8 @@ export function scholarReadTool(context: ToolContext): WidgetToolSpec {
       additionalProperties: false,
       properties: {
         kind: { type: 'string', enum: [...RECORD_KINDS], description: '按记录类型筛选' },
-        ids: { type: 'array', items: { type: 'string' }, maxItems: 50, description: '指定记录 ID 列表' },
-        search: { type: 'string', maxLength: 120, description: '按标题或正文关键词筛选' },
+        ids: { type: 'array', items: { type: 'string', pattern: '\\S' }, minItems: 1, maxItems: 50, description: '指定记录 ID 列表' },
+        search: { type: 'string', pattern: '\\S', maxLength: 120, description: '按标题或正文关键词筛选' },
         includeArchived: { type: 'boolean', description: '是否包含已归档记录' },
         includeTrashed: { type: 'boolean', description: '是否包含回收站记录' },
         offset: { type: 'integer', minimum: 0, description: '分页偏移' },
@@ -50,8 +55,14 @@ export function scholarReadTool(context: ToolContext): WidgetToolSpec {
       if (kind !== undefined && (typeof kind !== 'string' || !RECORD_KINDS.includes(kind as RecordKind))) {
         throw new ToolRefusal(`不支持的记录类型：${String(kind)}`)
       }
-      const ids = Array.isArray(input.ids) ? input.ids.filter((id): id is string => typeof id === 'string' && id !== '') : undefined
-      const search = typeof input.search === 'string' && input.search.trim() !== '' ? input.search.trim() : undefined
+      const { ids, search } = input
+      if (ids !== undefined && (!Array.isArray(ids) || ids.length === 0 || ids.length > 50 || ids.some(id => typeof id !== 'string' || !id.trim()))) {
+        throw new ToolRefusal('请提供 1 至 50 个有效的记录 ID')
+      }
+      if (search !== undefined && (typeof search !== 'string' || !search.trim() || search.length > 120)) {
+        throw new ToolRefusal('请提供 1 至 120 个字符的检索词')
+      }
+      if (kind === undefined && ids === undefined && search === undefined) throw new ToolRefusal('请指定记录类型、ID 或检索词')
       const offset = typeof input.offset === 'number' && Number.isInteger(input.offset) && input.offset >= 0 ? input.offset : 0
       const limit = typeof input.limit === 'number' && Number.isInteger(input.limit) && input.limit >= 1
         ? Math.min(input.limit, 50)
@@ -59,7 +70,7 @@ export function scholarReadTool(context: ToolContext): WidgetToolSpec {
 
       const view = context.route.recordStore.view({
         ...(kind === undefined ? {} : { kind: kind as RecordKind }),
-        ...(ids === undefined || ids.length === 0 ? {} : { ids }),
+        ...(ids === undefined ? {} : { ids }),
         ...(search === undefined ? {} : { search }),
         includeArchived: input.includeArchived === true,
         includeTrashed: input.includeTrashed === true,

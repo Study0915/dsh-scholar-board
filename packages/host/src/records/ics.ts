@@ -4,6 +4,7 @@
  * 只包含隐私安全的标题前缀与日期/时刻，绝不写入本地路径、长备注或外部凭据；
  * 纯日期写作全天 `VALUE=DATE`，带时区的时刻保留 IANA 时区换算后的 UTC 时间。
  */
+import { createHash } from 'node:crypto'
 import ICAL from 'ical.js'
 import { DateTime } from 'luxon'
 import type { DomainRecord, Due, RecordKind } from '@dsh-scholar-board/contracts'
@@ -47,12 +48,20 @@ function isFinished(record: DomainRecord): boolean {
   return false
 }
 
+/** 标题可能直接粘贴了路径或带签名的链接。隐藏整段，避免空格之后的文件名或参数残留。 */
+function calendarText(value: string): string {
+  if (/(?:https?|file):\/\/|[a-z]:[\\/]|\\\\|(?:^|[\s:：("'（])(?:~|\.\.?)?\/\S/i.test(value)) return '…'
+  return value.replace(/\s+/g, ' ').trim().slice(0, 120)
+}
+
 function pushDue(out: IcsEventItem[], kind: RecordKind, id: string, title: string, due: Due | undefined, suffix = ''): void {
   if (!due) return
   const prefix = KIND_PREFIX[kind] ?? kind
-  const cleanTitle = title.replace(/\s+/g, ' ').trim().slice(0, 120)
-  const label = suffix ? `[${prefix}] ${cleanTitle} · ${suffix}` : `[${prefix}] ${cleanTitle}`
-  const uid = `dsh-scholar-${kind}-${id}${suffix ? `-${suffix.replace(/[^a-z0-9]+/gi, '').toLowerCase()}` : ''}@local`
+  const cleanTitle = calendarText(title)
+  const label = suffix ? `[${prefix}] ${cleanTitle} · ${calendarText(suffix)}` : `[${prefix}] ${cleanTitle}`
+  // 子项 ID 可由用户填写。仅使用稳定标识生成 UID，改名后仍指向同一事件。
+  const key = suffix ? createHash('sha256').update(id).digest('hex') : id
+  const uid = `dsh-scholar-${kind}-${key}@local`
   if (due.kind === 'date' && /^\d{4}-\d{2}-\d{2}$/.test(due.date)) {
     out.push({ uid, kind, summary: label, date: due.date, allDay: true, due })
   } else if (due.kind === 'instant' && typeof due.at === 'string') {
@@ -64,7 +73,7 @@ function pushDue(out: IcsEventItem[], kind: RecordKind, id: string, title: strin
 }
 
 export function collectIcsEvents(store: RecordsStore, options: { kinds?: readonly RecordKind[], includeFinished?: boolean } = {}): IcsEventItem[] {
-  const allowed = new Set<RecordKind>(options.kinds && options.kinds.length > 0 ? options.kinds : ICS_KINDS)
+  const allowed = new Set<RecordKind>(options.kinds ?? ICS_KINDS)
   const records = store.snapshot({ includeArchived: false, includeTrashed: false })
   const events: IcsEventItem[] = []
 

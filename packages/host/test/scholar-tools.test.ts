@@ -28,6 +28,21 @@ async function setup() {
 }
 
 describe('scholar agent tools', () => {
+  it('空选择或无效筛选不扩大到整个记录库，链接凭据不进入会话', async () => {
+    const { recordStore, specs } = await setup()
+    const read = specs.find((s) => s.name === SCHOLAR_TOOL_NAMES.read)!
+    const call = { callId: 'scoped', signal: new AbortController().signal }
+    const { record } = await recordStore.create({
+      kind: 'literature', title: 'Paper', stage: 'queued', url: 'https://reader:pass@example.org/item?token=sample#private',
+    }, { widget: 'literature-records', instance: 'l-1' })
+    for (const args of [{}, { ids: [] }, { ids: [record.id, ''] }, { ids: 'invalid' }, { kind: 'literature', search: ' ' }]) {
+      await expect(read.execute(args, call)).rejects.toThrow(ToolRefusal)
+    }
+    const result = await read.execute({ ids: [record.id] }, call)
+    expect(result).toMatchObject({ total: 1, records: [{ id: record.id, url: 'https://example.org/item' }] })
+    expect(JSON.stringify(read.render(result))).not.toMatch(/reader:pass|token=sample|#private/)
+  })
+
   it('scholar_records_read 声明并发安全且不绑定远端环境，返回记录与修订号', async () => {
     const { recordStore, specs } = await setup()
     await recordStore.create({ kind: 'literature', title: 'RIS Beamforming', stage: 'queued' }, { widget: 'literature-records', instance: 'l-1' })
