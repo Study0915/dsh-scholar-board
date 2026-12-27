@@ -30,6 +30,8 @@
 ### 问题修复
 
 - 发布管线沿用 CHANGELOG 里已有的版本段：打包的版本已经由发布提交写进 CHANGELOG 时，不再插一个只有占位说明的空段，发布说明取完整原文；这一版还有待发布条目时直接报错，不丢条目。
+- 限制科研检索与导出的范围，移除会话链接里的认证信息、查询参数与片段，隐藏日历标题中的路径和网址。并发确认建议或载入示例时避免重复创建记录。修复 Windows 盘符路径校验和备份操作的错误提示，并为画廊卡片分开计算文档加载和握手的等待时间。
+- 从 GitHub 安装时，脚本将对应版本的下载地址交给 DSH。后续更新插件或恢复依赖时，配置仍指向可用的安装来源。
 
 <h3 id="en-unreleased">New Features</h3>
 
@@ -53,6 +55,8 @@
 ### Bug Fixes
 
 - The release pipeline reuses the version section already in the CHANGELOG: when the packaged version was recorded by the release commit, it no longer prepends a placeholder-only section and the release notes use the full text; pending fragments for an already recorded version now fail the run instead of being dropped.
+- Validate record search and export scopes, strip credentials, queries and fragments from literature links sent to chat, and hide paths and URLs in calendar titles. Prevent duplicate records during concurrent approvals and sample loads. Accept Windows drive paths, show backup errors and separate gallery document loading from handshake timeouts.
+- The installers pass the versioned GitHub download URL to DSH so the profile retains a usable source for plugin upgrades and dependency restores.
 
 ## [0.5.0] - 2026-11-15
 

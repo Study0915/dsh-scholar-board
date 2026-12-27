@@ -1,0 +1,8 @@
+{
+  "group": "fixes",
+  "order": 2,
+  "at": "2026-12-26",
+  "external": false,
+  "zh": "从 GitHub 安装时，脚本将对应版本的下载地址交给 DSH。后续更新插件或恢复依赖时，配置仍指向可用的安装来源。",
+  "en": "The installers pass the versioned GitHub download URL to DSH so the profile retains a usable source for plugin upgrades and dependency restores."
+}

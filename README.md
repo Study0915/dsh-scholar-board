@@ -11,9 +11,11 @@ DeepSeek Harness（DSH）个人学术工作台与组件看板插件。侧栏一�
 
 ## 安装
 
-环境要求：Node.js 24+、DeepSeek Harness `>= 0.2.3-alpha.4`。
+当前源码要求 Node.js `^24.22.3 || >=26.13.1`、DeepSeek Harness `>= 0.2.3-alpha.4`。安装插件前请确保 `dsh` 和 `pnpm` 命令可用。
 
-### 方式一：一键脚本安装 Release 预构建包（推荐）
+**四标签工作区请安装 `v0.7.0` 或使用下方的源码安装步骤。** 默认脚本安装 GitHub 最新正式版，并在 DSH 配置里保留对应版本的下载地址。使用本地文件安装时请保留该文件，供后续重装依赖时使用。
+
+### 方式一：安装已发布的预构建包
 
 Linux / macOS：
 
@@ -30,9 +32,9 @@ irm https://raw.githubusercontent.com/Study0915/dsh-scholar-board/main/scripts/i
 也可下载 [GitHub Releases](https://github.com/Study0915/dsh-scholar-board/releases) 中的预构建 `.tgz` 后直接安装：
 
 ```sh
-dsh plugin --profile web add https://github.com/Study0915/dsh-scholar-board/releases/latest/download/dsh-scholar-board-<version>.tgz
+dsh plugin --profile web add https://github.com/Study0915/dsh-scholar-board/releases/download/v0.7.0/dsh-scholar-board-0.7.0.tgz
 # 或使用本地文件：
-./scripts/install.sh --profile web --file ./dsh-scholar-board-<version>.tgz
+dsh plugin --profile web add ./dsh-scholar-board-0.7.0.tgz
 ```
 
 ### 方式二：从源码开发安装
@@ -40,9 +42,8 @@ dsh plugin --profile web add https://github.com/Study0915/dsh-scholar-board/rele
 ```sh
 git clone https://github.com/Study0915/dsh-scholar-board.git
 cd dsh-scholar-board
-npm install
-npm run build
-dsh plugin --profile web add .
+npm ci
+dsh plugin --profile web add "$PWD"
 ```
 
 ## 默认四标签工作区
@@ -94,7 +95,9 @@ node scripts/privacy-check.mjs --tree HEAD
 
 - 个人记录、建议清单与示例数据清单仅保存在本机 `$DSH_HOME/widget-board/` 下。
 - 本地材料路径只保存为纯文本并支持复制，插件不会执行或读取路径对应文件。
-- 仓库与预构建压缩包发布前均通过 `scripts/privacy-check.mjs` 检查。
+- 会话读取须指定记录类型、ID 或关键词。文献链接只返回站点和路径。标题、摘要和笔记中仍可能含有私人文字，向会话提供前请核对范围。
+- 备份包含材料路径文本，请妥善保存。日历会隐藏包含可识别路径或网址的标题。里程碑和课程事项改用稳定标识，导入旧版日历后首次更新时请检查重复项。
+- `scripts/privacy-check.mjs` 扫描文本和预构建包，截图内容需要人工核对。
 
 ## 许可与致谢
 
