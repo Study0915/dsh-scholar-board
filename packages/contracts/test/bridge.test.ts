@@ -44,6 +44,9 @@ describe('父页面的消息', () => {
   })
 
   it('props 必须是对象，data 与 state 只要带着这个字段', () => {
+    expect(isParentMessage({ type: 'section', section: 'review' })).toBe(true)
+    expect(isParentMessage({ type: 'section', section: 'x'.repeat(41) })).toBe(false)
+    expect(isParentMessage({ type: 'section', section: '../review' })).toBe(false)
     expect(isParentMessage({ type: 'props', props: { a: 1 } })).toBe(true)
     expect(isParentMessage({ type: 'props', props: 'x' })).toBe(false)
     expect(isParentMessage({ type: 'data', data: null })).toBe(true)
