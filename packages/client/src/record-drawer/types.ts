@@ -23,7 +23,7 @@ export const KIND_TITLES: Record<RecordKind, LocalizedPair> = {
   thesis: { zh: '毕业论文', en: 'Thesis' },
   project: { zh: '横向项目', en: 'Project' },
   course: { zh: '课程学习', en: 'Course' },
-  chore: { zh: '其他事务', en: 'Errand' },
+  chore: { zh: '个人事务', en: 'Errand' },
   member: { zh: '成员目录', en: 'Member' },
   template: { zh: '实验模板', en: 'Template' },
 }
@@ -222,7 +222,7 @@ export function defaultDraftFor(kind: RecordKind, prefill?: Record<string, unkno
 
 const SYSTEM_KEYS = new Set([
   'id', 'schemaVersion', 'revision', 'createdAt', 'updatedAt',
-  'archived', 'deletedAt', 'lastEditedBy', 'stageHistory',
+  'archived', 'deletedAt', 'lastEditedBy', 'stageHistory', 'feedbackKeys',
 ])
 
 /** 清理表单对象供 `records.write` 提交：去掉系统只读字段和空值。 */
@@ -280,6 +280,8 @@ export interface EditorSectionProps {
   disabled: boolean
   caller: string
   recordId?: string
+  tab?: string
+  onTabChange: (id: string) => void
   onCreateAction?: (title: string, sourceEntry?: string) => Promise<string | undefined>
   onOpenRecord?: (ref: RecordRef, mode?: 'view' | 'edit') => void
   onLookupDoi?: (doi: string) => Promise<void>

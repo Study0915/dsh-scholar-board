@@ -1,6 +1,8 @@
 [
   "board.css",
   "tabs.css",
+  "tasks.css",
+  "task-finder.css",
   "board-management/management.css",
   "settings.css",
   "editor.css",

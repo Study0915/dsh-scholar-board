@@ -179,6 +179,7 @@ export interface BoardPackageWidget {
 
 /** 一个看板包。 */
 export interface BoardPackage {
+  taskHome?: boolean
   format: number
   title: string
   cards: BoardPackageCard[]
@@ -198,7 +199,7 @@ export interface BoardPackage {
  * @param widgets - 用到的组件版本。
  * @returns 文本的字节。
  */
-export function packBoard(title: string, cards: readonly BoardPackageCard[], widgets: readonly BoardPackageWidget[], extras: Pick<BoardPackage, 'media' | 'arrangement'> = {}): Uint8Array {
+export function packBoard(title: string, cards: readonly BoardPackageCard[], widgets: readonly BoardPackageWidget[], extras: Pick<BoardPackage, 'media' | 'arrangement' | 'taskHome'> = {}): Uint8Array {
   const pkg: BoardPackage = { format: BOARD_PACKAGE_FORMAT, title, cards: [...cards], widgets: [...widgets], ...extras }
   const json = strToU8(JSON.stringify(pkg))
   if (json.length > BOARD_JSON_BYTES) throw new Error('看板包 JSON 超过 64MiB')
@@ -265,6 +266,7 @@ export function unpackBoard(bytes: Uint8Array): BoardPackage {
   if (pkg.format !== 1 && pkg.format !== BOARD_PACKAGE_FORMAT) throw new Error(`看板包的格式版本是 ${String(pkg.format)}，这个宿主只认 1、${BOARD_PACKAGE_FORMAT}`)
   if (pkg.format === 1 && inputBytes > PACKAGE_MAX_COMPRESSED_BYTES) throw new Error('旧格式看板包超过原有 8MiB 上限')
   if (pkg.format === 2 && !compressed && bytes.length > BOARD_PACKAGE_BYTES) throw new Error('看板包超过 16MiB')
+  if (pkg.taskHome !== undefined && typeof pkg.taskHome !== 'boolean') throw new Error('看板包的首页标记不合法')
   if (typeof pkg.title !== 'string') throw new Error('看板包没有标题')
   if (!Array.isArray(pkg.cards) || !Array.isArray(pkg.widgets)) throw new Error('看板包缺少 cards 或 widgets')
   for (const card of pkg.cards) {

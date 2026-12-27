@@ -39,6 +39,7 @@ const gates = [
   { title: '提供方类型入口', command: () => node('scripts/check-provider-types.mjs') },
   { title: '单元层', command: () => vitest },
   { title: '真实宿主里的冒烟', command: () => node('packages/testing/smoke.cjs'), skip: NO_SMOKE },
+  { title: '科研工作台流程与备份', command: () => node('packages/testing/task-home.cjs'), skip: NO_SMOKE },
   { title: '尺寸矩阵', command: () => node('packages/testing/matrix.cjs'), skip: NO_SMOKE },
 ]
 

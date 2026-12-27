@@ -4,15 +4,42 @@
  * 组卡仍是两条普通实例共享一个盒子（D19）；换槽只改其中一条的组件、版本、props、数据、状态与数据源，
  * 再按两个槽当前组件的最小盒子把共享盒子抬一次。写入走工作区唯一的写入链，推一整份新快照。
  */
-import type { GroupSide, GroupSlotRequest } from '@dsh-scholar-board/contracts'
-import { GROUP_SIDES } from '@dsh-scholar-board/contracts'
+import type { GroupAddRequest, GroupSide, GroupSlotRequest } from '@dsh-scholar-board/contracts'
+import { FLIP_GROUP_FRONT, FLIP_GROUP_BACK, TASK_GROUPS, GROUP_SIDES } from '@dsh-scholar-board/contracts'
 import { readJson } from './body'
 import { isRecord } from './guards'
 import { Refusal } from './refusal'
 import { json } from './response'
 import type { Route, RouteContext } from './routes'
 import { workspaceSnapshot } from './snapshot'
-import { withGroupSlotReplaced } from './state'
+import { taskInstances } from './default-boards'
+import { groupUnitOf, withGroupSlotReplaced, withArrangementUnits, withGroupAdded } from './state'
+
+/** 按预设建组。翻面组和任务组都只在整齐排列中登记一次。 */
+export async function addGroupToBoard(context: RouteContext, boardId: string, wanted: GroupAddRequest): Promise<string> {
+  let id = ''
+  await context.workspace.save(boardId, current => {
+    let board
+    if (wanted.task !== undefined) {
+      const task = TASK_GROUPS.find(item => item.id === wanted.task)
+      if (!task || task.widgets.some(widget => context.records.get(widget)?.source !== 'builtin')) {
+        throw new Refusal(400, '任务分组不存在或组件不完整')
+      }
+      const items = taskInstances(context.records, task, wanted.layout ?? { x: 0, y: 0, w: 1, h: 26 })
+      id = items[0]!.group!.id
+      board = { ...current, instances: [...current.instances, ...items] }
+    } else {
+      const front = context.records.get(FLIP_GROUP_FRONT)
+      const back = context.records.get(FLIP_GROUP_BACK)
+      if (!front || !back) throw new Refusal(400, `翻面组需要组件 ${FLIP_GROUP_FRONT} 与 ${FLIP_GROUP_BACK}`)
+      const added = withGroupAdded(current, front, back, wanted.layout === undefined ? {} : { layout: wanted.layout })
+      id = added.id
+      board = added.board
+    }
+    return withArrangementUnits(board, [], groupUnitOf(board, id))
+  }, { layoutChanged: true, event: () => ({ type: 'board' }) })
+  return id
+}
 
 /** 换槽请求上限：一个组件 id 与一个侧别。 */
 const SLOT_LIMIT = 4 * 1024
@@ -41,7 +68,7 @@ export function groupRoutes(): Route[] {
         const board = context.workspace.findGroup(id)
         if (board === undefined) throw new Refusal(404, `看板上没有这一组：${id}`)
         const side: GroupSide = wanted.side
-        const slot = board.instances.some((instance) => instance.group?.id === id && instance.group.side === side)
+        const slot = board.instances.some((instance) => instance.group?.id === id && instance.group.template === 'flip' && instance.group.side === side)
         if (!slot) throw new Refusal(404, `看板上没有这一组的 ${side} 槽：${id}`)
         const record = context.records.get(wanted.widget)
         if (record === undefined) throw new Refusal(400, `组件库里没有可用的组件 ${wanted.widget}`)

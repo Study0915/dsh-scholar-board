@@ -45,45 +45,6 @@ export function RunEditor({ draft, patch, zh, disabled }: EditorSectionProps): R
         onChange={(value) => patch({ status: value })}
       />
 
-      <div className="dsh-scholar-board__drawer-row-2">
-        <TextField
-          label={t('运行环境', 'Environment')}
-          value={String(draft.environment ?? '')}
-          disabled={disabled}
-          placeholder="CUDA 12.4 / MATLAB R2025a"
-          onChange={(value) => patch({ environment: value })}
-        />
-        <TextField
-          label={t('随机种子', 'Seed')}
-          value={String(draft.seed ?? '')}
-          disabled={disabled}
-          placeholder="42"
-          onChange={(value) => patch({ seed: value })}
-        />
-      </div>
-
-      <div className="dsh-scholar-board__drawer-row-2">
-        <TextField
-          label={t('代码仓库', 'Code repository')}
-          value={code.repository ?? ''}
-          disabled={disabled}
-          onChange={(value) => patchCode({ repository: value })}
-        />
-        <TextField
-          label={t('Commit / 版本', 'Commit')}
-          value={code.commit ?? ''}
-          disabled={disabled}
-          onChange={(value) => patchCode({ commit: value })}
-        />
-      </div>
-
-      <TextField
-        label={t('评估集合', 'Evaluation split')}
-        value={String(draft.evaluation ?? '')}
-        disabled={disabled}
-        onChange={(value) => patch({ evaluation: value })}
-      />
-
       <KeyValueEditor
         title={t('核心指标（Metrics）', 'Metrics')}
         entries={metrics}
@@ -94,16 +55,60 @@ export function RunEditor({ draft, patch, zh, disabled }: EditorSectionProps): R
         valuePlaceholder={t('数值', 'Value')}
       />
 
-      <KeyValueEditor
-        title={t('关键配置（Config）', 'Config')}
-        entries={config}
-        onChange={(next) => patch({ config: next })}
-        disabled={disabled}
-        zh={zh}
-        namePlaceholder={t('参数名（如 SNR / lr / batch）', 'Param (SNR / lr / batch)')}
-        valuePlaceholder={t('取值', 'Value')}
-      />
+      <details>
+        <summary>{t('复现设置 · 环境、版本与配置', 'Reproducibility · environment, version & configuration')}</summary>
+        <div className="dsh-scholar-board__drawer-form">
+          <div className="dsh-scholar-board__drawer-row-2">
+            <TextField
+              label={t('运行环境', 'Environment')}
+              value={String(draft.environment ?? '')}
+              disabled={disabled}
+              placeholder="CUDA 12.4 / MATLAB R2025a"
+              onChange={(value) => patch({ environment: value })}
+            />
+            <TextField
+              label={t('随机种子', 'Seed')}
+              value={String(draft.seed ?? '')}
+              disabled={disabled}
+              placeholder="42"
+              onChange={(value) => patch({ seed: value })}
+            />
+          </div>
 
+          <div className="dsh-scholar-board__drawer-row-2">
+            <TextField
+              label={t('代码仓库', 'Code repository')}
+              value={code.repository ?? ''}
+              disabled={disabled}
+              onChange={(value) => patchCode({ repository: value })}
+            />
+            <TextField
+              label={t('Commit / 版本', 'Commit')}
+              value={code.commit ?? ''}
+              disabled={disabled}
+              onChange={(value) => patchCode({ commit: value })}
+            />
+          </div>
+
+          <TextField
+            label={t('评估集合', 'Evaluation split')}
+            value={String(draft.evaluation ?? '')}
+            disabled={disabled}
+            onChange={(value) => patch({ evaluation: value })}
+          />
+
+          <KeyValueEditor
+            title={t('关键配置（Config）', 'Config')}
+            entries={config}
+            onChange={(next) => patch({ config: next })}
+            disabled={disabled}
+            zh={zh}
+            namePlaceholder={t('参数名（如 SNR / lr / batch）', 'Param (SNR / lr / batch)')}
+            valuePlaceholder={t('取值', 'Value')}
+          />
+
+        </div>
+      </details>
       {draft.status === 'failed' ? (
         <TextAreaField
           label={t('失败原因', 'Failure reason')}

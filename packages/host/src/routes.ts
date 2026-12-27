@@ -34,12 +34,12 @@ import type {
   WidgetLibraryEntry,
   WidgetRoot,
 } from '@dsh-scholar-board/contracts'
-import { FLIP_GROUP_BACK, FLIP_GROUP_FRONT, PLUGIN_ROUTE, withRequestSignal } from '@dsh-scholar-board/contracts'
+import { PLUGIN_ROUTE, withRequestSignal } from '@dsh-scholar-board/contracts'
 import { BOARD_TITLE_LIMIT, boardTitleProblem } from '@dsh-scholar-board/contracts'
 import type { BoardTitleProblem } from '@dsh-scholar-board/contracts'
 import type { VersionStore } from './blobs'
 import { buildDocument, contentSecurityPolicy, freshNonce } from './document'
-import { groupRoutes } from './groups'
+import { addGroupToBoard, groupRoutes } from './groups'
 import { capabilityRoutes } from './capabilities'
 import { contentRoutes } from './content/routes'
 import { itemImportRoutes } from './item-import/routes'
@@ -72,7 +72,7 @@ import { Refusal } from './refusal'
 import { shareRoutes } from './share'
 import type { SelfChecks } from './selfcheck'
 import { selfCheckRoutes } from './selfcheck'
-import { StaleRevisionError, arrangementUnitOf, defaultBoxOf, groupUnitOf, withArrangementUnits, withBoardLayouts, withGroupAdded, withGroupRemoved, withInstanceAdded, withInstanceData, withInstanceRemoved, withInstanceStateChecked } from './state'
+import { StaleRevisionError, arrangementUnitOf, defaultBoxOf, withArrangementUnits, withBoardLayouts, withGroupRemoved, withInstanceAdded, withInstanceData, withInstanceRemoved, withInstanceStateChecked } from './state'
 import type { RateLimiter } from './limits'
 import type { MarketRegistry } from './market'
 import { visibilityRoutes } from './visibility'
@@ -423,16 +423,7 @@ const ROUTES: Route[] = [
       if (body !== undefined && !isRecord(body)) throw new Refusal(400, '加组卡要写明落点')
       const wanted = (body ?? {}) as GroupAddRequest
       if (wanted.layout !== undefined && !isCardLayout(wanted.layout)) throw new Refusal(400, 'layout 的列号、跨列与高度不合法')
-      const front = context.records.get(FLIP_GROUP_FRONT)
-      const back = context.records.get(FLIP_GROUP_BACK)
-      if (front === undefined || back === undefined) throw new Refusal(400, `翻面组需要组件 ${FLIP_GROUP_FRONT} 与 ${FLIP_GROUP_BACK}`)
-      let id = ''
-      await context.workspace.save(boardId, (current) => {
-        const added = withGroupAdded(current, front, back, wanted.layout === undefined ? {} : { layout: wanted.layout })
-        id = added.id
-        // 组在整齐偏好里占一格，单元 id 是正面实例的 id（D33）；盒子取落点或组默认。
-        return withArrangementUnits(added.board, [], groupUnitOf(added.board, id))
-      }, { layoutChanged: true, event: () => ({ type: 'board' }) })
+      const id = await addGroupToBoard(context, boardId, wanted)
       json(response, 201, { id, snapshot: workspaceSnapshot(context) })
     },
   },

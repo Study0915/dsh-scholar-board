@@ -91,8 +91,7 @@
     return String(right.updatedAt).localeCompare(String(left.updatedAt)) || String(left.id).localeCompare(String(right.id))
   }
 
-  /** 近期行动项：待办、进行中与受阻，按期限从早到晚，没期限的按更新排。 */
-  function actionRows(records, now, limit) {
+  function openActions(records) {
     var list = Array.isArray(records) ? records : []
     var unique = new Map()
     for (var at = 0; at < list.length; at += 1) {
@@ -101,15 +100,45 @@
       var previous = unique.get(record.id)
       if (previous === undefined || Number(record.revision ?? 0) > Number(previous.revision ?? 0)) unique.set(record.id, record)
     }
-    var rows = Array.from(unique.values()).filter(function (record) {
+    return Array.from(unique.values()).filter(function (record) {
       return alive(record) && record.status !== 'done' && record.status !== 'cancelled'
     })
+  }
+
+  /** 近期行动项：待办、进行中与受阻，按期限从早到晚，没期限的按更新排。 */
+  function actionRows(records, now, limit) {
+    var rows = openActions(records)
     var priority = { overdue: 0, today: 1, near: 2, open: 2, none: 3 }
     var rank = new Map(rows.map(function (record) { return [record.id, priority[dueTone(record, now)]] }))
     rows.sort(function (left, right) {
       return rank.get(left.id) - rank.get(right.id) || byDueThenUpdated(left, right)
     })
     return section(rows, rows.length, typeof limit === 'number' ? limit : 5)
+  }
+
+  /** 受阻筛选也收下已逾期和今天到期的受阻事项，汇总仍按唯一行动计数。 */
+  function todayRows(records, now, limit, filter) {
+    var groups = { overdue: [], today: [], blocked: [], unscheduled: [] }
+    var byId = new Map()
+    openActions(records).forEach(function (record) {
+      var tone = dueTone(record, now)
+      if (tone === 'near') {
+        var due = record.due
+        var day = new Intl.DateTimeFormat('en-CA', { timeZone: due.timeZone || 'UTC' })
+        if (day.format(new Date(due.at)) === day.format(now)) tone = 'today'
+      }
+      var group = tone === 'overdue' || tone === 'today' ? tone :
+        record.status === 'blocked' ? 'blocked' : tone === 'none' ? 'unscheduled' : ''
+      if (!group) return
+      groups[group].push(record)
+      byId.set(record.id, group)
+    })
+    var all = Object.values(groups).flatMap(function (rows) { return rows.sort(byDueThenUpdated) })
+    groups.blocked = all.filter(function (item) { return item.status === 'blocked' })
+    var counts = { all: all.length }
+    Object.keys(groups).forEach(function (key) { counts[key] = groups[key].length })
+    var rows = Object.hasOwn(groups, filter) ? groups[filter] : all
+    return Object.assign(section(rows, rows.length, limit), { counts: counts, byId: byId })
   }
 
   /** 最近组会：按会议日期从新到旧，没有日期的按更新排。 */
@@ -178,6 +207,7 @@
     dueText: dueText,
     dueTone: dueTone,
     actionRows: actionRows,
+    todayRows: todayRows,
     meetingRows: meetingRows,
     manuscriptRows: manuscriptRows,
     nextDeadline: nextDeadline,

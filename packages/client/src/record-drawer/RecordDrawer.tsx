@@ -35,6 +35,7 @@ interface DrawerEntry {
   id?: string
   mode: RecordOpenMode
   caller: string
+  tab?: string
   prefill?: Record<string, unknown>
   scroll: number
 }
@@ -79,6 +80,13 @@ export function RecordDrawer({ anchor }: { anchor: HTMLElement | null }): ReactN
   const bodyRef = useRef<HTMLDivElement>(null)
   const previousFocus = useRef<HTMLElement | null>(null)
   const entry = stack.at(-1)
+  const drafts = useRef(new Map<string, { draft: Record<string, unknown>, record: DomainRecord | null }>())
+  const positions = useRef(new Map<string, { tab?: string, scroll: number }>())
+  const createdEntry = useRef<DrawerEntry | null>(null)
+  const editorKey = entry?.id ?? entry?.kind
+  const rememberTab = useCallback((tab: string): void => {
+    if (editorKey) positions.current.set(editorKey, { tab, scroll: positions.current.get(editorKey)?.scroll ?? 0 })
+  }, [editorKey])
   const activeEntry = useRef(entry)
   activeEntry.current = entry
 
@@ -86,6 +94,10 @@ export function RecordDrawer({ anchor }: { anchor: HTMLElement | null }): ReactN
   const t = (cn: string, en: string): string => (zh ? cn : en)
 
   const closeImmediately = useCallback((): void => {
+    drafts.current.clear()
+    positions.current.clear()
+    setDraft(null)
+    setRecord(null)
     setStack([])
     setDirty(false)
     setConfirmClose(false)
@@ -96,17 +108,20 @@ export function RecordDrawer({ anchor }: { anchor: HTMLElement | null }): ReactN
   }, [])
 
   const requestClose = useCallback((): void => {
-    if (dirty && entry && entry.mode !== 'view') {
+    if (saving) return
+    if (dirty || drafts.current.size > 0) {
+      if (bodyRef.current) bodyRef.current.scrollTop = 0
       setConfirmClose(true)
       return
     }
     closeImmediately()
-  }, [closeImmediately, dirty, entry])
+  }, [closeImmediately, dirty, saving])
 
   useEffect(() => registerClientCapability('widget-board:records.open', {
     available: () => true,
     call(call) {
       if (call.preview || call.detached) throw new Error('记录详情需要打开看板页面')
+      if (activeEntry.current) throw new Error('请先关闭当前记录')
       const req = parseRecordOpenRequest(call.args)
       previousFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
       setConfirmClose(false)
@@ -121,6 +136,7 @@ export function RecordDrawer({ anchor }: { anchor: HTMLElement | null }): ReactN
         mode: req.mode,
         caller: call.instance.id,
         prefill: req.prefill,
+        tab: req.tab,
         scroll: 0,
       }])
       return { opened: true }
@@ -182,6 +198,8 @@ export function RecordDrawer({ anchor }: { anchor: HTMLElement | null }): ReactN
 
   useEffect(() => {
     if (!entry) return
+    // 新建写入的响应已含完整记录和修订号，保留编辑器、焦点和保存反馈。
+    if (createdEntry.current === entry) { createdEntry.current = null; return }
     panelRef.current?.focus()
     setFailure('')
     setStatus('')
@@ -189,6 +207,16 @@ export function RecordDrawer({ anchor }: { anchor: HTMLElement | null }): ReactN
     setConflict(false)
     setConfirmClose(false)
 
+    const cached = drafts.current.get(entry.id ?? entry.kind)
+    setDirty(false)
+    if (cached && entry.mode !== 'view') {
+      setRecord(cached.record)
+      setDraft(cached.draft)
+      setDirty(true)
+      setLoading(false)
+      requestAnimationFrame(() => { if (bodyRef.current) bodyRef.current.scrollTop = entry.scroll })
+      return
+    }
     if (entry.mode === 'create') {
       setLoading(false)
       setRecord(null)
@@ -259,7 +287,7 @@ export function RecordDrawer({ anchor }: { anchor: HTMLElement | null }): ReactN
   }, [])
 
   const saveRecord = useCallback(async (): Promise<void> => {
-    if (!entry || !draft || saving) return
+    if (!entry || !draft || saving || record?.deletedAt) return
     const title = String(draft.title ?? '').trim()
     if (!title) {
       setFailure(t('标题不能是空的。', 'Title is required.'))
@@ -282,14 +310,15 @@ export function RecordDrawer({ anchor }: { anchor: HTMLElement | null }): ReactN
           op: 'create',
           record: payload,
         })) as RecordWriteResult
+        drafts.current.delete(entry.id ?? entry.kind)
         setRecord(result.record)
         setDraft({ ...(result.record as unknown as Record<string, unknown>) })
         setDirty(false)
         setStatus(t('已保存', 'Saved'))
-        setStack((prev) => [
-          ...prev.slice(0, -1),
-          { ...entry, id: result.record.id, mode: 'edit' },
-        ])
+        const created: DrawerEntry = { ...entry, id: result.record.id, mode: 'edit' }
+        createdEntry.current = created
+        positions.current.delete(entry.kind)
+        setStack(prev => [...prev.slice(0, -1), created])
       } else if (record) {
         const patch = buildWritePayload(draft, 'update', record)
         const result = (await callInstanceCapability(entry.caller, 'widget-board:records.write', {
@@ -298,6 +327,7 @@ export function RecordDrawer({ anchor }: { anchor: HTMLElement | null }): ReactN
           expectedRevision: record.revision,
           patch,
         })) as RecordWriteResult
+        drafts.current.delete(entry.id ?? entry.kind)
         setRecord(result.record)
         setDraft({ ...(result.record as unknown as Record<string, unknown>) })
         setDirty(false)
@@ -317,7 +347,7 @@ export function RecordDrawer({ anchor }: { anchor: HTMLElement | null }): ReactN
   }, [draft, entry, record, saving, zh])
 
   const runLifecycle = useCallback(async (op: 'archive' | 'restore' | 'trash'): Promise<void> => {
-    if (!entry || !record || saving) return
+    if (!entry || !record || saving || dirty) return
     setSaving(true)
     setFailure('')
     try {
@@ -335,7 +365,7 @@ export function RecordDrawer({ anchor }: { anchor: HTMLElement | null }): ReactN
     } finally {
       setSaving(false)
     }
-  }, [entry, record, saving, zh])
+  }, [entry, record, saving, dirty, zh])
 
   const createLinkedAction = useCallback(async (title: string, sourceEntry?: string): Promise<string | undefined> => {
     if (!entry || !record) return undefined
@@ -362,6 +392,7 @@ export function RecordDrawer({ anchor }: { anchor: HTMLElement | null }): ReactN
 
   const lookupDoi = useCallback(async (doi: string): Promise<void> => {
     if (!entry || !draft) return
+    const origin = entry
     setDoiStatus(t('正在查询 Crossref…', 'Looking up Crossref…'))
     try {
       const res = (await callInstanceCapability(entry.caller, 'literature.doi', { doi })) as {
@@ -369,6 +400,7 @@ export function RecordDrawer({ anchor }: { anchor: HTMLElement | null }): ReactN
         candidates?: Array<{ title?: string, authors?: string[], venue?: string, year?: number, url?: string, doi?: string }>
         reason?: string
       }
+      if (activeEntry.current !== origin) return
       if (res.status === 'ready' && res.candidates?.[0]) {
         const hit = res.candidates[0]
         const updates: Record<string, unknown> = {}
@@ -390,16 +422,31 @@ export function RecordDrawer({ anchor }: { anchor: HTMLElement | null }): ReactN
 
   if (!entry) return null
 
+  const remember = (): DrawerEntry => {
+    const scroll = bodyRef.current?.scrollTop ?? 0
+    if (entry.mode === 'view') return { ...entry, scroll }
+    const key = entry.id ?? entry.kind
+    if (draft && dirty) drafts.current.set(key, { draft, record })
+    const location = { tab: positions.current.get(key)?.tab ?? entry.tab, scroll }
+    positions.current.set(key, location)
+    return { ...entry, ...location }
+  }
+
   const navigateTo = (ref: RecordRef, mode: RecordOpenMode = 'view'): void => {
+    if (saving) return
+    const currentEntry = remember()
+    const position = mode === 'edit' ? positions.current.get(ref.id) : undefined
     setStack((current) => [
       ...current.slice(0, -1),
-      { ...entry, scroll: bodyRef.current?.scrollTop ?? 0 },
-      { kind: ref.kind, id: ref.id, mode, caller: entry.caller, scroll: 0 },
+      currentEntry,
+      { kind: ref.kind, id: ref.id, mode, caller: entry.caller, scroll: 0, ...position },
     ])
   }
 
   const switchMode = (nextMode: 'view' | 'edit'): void => {
-    setStack((current) => [...current.slice(0, -1), { ...entry, mode: nextMode }])
+    const currentEntry = remember()
+    const position = nextMode === 'edit' ? positions.current.get(entry.id ?? entry.kind) : undefined
+    setStack(current => [...current.slice(0, -1), { ...currentEntry, mode: nextMode, scroll: 0, ...position }])
   }
 
   const box = rect ? { top: rect.top, left: rect.left, width: rect.width, height: rect.height } : { inset: 0 }
@@ -439,9 +486,10 @@ export function RecordDrawer({ anchor }: { anchor: HTMLElement | null }): ReactN
             return
           }
           if (event.key === 'Tab') {
-            const nodes = [...(panelRef.current?.querySelectorAll<HTMLElement>(
+            const focusable = [...(panelRef.current?.querySelectorAll<HTMLElement>(
               'button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex="0"]',
             ) ?? [])]
+            const nodes = focusable.filter(node => node.getClientRects().length > 0)
             const first = nodes[0]
             const last = nodes.at(-1)
             if (event.shiftKey && (document.activeElement === first || document.activeElement === panelRef.current)) {
@@ -461,17 +509,17 @@ export function RecordDrawer({ anchor }: { anchor: HTMLElement | null }): ReactN
           </div>
           <div className="dsh-scholar-board__drawer-header-actions">
             {stack.length > 1 ? (
-              <button type="button" className="dsh-scholar-board__drawer-btn" onClick={() => setStack((c) => c.slice(0, -1))}>
+              <button type="button" className="dsh-scholar-board__drawer-btn" disabled={saving} onClick={() => { remember(); setStack((c) => c.slice(0, -1)) }}>
                 {t('返回', 'Back')}
               </button>
             ) : null}
             {entry.mode === 'view' && record && !trashed ? (
               <button type="button" className="dsh-scholar-board__drawer-btn" onClick={() => switchMode('edit')}>
-                {t('编辑', 'Edit')}
+                {drafts.current.has(entry.id ?? entry.kind) ? t('继续编辑', 'Resume editing') : t('编辑', 'Edit')}
               </button>
             ) : null}
             {entry.mode === 'edit' && record ? (
-              <button type="button" className="dsh-scholar-board__drawer-btn" onClick={() => switchMode('view')}>
+              <button type="button" className="dsh-scholar-board__drawer-btn" disabled={saving} onClick={() => switchMode('view')}>
                 {t('查看详情', 'View')}
               </button>
             ) : null}
@@ -505,7 +553,11 @@ export function RecordDrawer({ anchor }: { anchor: HTMLElement | null }): ReactN
               </span>
               <div className="dsh-scholar-board__drawer-footer-group">
                 {entry.mode === 'view' || conflict ? (
-                  <button type="button" className="dsh-scholar-board__drawer-btn" onClick={() => setGeneration((v) => v + 1)}>
+                  <button type="button" className="dsh-scholar-board__drawer-btn" onClick={() => {
+                    if (conflict && !window.confirm(t('丢弃当前草稿并载入最新记录？', 'Discard edits and reload?'))) return
+                    if (conflict) drafts.current.delete(entry.id ?? entry.kind)
+                    setGeneration(v => v + 1)
+                  }}>
                     {conflict ? t('载入最新', 'Load latest') : t('重试', 'Retry')}
                   </button>
                 ) : null}
@@ -555,12 +607,14 @@ export function RecordDrawer({ anchor }: { anchor: HTMLElement | null }): ReactN
               ) : null}
               {renderKindEditor(entry.kind, {
                 draft,
+                tab: entry.tab,
+                onTabChange: rememberTab,
                 patch: patchDraft,
                 zh,
                 disabled: formDisabled,
                 caller: entry.caller,
                 recordId: record?.id,
-                onCreateAction: record ? createLinkedAction : undefined,
+                onCreateAction: record && (entry.kind !== 'meeting' || !dirty) ? createLinkedAction : undefined,
                 onOpenRecord: (ref, mode) => navigateTo(ref, mode ?? 'view'),
                 onLookupDoi: entry.kind === 'literature' ? lookupDoi : undefined,
                 doiStatus,
@@ -585,27 +639,28 @@ export function RecordDrawer({ anchor }: { anchor: HTMLElement | null }): ReactN
             <div className="dsh-scholar-board__drawer-footer-group">
               {record && !record.deletedAt ? (
                 record.archived ? (
-                  <button type="button" className="dsh-scholar-board__drawer-btn" disabled={saving} onClick={() => void runLifecycle('restore')}>
+                  <button type="button" className="dsh-scholar-board__drawer-btn" disabled={dirty || saving} onClick={() => void runLifecycle('restore')}>
                     {t('恢复', 'Restore')}
                   </button>
                 ) : (
-                  <button type="button" className="dsh-scholar-board__drawer-btn" disabled={saving} onClick={() => void runLifecycle('archive')}>
+                  <button type="button" className="dsh-scholar-board__drawer-btn" disabled={dirty || saving} onClick={() => void runLifecycle('archive')}>
                     {t('归档', 'Archive')}
                   </button>
                 )
               ) : null}
               {record && record.deletedAt ? (
-                <button type="button" className="dsh-scholar-board__drawer-btn" disabled={saving} onClick={() => void runLifecycle('restore')}>
+                <button type="button" className="dsh-scholar-board__drawer-btn" disabled={dirty || saving} onClick={() => void runLifecycle('restore')}>
                   {t('从回收站恢复', 'Restore')}
                 </button>
               ) : null}
               {record && !record.deletedAt ? (
-                <button type="button" className="dsh-scholar-board__drawer-btn dsh-scholar-board__drawer-btn--danger" disabled={saving} onClick={() => void runLifecycle('trash')}>
+                <button type="button" className="dsh-scholar-board__drawer-btn dsh-scholar-board__drawer-btn--danger" disabled={dirty || saving} onClick={() => void runLifecycle('trash')}>
                   {t('回收站', 'Trash')}
                 </button>
               ) : null}
             </div>
             <div className="dsh-scholar-board__drawer-footer-group">
+              {dirty && !status && <span className="dsh-scholar-board__drawer-hint">{t('未保存', 'Unsaved')}</span>}
               {status ? <span className="dsh-scholar-board__drawer-hint" role="status">{status}</span> : null}
               <button
                 type="button"

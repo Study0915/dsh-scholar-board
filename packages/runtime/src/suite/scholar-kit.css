@@ -642,3 +642,30 @@
 :root[data-motion="reduced"] .sc-submit {
   transition: none;
 }
+
+/* 任务组外壳已经显示任务名，卡内空间留给操作和内容。 */
+[data-task] .sc-card .t-data__head > div:first-child:has(.t-data__title) { display: none; }
+[data-task] .sc-card .t-data__head { justify-content: flex-end; }
+[data-task] .sc-card .t-data__head:not(:has(button)) { display: none; }
+[data-task] .sc-card .sc-head-actions { flex-wrap: wrap; }
+
+:root[data-task] .t-data {
+  border: 0;
+  border-radius: 0;
+  padding: var(--w-space-md, 12px) var(--w-space-lg, 18px);
+  gap: 8px;
+}
+
+:root[data-task] .sc-card > .t-data__head:has(+ [data-role="views"]) {
+  align-self: flex-end;
+  z-index: 1;
+}
+
+@media (min-width: 400px) {
+  :root[data-task] .sc-card > .t-data__head:has(+ [data-role="views"]:not(:has(:nth-child(4)))) {
+    margin-bottom: -36px;
+  }
+  :root[data-task] .sc-card > .t-data__head + [data-role="views"]:not(:has(:nth-child(4))) {
+    max-width: 55%;
+  }
+}

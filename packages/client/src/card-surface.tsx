@@ -6,12 +6,12 @@ import type { GridPlacement } from '@dsh-scholar-board/model'
 import { isChinese, t } from './copy'
 import type { FrameHost } from './frame-host'
 import type { ShellTheme } from './theme'
-import { GrantRequiredError, callInstanceCapability, grantInstance, sendInstanceAction } from './snapshot'
+import { GrantRequiredError, grantInstance, sendInstanceAction } from './snapshot'
 import { useNativeWidget } from './native'
 import { NativeBoundary } from './native-boundary'
 import { CARD_CLIP } from './card-shell'
 import { createStateQueue } from './state-queue'
-import { clientCapabilityOf } from './capabilities'
+import { invokeCapability } from './invoke-capability'
 import type { CapabilityFace } from './capability-face'
 import { capabilityFaceOf } from './capability-face'
 import { openInNewTab } from './open-url'
@@ -40,6 +40,7 @@ export interface CardSurfaceProps {
   onNotify: (instance: BoardInstance, widget: WidgetSummary, notification: WidgetNotification) => void
   /** 这一层画面是否暂停：组卡把藏起来的一面停住（D16）。 */
   paused: boolean
+  sectionRequest?: { name: string }
   /** 组件库里的缩略画面：组件据此换一套静态、不可交互的排版。 */
   preview?: boolean
   /**
@@ -79,6 +80,7 @@ export function CardSurface({
   onState,
   onNotify,
   paused,
+  sectionRequest,
   preview = false,
   inline,
   onHeight,
@@ -86,6 +88,8 @@ export function CardSurface({
   const frameRef = useRef<HTMLIFrameElement | null>(null)
   const portRef = useRef<MessagePort | null>(null)
   const readyRef = useRef(false)
+  const sectionRef = useRef(sectionRequest)
+  sectionRef.current = sectionRequest
   const answeredRef = useRef(false)
   /** 在途的能力调用；组件取消或卡片卸载时中止。 */
   const callsRef = useRef<Map<string, AbortController>>(new Map())
@@ -98,6 +102,7 @@ export function CardSurface({
   const native = useNativeWidget(instance.widget)
   const framePlacement = inline === undefined ? (preview ? 'preview' as const : 'board' as const) : 'inline' as const
   const size = {
+    task: instance.group?.template === 'tabs',
     w: Math.round(placement.width),
     h: Math.round(placement.height),
     placement: framePlacement,
@@ -146,33 +151,8 @@ export function CardSurface({
     setAsking(error instanceof GrantRequiredError ? { kind: error.kind, id: error.id } : null)
   }
 
-  /**
-   * 一张卡发起的一次能力调用（D29）：浏览器侧接得住的先走本地，其余的照旧走宿主路由。
-   *
-   * 预览与一次性快照不在看板上，两种调用都没有去处，先挡下来。本地实现也核对 manifest 的声明；
-   * 声明了 `permission` 的能力不在浏览器执行——授权只由人在确认页给出（D6），宿主路由那一侧才查得到。
-   */
-  const runCapability = (capability: string, args: unknown, signal: AbortSignal): Promise<unknown> => {
-    if (preview) return Promise.reject(new Error('组件库预览里不能调用宿主能力'))
-    if (detachedRef.current) return Promise.reject(new Error('一次性快照里不能调用宿主能力'))
-    const local = clientCapabilityOf(capability)
-    if (local === undefined || !local.available() || local.permission !== undefined) {
-      return callInstanceCapability(instance.id, capability, args, signal)
-    }
-    if (!(widget.capabilities ?? []).includes(capability)) {
-      return Promise.reject(new Error(`组件没有声明能力 ${capability}`))
-    }
-    return Promise.resolve().then(() => local.call({
-      capability,
-      args,
-      instance,
-      widget,
-      frame: frameRef.current,
-      signal,
-      preview,
-      detached: detachedRef.current,
-    }))
-  }
+  const runCapability = (capability: string, args: unknown, signal: AbortSignal): Promise<unknown> =>
+    invokeCapability({ capability, args, instance, widget, frame: frameRef.current, signal, preview, detached: detachedRef.current })
 
   useEffect(() => {
     const frame = frameRef.current
@@ -306,6 +286,7 @@ export function CardSurface({
           : { capabilityMetadata: [...capabilityFace.capabilityMetadata] }),
       })
       if (pausedRef.current) send({ type: 'pause' })
+      if (sectionRef.current) send({ type: 'section', section: sectionRef.current.name })
     }
     // 组件的 ready 与 iframe 的 load 都触发握手，谁先到谁算：整页的 message 监听在握手中心里。
     const detach = frames.attach(frame, connect)
@@ -345,6 +326,11 @@ export function CardSurface({
     if (port === null || !readyRef.current) return
     port.postMessage({ type: 'state', state: instance.state ?? null } satisfies ParentMessage)
   }, [instance.state])
+
+  useEffect(() => {
+    if (!sectionRequest || !readyRef.current) return
+    portRef.current?.postMessage({ type: 'section', section: sectionRequest.name } satisfies ParentMessage)
+  }, [sectionRequest])
 
   useEffect(() => {
     const port = portRef.current

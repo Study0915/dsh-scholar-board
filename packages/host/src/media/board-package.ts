@@ -1,7 +1,7 @@
 /** 看板备份的完整性校验，在任何安装或创建之前完成。 */
 import { createHash, randomUUID } from 'node:crypto'
 import sharp from 'sharp'
-import { MEDIA_TOTAL_BYTES, type Board, type BoardInstance } from '@dsh-scholar-board/contracts'
+import { taskFor, GROUP_TEMPLATES, MEDIA_TOTAL_BYTES, type Board, type BoardInstance } from '@dsh-scholar-board/contracts'
 import { isCardLayout } from '@dsh-scholar-board/model'
 import { buildDocument, freshNonce } from '../document'
 import { contentHash, manifestProblem, type WidgetRecord } from '../library'
@@ -91,11 +91,21 @@ function validateGroups(pkg: BoardPackage): void {
   const groups = new Map<string, Array<NonNullable<BoardPackage['cards'][number]['group']>>>()
   for (const card of pkg.cards) {
     if (!card.group) continue
-    if (typeof card.group.id !== 'string' || !['front', 'back'].includes(card.group.side) || card.group.template !== 'flip') throw new Refusal(400, '组卡标记不合法')
+    if (typeof card.group.id !== 'string' || !['front', 'back'].includes(card.group.side) || !GROUP_TEMPLATES.includes(card.group.template) || !card.group.id) throw new Refusal(400, '组卡标记不合法')
     if (cardIds.has(card.group.id)) throw new Refusal(400, '组 id 与实例 id 冲突')
     groups.set(card.group.id, [...(groups.get(card.group.id) ?? []), card.group])
   }
-  for (const members of groups.values()) if (members.length !== 2 || members[0]?.side === members[1]?.side) throw new Refusal(400, '组卡必须包含正反两面')
+  for (const [id, members] of groups) {
+    const template = members[0]?.template
+    if (members.some(member => member.template !== template) || members.filter(member => member.side === 'front').length !== 1) throw new Refusal(400, '组卡需要唯一的正面')
+    if (template === 'flip' && members.length !== 2) throw new Refusal(400, '组卡必须包含正反两面')
+    if (template === 'tabs') {
+      const widgets = pkg.cards.filter(card => card.group?.id === id).map(card => card.widget)
+      const task = taskFor(widgets[0]!)
+      if (members[0]?.side !== 'front' || !task || task.widgets.length !== widgets.length ||
+        task.widgets.some((widget, index) => widget !== widgets[index])) throw new Refusal(400, '标签组顺序或数量不合法')
+    }
+  }
   const arrangement = pkg.arrangement
   if (!arrangement) return
   if (arrangement.mode !== 'free' && arrangement.mode !== 'aligned') throw new Refusal(400, '排列模式不合法')
@@ -126,7 +136,7 @@ export function boardFromPackage(board: Board, pkg: BoardPackage, records: Reado
       boxes: Object.fromEntries(Object.entries(pkg.arrangement.aligned!.boxes).map(([id, box]) => [ids.get(id) as string, box])),
     },
   } : pkg.arrangement
-  return withArrangement({ ...board, instances, ...(arrangement ? { arrangement } : {}) }).board
+  return withArrangement({ ...board, instances, ...(pkg.taskHome ? { taskHome: true } : {}), ...(arrangement ? { arrangement } : {}) }).board
 }
 
 export async function exportedMedia(context: RouteContext, board: Board): Promise<Record<string, string>> {

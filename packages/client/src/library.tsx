@@ -7,11 +7,13 @@
 import { useState } from 'react'
 import type { PointerEvent as ReactPointerEvent, ReactNode } from 'react'
 import type { MarketListing, MarketSectionSnapshot, WidgetLibraryEntry, WidgetSummary } from '@dsh-scholar-board/contracts'
-import { libraryImportPath, libraryMarketInstallPath } from '@dsh-scholar-board/contracts'
-import { t } from './copy'
+import { TASK_GROUPS, libraryImportPath, libraryMarketInstallPath } from '@dsh-scholar-board/contracts'
+import { isChinese, t } from './copy'
+import { TaskIcon, taskStyle } from './task-card'
 import { BoardError, failureOf } from './snapshot'
 import type { FrameHost } from './frame-host'
 import type { ShellTheme } from './theme'
+import { RecordsExchange } from './records-exchange'
 import { WidgetGrid } from './widget-grid'
 
 /** 组件库整窗要画的东西。 */
@@ -102,6 +104,24 @@ export function LibraryPanel({
   onImported,
   onCreate,
 }: LibraryPanelProps): ReactNode {
+  const zh = isChinese()
+  const [query, setQuery] = useState('')
+  const [category, setCategory] = useState('all')
+  const groups = [
+    ['all', '全部', 'All'], ['research', '科研', 'Research'], ['campus', '课程与个人', 'Campus & personal'],
+    ['utility', '效率工具', 'Utilities'], ['data', '数据与展示', 'Data & display'],
+  ]
+  const keyword = query.trim().toLowerCase()
+  const visible = entries.filter(entry => {
+    const task = TASK_GROUPS.find(group => group.widgets.includes(entry.id))
+    const group = task ? 'research'
+      : ['course-records', 'chore-records', 'todo'].includes(entry.id) ? 'campus'
+        : ['clock', 'calendar', 'fortune', 'year-progress', 'weather', 'pomodoro', 'links', 'countdown', 'light-switch', 'flip-group'].includes(entry.id) ? 'utility' : 'data'
+    const alias = entry.id === 'todo' ? '待办' : entry.id === 'chore-records' ? '其他事务' : ''
+    const words = [entry.id, entry.title.zh, entry.title.en, entry.description?.zh, entry.description?.en,
+      task?.zh, task?.en, task?.labels.join(' '), alias].join(' ').toLowerCase()
+    return (category === 'all' || category === group) && words.includes(keyword)
+  })
   /** 导入的失败原因：画在头部，不把整个面板换成错误页。 */
   const [importError, setImportError] = useState<string | null>(null)
   /** 同名不同内容的导入：等用户决定要不要覆盖（D8 的冲突协议下半段）。 */
@@ -198,8 +218,32 @@ export function LibraryPanel({
       </header>
       <div className="dsh-scholar-board__library-body">
         {marketError === null ? null : <p className="dsh-scholar-board__library-error" role="status">{marketError}</p>}
+        <div className="dsh-scholar-board__tool-search">
+          <input type="search" value={query} onChange={event => setQuery(event.target.value)}
+            aria-label={zh ? '搜索工具' : 'Search tools'} placeholder={zh ? '搜索卡片、功能或旧名称' : 'Search cards or features'} />
+          {groups.map(([id, cn, en]) => (
+            <button key={id} type="button" aria-pressed={category === id} onClick={() => setCategory(id)}>{zh ? cn : en}</button>
+          ))}
+        </div>
+        {(category === 'all' || category === 'research') && (
+          <div className="dsh-scholar-board__tool-search">
+            {TASK_GROUPS.filter(task => task.widgets.every(id => widgets[id]) && visible.some(entry => task.widgets.includes(entry.id))).map(task =>
+              <button type="button" disabled={busy} key={task.id} style={taskStyle(task.id)} data-add-task={task.id}
+                onClick={() => onAdd('task:' + task.id)}>
+                <TaskIcon id={task.id} />+ {zh ? task.zh : task.en}
+              </button>)}
+          </div>
+        )}
+        {(category === 'all' || category === 'campus') && !keyword &&
+          <p className="dsh-scholar-board__library-section-hint">{zh
+            ? '科研任务用「行动项」关联组会。随手记用「临时清单」，报销、证件等用「个人事务」。'
+            : 'Use Actions for meeting follow-up, Quick list for reminders, and Errands for personal tasks.'}</p>}
+        <details className="dsh-scholar-board__tool-backup">
+          <summary>{zh ? '数据与备份 · 导入导出、日历和示例数据' : 'Data & backup · import, export, calendar and samples'}</summary>
+          <RecordsExchange />
+        </details>
         <WidgetGrid
-          entries={entries}
+          entries={visible}
           widgets={widgets}
           theme={theme}
           frames={frames}

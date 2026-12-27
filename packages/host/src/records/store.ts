@@ -10,17 +10,29 @@ import { randomUUID } from 'node:crypto'
 import type {
   DomainRecord,
   ManuscriptRecord,
+  MeetingRecord,
   RecordKind,
   RecordQuery,
   RecordWriteResult,
   RecordsQuota,
   RecordsView,
 } from '@dsh-scholar-board/contracts'
-import { RECORDS_FORMAT, RECORDS_LIMITS, RECORDS_PAGE, RECORD_KINDS, recordReferences } from '@dsh-scholar-board/contracts'
+import { RECORDS_FORMAT, RECORDS_LIMITS, RECORDS_PAGE, RECORD_KINDS, meetingFeedback, recordReferences } from '@dsh-scholar-board/contracts'
 import { createWriteQueue, writeJsonFile } from '../disk'
 import { isRecord } from '../guards'
 import { Refusal } from '../refusal'
 import { normalizeInput, recordBytes, searchTextOf, stageEntryOf, storedProblem } from './validate'
+
+function identifyFeedback(record: MeetingRecord, previous?: MeetingRecord): void {
+  if (!record.feedback) { delete record.feedbackKeys; return }
+  const keys = new Map<string, string[]>()
+  for (const row of meetingFeedback(previous?.feedback, previous?.feedbackKeys)) {
+    const list = keys.get(row.text) ?? []
+    list.push(row.id)
+    keys.set(row.text, list)
+  }
+  record.feedbackKeys = meetingFeedback(record.feedback).map(row => keys.get(row.text)?.shift() ?? randomUUID())
+}
 
 /** 一次写入来自哪张卡片；由宿主填写，组件伪造不了。 */
 export interface RecordActor {
@@ -285,7 +297,7 @@ export async function openRecords(file: string, options: { now?: () => number, l
         const fields = normalizeInput(kind, fieldsInput, 'create')
         // 课题问题、阅读疑问、修回意见或项目条目重复转行动项时回到同一事项：按来源与条目 id 找回已有的那条，不再新建。
         if (kind === 'action' && isRecord(fields.source)
-          && (fields.source.kind === 'topic' || fields.source.kind === 'literature' || fields.source.kind === 'manuscript' || fields.source.kind === 'project')
+          && (fields.source.kind === 'meeting' || fields.source.kind === 'topic' || fields.source.kind === 'literature' || fields.source.kind === 'manuscript' || fields.source.kind === 'project')
           && typeof fields.sourceEntry === 'string') {
           const sourceId = fields.source.id as string
           const sourceIdKind = fields.source.kind
@@ -307,6 +319,7 @@ export async function openRecords(file: string, options: { now?: () => number, l
         }
         const { stageNote, ...rest } = fields
         const record = { ...base, ...withoutNulls(rest) } as unknown as DomainRecord
+        if (record.kind === 'meeting') identifyFeedback(record)
         if (kind === 'manuscript') {
           const manuscript = record as ManuscriptRecord
           manuscript.stageHistory = [stageEntryOf(manuscript.stage, at, typeof stageNote === 'string' ? stageNote : null)]
@@ -341,6 +354,7 @@ export async function openRecords(file: string, options: { now?: () => number, l
           next.stageHistory = history
         }
         const record = next as unknown as DomainRecord
+        if (record.kind === 'meeting' && current.kind === 'meeting') identifyFeedback(record, current)
         const problem = storedProblem(record)
         if (problem !== null) throw new Refusal(400, `记录不合法：${problem}`)
         checkSize(record)

@@ -19,9 +19,8 @@ import type {
   RunStatus,
   StageEntry,
   TemplateField,
-  TemplateSnapshot,
 } from '@dsh-scholar-board/contracts'
-import { RECORDS_FORMAT, RECORDS_LIMITS, RECORD_KINDS, RELATION_KINDS, TEMPLATE_FIELD_GROUPS, TEMPLATE_FIELD_TYPES, TEMPLATE_LIMITS, isOpenableUrl } from '@dsh-scholar-board/contracts'
+import { RECORDS_FORMAT, RECORDS_LIMITS, RECORD_KINDS, RELATION_KINDS, TEMPLATE_FIELD_GROUPS, TEMPLATE_FIELD_TYPES, meetingFeedback, isOpenableUrl } from '@dsh-scholar-board/contracts'
 export { RECORD_KINDS } from '@dsh-scholar-board/contracts'
 export { FIGURE_KINDS, SUBMISSION_DECISIONS, REVISION_STATUSES } from './manuscript-validate'
 export { TOPIC_QUESTION_STATUSES } from './topic-validate'
@@ -29,6 +28,7 @@ export { searchTextOf } from './search'
 import { figuresOf, submissionsOf, revisionsOf, manuscriptArraysProblem } from './manuscript-validate'
 import { evidenceOf, evidenceProblem, evidenceTextOf } from './evidence-validate'
 import { literatureFieldsOf, literatureProblem } from './literature-validate'
+import { templateFieldsOf, templateSnapshotOf } from './template-validate'
 import { actionSourceOf, actionSourceProblem } from './action-source'
 import { isRecord } from '../guards'
 import { boundedTextOf, dueOf, fail, idOf, idsOf, materialsOf, refsOf, textOf, titleOf } from './fields'
@@ -332,99 +332,6 @@ function urlOf(value: unknown): string | null {
 }
 
 /**
- * 一个模板字段：键在模板里唯一，类型与位置都只认列出的值。
- *
- * @param value - 外来值。
- * @param at - 出错时指人。
- * @returns 归一后的字段。
- */
-function templateFieldOf(value: unknown, at: string): TemplateField {
-  if (!isRecord(value)) fail(`${at} 要写成 { key, label, type, group }`)
-  const length = (text: string): number => [...text].length
-  const key = textOf(value.key, `${at}.key`)
-  if (key === null || length(key) > TEMPLATE_LIMITS.keyLength) fail(`${at}.key 不合法`)
-  const label = titleOf(value.label, `${at}.label`)
-  if (length(label) > TEMPLATE_LIMITS.labelLength) fail(`${at}.label 最多 ${String(TEMPLATE_LIMITS.labelLength)} 个字符`)
-  if (!TEMPLATE_FIELD_TYPES.includes(value.type as TemplateField['type'])) fail(`${at}.type 只能是 ${TEMPLATE_FIELD_TYPES.join('、')}`)
-  if (!TEMPLATE_FIELD_GROUPS.includes(value.group as TemplateField['group'])) fail(`${at}.group 只能是 ${TEMPLATE_FIELD_GROUPS.join('、')}`)
-  const out: TemplateField = { key, label, type: value.type as TemplateField['type'], group: value.group as TemplateField['group'] }
-  if (value.unit !== undefined) {
-    const unit = textOf(value.unit, `${at}.unit`)
-    if (unit !== null) {
-      if (length(unit) > TEMPLATE_LIMITS.unitLength) fail(`${at}.unit 最多 ${String(TEMPLATE_LIMITS.unitLength)} 个字符`)
-      out.unit = unit
-    }
-  }
-  for (const part of ['note', 'when'] as const) {
-    if (value[part] === undefined) continue
-    const text = textOf(value[part], `${at}.${part}`)
-    if (text === null) continue
-    if (length(text) > TEMPLATE_LIMITS.noteLength) fail(`${at}.${part} 最多 ${String(TEMPLATE_LIMITS.noteLength)} 个字符`)
-    out[part] = text
-  }
-  if (value.options !== undefined) {
-    if (!Array.isArray(value.options)) fail(`${at}.options 要是数组`)
-    if (value.options.length > TEMPLATE_LIMITS.options) fail(`${at}.options 最多 ${String(TEMPLATE_LIMITS.options)} 项`)
-    const options: string[] = []
-    for (const option of value.options) {
-      const text = titleOf(option, `${at}.options`)
-      if (length(text) > TEMPLATE_LIMITS.optionLength) fail(`${at}.options 的选项太长`)
-      if (!options.includes(text)) options.push(text)
-    }
-    if (options.length > 0) out.options = options
-  }
-  return out
-}
-
-/**
- * 一组模板字段；键在模板里唯一。
- *
- * @param value - 外来值。
- * @returns 字段数组；`null` 表示清除。
- */
-function templateFieldsOf(value: unknown): TemplateField[] | null {
-  if (value === null) return null
-  if (!Array.isArray(value)) fail('fields 要是数组')
-  if (value.length > TEMPLATE_LIMITS.fields) fail(`fields 最多 ${String(TEMPLATE_LIMITS.fields)} 项`)
-  const seen = new Set<string>()
-  return value.map((entry, index) => {
-    const field = templateFieldOf(entry, `fields[${String(index)}]`)
-    if (seen.has(field.key)) fail('fields 的 key 重复')
-    seen.add(field.key)
-    return field
-  })
-}
-
-/**
- * 记录引用的模板与当时的值；模板后来改动或删除都不影响这份快照。
- *
- * @param value - 外来值。
- * @returns 快照；`null` 表示清除。
- */
-function templateSnapshotOf(value: unknown): TemplateSnapshot | null {
-  if (value === null) return null
-  if (!isRecord(value)) fail('template 要写成 { id, version, values }')
-  if (typeof value.id !== 'string' || value.id === '' || value.id.length > 64) fail('template.id 不合法')
-  if (!Number.isInteger(value.version) || (value.version as number) < 1) fail('template.version 要是正整数')
-  if (!Array.isArray(value.values)) fail('template.values 要是数组')
-  if (value.values.length > TEMPLATE_LIMITS.values) fail(`template.values 最多 ${String(TEMPLATE_LIMITS.values)} 项`)
-  const seen = new Set<string>()
-  const values = value.values.map((entry, index) => {
-    const at = `template.values[${String(index)}]`
-    if (!isRecord(entry)) fail(`${at} 要写成 { key, label, value }`)
-    if (typeof entry.key !== 'string' || entry.key === '' || entry.key.length > TEMPLATE_LIMITS.keyLength) fail(`${at}.key 不合法`)
-    if (seen.has(entry.key)) fail('template.values 的 key 重复')
-    seen.add(entry.key)
-    const label = titleOf(entry.label, `${at}.label`)
-    if ([...label].length > TEMPLATE_LIMITS.labelLength) fail(`${at}.label 太长`)
-    if (typeof entry.value !== 'string') fail(`${at}.value 要是文字`)
-    if ([...entry.value].length > TEMPLATE_LIMITS.valueLength) fail(`${at}.value 太长`)
-    return { key: entry.key, label, value: entry.value.trim() }
-  })
-  return { id: value.id, version: value.version as number, values }
-}
-
-/**
  * 一条记录的写入字段：建新与更新共用，更新时允许只给一部分。
  *
  * @param kind - 记录类型。
@@ -571,6 +478,7 @@ export function assertRecordWritable(record: DomainRecord): void {
   const writable = WRITABLE[record.kind]
   const entry = record as unknown as Record<string, unknown>
   const system = new Set(['id', 'kind', 'schemaVersion', 'revision', 'createdAt', 'updatedAt', 'archived', 'deletedAt', 'lastEditedBy', 'stageHistory'])
+  if (record.kind === 'meeting') system.add('feedbackKeys')
   for (const key of Object.keys(entry)) {
     if (system.has(key)) continue
     if (!writable.includes(key)) fail(`记录不接受字段 ${key}`)
@@ -600,6 +508,11 @@ export function storedProblem(value: unknown): string | null {
   if (value.deletedAt !== undefined && (typeof value.deletedAt !== 'string' || Number.isNaN(Date.parse(value.deletedAt)))) return 'deletedAt 不合法'
   if (typeof value.title !== 'string' || value.title.trim() === '') return '缺少 title'
   if (value.kind === 'action' && (typeof value.status !== 'string' || !ACTION_STATUSES.includes(value.status as ActionStatus))) return 'status 不认识'
+  if (value.kind === 'meeting' && value.feedbackKeys !== undefined) {
+    const keys = value.feedbackKeys
+    if (!Array.isArray(keys) || keys.length !== meetingFeedback(typeof value.feedback === 'string' ? value.feedback : '').length ||
+      new Set(keys).size !== keys.length || keys.some(key => typeof key !== 'string' || !/^[a-zA-Z0-9_-]{1,64}$/.test(key))) return '组会反馈标识不合法'
+  }
   if (value.kind === 'literature') {
     if (typeof value.stage !== 'string' || !LITERATURE_STAGES.includes(value.stage as LiteratureStage)) return 'stage 不认识'
     const literature = literatureProblem(value)

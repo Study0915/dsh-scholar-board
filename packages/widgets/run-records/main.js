@@ -156,8 +156,6 @@
 
   function render() {
     var trashed = pure.viewRows(records, 'trash', '')
-    var trashTab = nodes.filters.querySelector('[data-filter="trash"]')
-    if (trashTab) trashTab.hidden = trashed.length === 0 && filter !== 'trash'
 
     var rows
     if (filter === 'archived') rows = pure.viewRows(records, 'archived', '')
@@ -262,7 +260,7 @@
   applyLabels()
   if (widget) widget.onProps(applyLabels)
   if (sc) {
-    feed = sc.bindRecords({
+    feed = sc.bindRecords({ views: nodes.filters,
       kind: 'run',
       onLoading: function () {
         card.dataset.state = 'loading'

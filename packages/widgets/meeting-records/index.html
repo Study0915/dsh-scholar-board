@@ -4,43 +4,26 @@
       <p class="t-data__kicker" data-field="kicker"></p>
       <h2 class="t-data__title" data-field="title">组会记录</h2>
     </div>
+    <div class="sc-chips sc-preview-hide" data-role="pages">
+      <button class="sc-chip" type="button" data-page="record" aria-pressed="true">会议记录</button>
+      <button class="sc-chip" type="button" data-page="review">进度回顾</button>
+      <button class="sc-chip" type="button" data-page="outline">下次提纲</button>
+    </div>
     <div class="sc-head-actions">
-      <button class="sc-btn sc-btn--ghost sc-preview-hide" type="button" data-action="carry" hidden>沿用准备</button>
       <button class="sc-btn sc-btn--ink sc-preview-hide t-pressable" type="button" data-action="create">+ 新建</button>
     </div>
   </header>
 
-  <div class="sc-chips sc-preview-hide" role="tablist" data-role="views">
-    <button class="sc-chip" type="button" role="tab" aria-selected="true" data-view="active">活跃</button>
-    <button class="sc-chip" type="button" role="tab" aria-selected="false" data-view="archived">归档</button>
-    <button class="sc-chip" type="button" role="tab" aria-selected="false" data-view="trash" hidden>回收站</button>
+  <div class="sc-chips sc-preview-hide" data-role="views">
+    <button class="sc-chip" type="button" aria-pressed="true" data-view="active">活跃</button>
+    <button class="sc-chip" type="button" aria-pressed="false" data-view="archived">归档</button>
+    <button class="sc-chip" type="button" aria-pressed="false" data-view="trash">回收站</button>
   </div>
 
   <div class="t-data__scroll mt__body">
-    <article class="sc-hero mt__hero" data-role="hero" hidden>
-      <div class="sc-hero__top">
-        <span class="sc-tag" data-role="hero-date"></span>
-        <span class="sc-count" data-role="hero-label">最新组会</span>
-      </div>
-      <button class="sc-hero__title" type="button" data-role="hero-title"></button>
-      <p class="sc-hero__sub" data-role="hero-snippet" hidden></p>
-      <div class="sc-hero__foot sc-preview-hide">
-        <span class="sc-count" data-role="hero-meta"></span>
-        <div class="sc-head-actions">
-          <button class="sc-btn sc-btn--xs" type="button" data-action="to-action">反馈转行动</button>
-          <button class="sc-btn sc-btn--xs sc-btn--ghost" type="button" data-action="hero-open">编辑详情</button>
-        </div>
-      </div>
-    </article>
-
-    <ul class="sc-list mt__list" data-role="list"></ul>
-
-    <div class="mt__note-wrap" data-role="note-wrap">
-      <p class="sc-empty" data-role="note">正在读取记录…</p>
-      <button class="sc-btn sc-preview-hide" type="button" data-action="retry" hidden>重试</button>
-    </div>
+    <div data-role="content"></div>
+    <button class="sc-btn sc-preview-hide" type="button" data-action="retry" hidden>重试</button>
   </div>
-
+  <div class="mt__footer sc-preview-hide" data-role="footer" hidden></div>
   <p class="sc-status" data-role="status" role="status" hidden></p>
-  <p class="w-sr" data-role="sr" aria-live="polite"></p>
 </div>

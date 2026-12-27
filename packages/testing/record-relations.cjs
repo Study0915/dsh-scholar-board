@@ -123,7 +123,13 @@ async function recordRelationsPass(page, check, options = {}) {
     const id = widget === 'research-records' ? card : await addInstance(page, widget)
     await centerInstance(page, id)
     const surface = await frameOf(page, `[data-instance="${id}"] iframe`)
-    await surface.locator(`[data-id="${record.id}"] button`).last().click()
+    if (widget === 'meeting-records') {
+      await surface.getByLabel('选择组会').selectOption(record.id)
+      await surface.getByRole('button', { name: '编辑会议', exact: true }).click()
+    } else {
+      // 右侧快捷操作可能是新建运行、记笔记等，点标题才始终编辑原记录。
+      await surface.getByText(data.title, { exact: true }).filter({ visible: true }).first().click()
+    }
     await drawer.waitFor()
     const relations = drawer.locator('.w-record-relations')
     await relations.locator('input[type="search"]').fill('Synthetic second reference')

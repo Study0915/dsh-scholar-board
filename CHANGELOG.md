@@ -6,6 +6,18 @@
 
 ## [Unreleased]
 
+[中文](#cn-unreleased) | [English](#en-unreleased)
+
+<h3 id="cn-unreleased">新增功能</h3>
+
+- 科研工作台把 14 个组件归入六张任务卡，保留原布局。组会反馈可逐条转为行动，勾选进度、说明与未决问题生成下次提纲草稿。工具箱支持分类搜索，记录抽屉按任务分区，修复历史记录加载与切换详情时的草稿丢失。
+- 首页查找可直达卡内功能、近期记录和指定编辑页。今日行动支持筛选、展开和补写完成说明。组会回顾可分组勾选，预览提纲后返回调整。保存记录或从详情返回时保留编辑页。
+
+<h3 id="en-unreleased">New Features</h3>
+
+- Research home groups 14 widgets into six task cards and retains previous layouts. Convert selected feedback into actions and prepare an agenda from progress, notes and open questions. Tools now supports search and filtering. Record editors gain sections, historical views and draft retention during detail navigation.
+- Search the home page for tools, recent records and specific editor sections. Filter and expand today’s actions, then add completion notes. Select meeting updates by group, preview the agenda and adjust selections. Save or return from details without losing the current editor section.
+
 ## [0.7.0] - 2026-12-27
 
 [中文](#cn-0.7.0) | [English](#en-0.7.0)

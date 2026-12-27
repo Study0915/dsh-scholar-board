@@ -4,8 +4,10 @@
  * 消除十余张科研卡片之间重复的订阅接入、日期倒计时、DOM 构造与抽屉打开胶水代码，
  * 让每张卡片只聚焦自己的视图与单步交互。
  */
-import type { BibtexSource, DomainRecord, RecordKind, RecordOpenMode, RecordsView } from '@dsh-scholar-board/contracts'
-import { dueDateString, formatBibtex, todayLocalIso } from '@dsh-scholar-board/contracts'
+import type { BibtexSource, DomainRecord, RecordKind, RecordOpenMode } from '@dsh-scholar-board/contracts'
+import { RECORDS_LIMITS, dueDateString, formatBibtex, meetingFeedback, todayLocalIso } from '@dsh-scholar-board/contracts'
+
+import { bindFeed, readAll } from './record-feed'
 
 const DAY_MS = 86_400_000
 
@@ -29,6 +31,9 @@ export interface RecordFeedBinding {
 }
 
 export interface ScholarRuntimeApi {
+  readonly relatedLimit: number
+  meetingFeedback: typeof meetingFeedback
+  readAll(query: object): ReturnType<typeof readAll>
   isZh(): boolean
   t(copy: Record<string, { zh: string, en: string }> | undefined, key: string, vars?: Record<string, string | number>): string
   open(args: ScholarOpenArgs): Promise<unknown>
@@ -37,6 +42,7 @@ export interface ScholarRuntimeApi {
   formatBibtex(record: BibtexSource): string
   el<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, text?: string): HTMLElementTagNameMap[K]
   bindRecords(options: {
+    views?: HTMLElement
     kind?: RecordKind
     onRecords(records: DomainRecord[], meta: { total: number, truncated: boolean }): void
     onError?(message: string): void
@@ -76,6 +82,9 @@ export function createScholarRuntime(deps: {
 
   return {
     isZh,
+    relatedLimit: RECORDS_LIMITS.related,
+    meetingFeedback,
+    readAll: query => readAll(deps, query),
     t(copy, key, vars) {
       let raw = deps.t(key)
       if (raw === key || raw === '') {
@@ -99,58 +108,6 @@ export function createScholarRuntime(deps: {
       if (text !== undefined) node.textContent = text
       return node
     },
-    bindRecords({ kind, onRecords, onError, onLoading, timeoutMs = 4000 }) {
-      let settled = false
-      let disposed = false
-      let timer: number | null = null
-
-      const emit = (payload: unknown): void => {
-        if (disposed || payload === null || typeof payload !== 'object') return
-        const view = payload as Partial<RecordsView>
-        if (!Array.isArray(view.records)) return
-        settled = true
-        if (timer !== null) {
-          window.clearTimeout(timer)
-          timer = null
-        }
-        const filtered = kind ? view.records.filter((r) => r.kind === kind) : view.records
-        onRecords(filtered, {
-          total: typeof view.total === 'number' ? view.total : filtered.length,
-          truncated: Boolean(view.truncated),
-        })
-      }
-
-      const refresh = async (extraQuery: Record<string, unknown> = {}): Promise<void> => {
-        if (disposed) return
-        if (!settled) onLoading?.()
-        try {
-          const query = kind ? { kind, ...extraQuery } : extraQuery
-          const view = await deps.call('widget-board:records.read', query)
-          emit(view)
-        } catch (error: unknown) {
-          if (!disposed) onError?.(error instanceof Error ? error.message : String(error))
-        }
-      }
-
-      const unsub = deps.onData(emit)
-      const initial = deps.getData()
-      if (initial !== undefined && initial !== null) {
-        emit(initial)
-      } else {
-        onLoading?.()
-        timer = window.setTimeout(() => {
-          if (!settled && !disposed) void refresh()
-        }, Math.min(timeoutMs, 1800))
-      }
-
-      return {
-        refresh,
-        destroy() {
-          disposed = true
-          unsub()
-          if (timer !== null) window.clearTimeout(timer)
-        },
-      }
-    },
+    bindRecords: options => bindFeed(deps, options),
   }
 }

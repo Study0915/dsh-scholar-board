@@ -4,6 +4,13 @@
       <p class="t-data__kicker" data-field="kicker"></p>
       <h2 class="t-data__title" data-field="title">科研总览</h2>
     </div>
+    <div class="ov__filters" role="group" data-role="today-filters" hidden>
+      <button type="button" data-today="all"></button>
+      <button type="button" data-today="overdue"></button>
+      <button type="button" data-today="today"></button>
+      <button type="button" data-today="blocked"></button>
+      <button type="button" data-today="unscheduled"></button>
+    </div>
     <div class="sc-head-actions">
       <button class="sc-btn sc-btn--ghost sc-preview-hide" type="button" data-action="export-ics">导出日历</button>
       <button class="sc-btn sc-btn--ghost sc-preview-hide" type="button" data-action="refresh">刷新</button>
@@ -28,10 +35,11 @@
 
   <div class="t-data__scroll ov__body">
     <section class="ov__sec" data-section="actions">
-      <div class="sc-section-head">
+      <div class="sc-section-head" data-role="action-heading">
         <h3 class="sc-section-title" data-role="label-actions">接下来做什么</h3>
+        <button type="button" class="sc-btn sc-btn--xs" data-action="expand-today" aria-controls="ov-actions" hidden></button>
       </div>
-      <ul class="sc-list ov__list" data-role="actions"></ul>
+      <ul class="sc-list ov__list" id="ov-actions" data-role="actions"></ul>
       <p class="sc-empty ov__empty" data-role="actions-empty">暂无待办。点「记一项」记录下一步。</p>
       <p class="sc-status" data-role="actions-more" hidden></p>
     </section>
@@ -54,7 +62,7 @@
     </div>
   </div>
 
-  <p class="sc-status" data-role="banner" role="status" hidden></p>
+  <div class="sc-status" data-role="banner" role="status" hidden></div>
 
   <div class="sc-input-bar sc-input-bar--foot" data-role="quick-form" role="group">
     <input

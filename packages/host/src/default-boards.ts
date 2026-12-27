@@ -1,11 +1,13 @@
 /**
- * 第一次启动的四块看板（D17）：面向日常科研的「日常科研」、面向学位与项目的「学业与项目」、
+ * 科研工作台（D37）和四块原布局（D17）：面向日常科研的「日常科研」、面向学位与项目的「学业与项目」、
  * 精选效率卡片的「效率工具」与按类别排开的「组件画廊」。
  *
- * 清单只写在这个文件里：「日常科研」排第一并在看板被删光后补上（D21），所有科研记录从空白开始。
+ * 工作台的任务清单来自共享契约。所有科研记录从空白开始。
  * 画廊把每个内置组件各铺一张，按类别分行，同一行的卡片同高。清单里的组件不在内置组件库里时
  * 抛出，不静默少铺（D11）。
  */
+import { randomUUID } from 'node:crypto'
+import { TASK_GROUPS } from '@dsh-scholar-board/contracts'
 import type { Arrangement, Board, BoardInstance, CardLayout } from '@dsh-scholar-board/contracts'
 import { POSITION_STEP_REM } from '@dsh-scholar-board/model'
 import type { WidgetRecord } from './library'
@@ -250,4 +252,19 @@ export function seedBoards(records: Map<string, WidgetRecord>): [Board, Board, B
     boardOf(TOOLS_BOARD_TITLE, records, TOOLS_BOARD),
     galleryBoard(records),
   ]
+}
+
+export function taskInstances(records: Map<string, WidgetRecord>, task: typeof TASK_GROUPS[number], layout: CardLayout): BoardInstance[] {
+  const id = randomUUID()
+  return task.widgets.map((widget, index) => ({
+    ...cardOf(builtinRecord(records, widget), layout, {}),
+    group: { id, template: 'tabs', side: index === 0 ? 'front' : 'back' },
+  }))
+}
+
+export function taskBoard(records: Map<string, WidgetRecord>): Board {
+  const instances = TASK_GROUPS.flatMap((task, index) => taskInstances(records, task, {
+    x: index % 2, y: Math.floor(index / 2) * 28, w: 1, h: index < 4 ? 26 : 22,
+  }))
+  return { ...emptyBoard('科研工作台'), taskHome: true, instances, arrangement: alignedArrangementOf(instances) }
 }

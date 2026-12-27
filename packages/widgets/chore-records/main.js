@@ -49,9 +49,6 @@
   }
   function render() {
     var zh = sc ? sc.isZh() : true
-    var trashed = pure.viewRows(records, 'trash', 'all', '')
-    var tt = nodes.views.querySelector('[data-view="trash"]')
-    if (tt) tt.hidden = trashed.length === 0 && view !== 'trash'
     var rows = pure.viewRows(records, view === 'done' ? 'active' : view, 'all', '')
     if (view === 'active') rows = rows.filter(function (r) { return r.status !== 'done' && r.status !== 'cancelled' })
     else if (view === 'done') rows = rows.filter(function (r) { return r.status === 'done' || r.status === 'cancelled' })
@@ -111,5 +108,5 @@
   })
   nodes.retry.addEventListener('click', function () { card.dataset.state = 'loading'; nodes.retry.hidden = true; if (feed) feed.refresh() })
   applyLabels(); if (widget) widget.onProps(applyLabels)
-  if (sc) feed = sc.bindRecords({ kind: 'chore', onLoading: function () { card.dataset.state = 'loading'; nodes.noteWrap.dataset.empty = 'true'; nodes.note.textContent = t('loading') }, onRecords: function (l) { records = l; card.dataset.state = 'ready'; render() }, onError: function (m) { card.dataset.state = 'failed'; nodes.noteWrap.dataset.empty = 'true'; nodes.note.textContent = t('failed') + (m ? '：' + m : ''); nodes.retry.hidden = false } })
+  if (sc) feed = sc.bindRecords({ views: nodes.views, kind: 'chore', onLoading: function () { card.dataset.state = 'loading'; nodes.noteWrap.dataset.empty = 'true'; nodes.note.textContent = t('loading') }, onRecords: function (l) { records = l; card.dataset.state = 'ready'; render() }, onError: function (m) { card.dataset.state = 'failed'; nodes.noteWrap.dataset.empty = 'true'; nodes.note.textContent = t('failed') + (m ? '：' + m : ''); nodes.retry.hidden = false } })
 })(typeof globalThis !== 'undefined' ? globalThis : this)

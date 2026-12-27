@@ -1,0 +1,8 @@
+{
+  "group": "new",
+  "at": "2026-12-27",
+  "order": 0,
+  "external": true,
+  "zh": "科研工作台把 14 个组件归入六张任务卡，保留原布局。组会反馈可逐条转为行动，勾选进度、说明与未决问题生成下次提纲草稿。工具箱支持分类搜索，记录抽屉按任务分区，修复历史记录加载与切换详情时的草稿丢失。",
+  "en": "Research home groups 14 widgets into six task cards and retains previous layouts. Convert selected feedback into actions and prepare an agenda from progress, notes and open questions. Tools now supports search and filtering. Record editors gain sections, historical views and draft retention during detail navigation."
+}

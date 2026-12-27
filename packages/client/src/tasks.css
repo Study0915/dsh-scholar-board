@@ -1,0 +1,178 @@
+/* 科研任务色只作定位，文字和控件对比度跟随宿主。 */
+.dsh-scholar-board__taskbar,
+.dsh-scholar-board__task > header,
+.dsh-scholar-board__task strong,
+.dsh-scholar-board__taskbar > div,
+.dsh-scholar-board__task [role="tablist"] {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dsh-scholar-board__taskbar {
+  position: sticky;
+  top: 0;
+  z-index: 12;
+  padding: 12px 0;
+  margin-bottom: 12px;
+  background: var(--dsw-alias-bg-base);
+  border-bottom: 1px solid color-mix(in srgb, currentColor 9%, transparent);
+  flex-wrap: wrap;
+}
+
+.dsh-scholar-board__taskbar strong {
+  margin-right: auto;
+  font-size: 16px;
+}
+
+.dsh-scholar-board__taskbar > div {
+  margin-right: auto;
+  overflow: auto;
+}
+
+.dsh-scholar-board__taskbar button,
+.dsh-scholar-board__taskbar select,
+.dsh-scholar-board__task [role="tab"] {
+  display: inline-flex;
+  flex: none;
+  gap: 6px;
+  align-items: center;
+  padding: 6px 10px;
+  border: none;
+  border-radius: 9px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--dsw-alias-label-secondary);
+  background: transparent;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.dsh-scholar-board__taskbar select {
+  width: 6.8em;
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-primary);
+}
+
+.dsh-scholar-board__taskbar button:hover,
+.dsh-scholar-board__task [role="tab"]:hover {
+  background: color-mix(in srgb, currentColor 7%, transparent);
+}
+
+.dsh-scholar-board__taskbar svg,
+.dsh-scholar-board__task svg {
+  color: color-mix(in srgb, var(--task) 80%, var(--dsw-alias-label-primary));
+}
+
+.dsh-scholar-board__taskbar button[aria-current],
+.dsh-scholar-board__task [role="tab"][aria-selected="true"] {
+  color: var(--dsw-alias-label-primary);
+  background: color-mix(in srgb, var(--task) 17%, var(--dsw-alias-bg-layer-1));
+  font-weight: 650;
+}
+
+.dsh-scholar-board__task {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  background: var(--dsw-alias-bg-layer-1);
+  container-type: inline-size;
+}
+
+.dsh-scholar-board__task:focus::after {
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--task);
+  border-radius: inherit;
+  pointer-events: none;
+  content: "";
+}
+
+.dsh-scholar-board__task > header {
+  box-sizing: border-box;
+  height: 64px;
+  padding: 0 18px;
+  border-top: 3px solid var(--task);
+  background: linear-gradient(105deg, color-mix(in srgb, var(--task) 12%, transparent), transparent);
+  justify-content: space-between;
+}
+
+.dsh-scholar-board__task strong {
+  white-space: nowrap;
+  font-size: 15px;
+}
+
+.dsh-scholar-board__task [role="tablist"] {
+  gap: 2px;
+  overflow-x: auto;
+}
+
+.dsh-scholar-board__task > div {
+  position: absolute;
+  inset: 64px 0 0;
+}
+
+@container (width < 420px) {
+  .dsh-scholar-board__task > header {
+    gap: 0;
+    padding: 3px 12px;
+    align-items: flex-start;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .dsh-scholar-board__task [role="tab"] { padding: 4px 8px; }
+  .dsh-scholar-board__task [role="tablist"] { max-width: 100%; }
+}
+
+.dsh-scholar-board:has(.dsh-scholar-board__taskbar) { container-type: inline-size; }
+@container (width < 1080px) {
+  .dsh-scholar-board__taskbar > div { order: 1; width: 100%; gap: 2px; }
+  .dsh-scholar-board__taskbar button { padding: 6px; }
+}
+
+.dsh-scholar-board__editor-pages {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.dsh-scholar-board__editor-pages [aria-pressed="true"] {
+  color: var(--dsw-alias-bg-base);
+  background: var(--dsw-alias-label-primary);
+}
+
+.dsh-scholar-board__tool-search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.dsh-scholar-board__tool-search :is(button, input) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 9px;
+  border: 1px solid color-mix(in srgb, var(--task, currentColor) 28%, transparent);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+}
+
+.dsh-scholar-board__tool-search input { flex: 1; min-width: 160px; }
+.dsh-scholar-board__tool-search button { cursor: pointer; }
+.dsh-scholar-board__tool-search svg { color: var(--task); }
+.dsh-scholar-board__tool-search button:hover,
+.dsh-scholar-board__tool-search [aria-pressed="true"] {
+  background: color-mix(in srgb, var(--task, currentColor) 11%, transparent);
+}
+
+.dsh-scholar-board__tool-backup {
+  margin: 10px 0 18px;
+  font-size: 13px;
+}
+.dsh-scholar-board__tool-backup summary { cursor: pointer; }

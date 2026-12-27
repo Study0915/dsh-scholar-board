@@ -90,7 +90,7 @@
     nodes.retry.textContent = t('retry')
     nodes.heroStart.textContent = zh ? '开始阅读' : 'Start reading'
     if (nodes.heroBibtex) nodes.heroBibtex.textContent = 'BibTeX'
-    nodes.heroOpen.textContent = zh ? '编辑详情' : 'Edit details'
+    nodes.heroOpen.textContent = zh ? '记笔记' : 'Take notes'
     nodes.dupMerge.textContent = zh ? '补全空字段' : 'Fill missing'
     nodes.dupOpen.textContent = zh ? '打开已有' : 'Open existing'
     nodes.quickInput.placeholder = zh ? '标题、DOI、arXiv 或 BibTeX，回车收录…' : 'Title, DOI, arXiv, or BibTeX…'
@@ -153,8 +153,6 @@
 
   function render() {
     var trashed = pure.viewRows(records, 'trash', '')
-    var trashTab = nodes.filters.querySelector('[data-filter="trash"]')
-    if (trashTab) trashTab.hidden = trashed.length === 0 && filter !== 'trash'
 
     var rows
     if (filter === 'archived') rows = pure.viewRows(records, 'archived', '')
@@ -215,7 +213,7 @@
   })
 
   nodes.heroOpen.addEventListener('click', function () {
-    if (heroRecord) openRecord(heroRecord.id, 'edit')
+    if (heroRecord) sc.open({ kind: 'literature', id: heroRecord.id, mode: 'edit', tab: 'notes' }).catch(function (err) { setStatus(err.message, 'error') })
   })
 
   if (nodes.heroBibtex) {
@@ -367,7 +365,7 @@
   applyLabels()
   if (widget) widget.onProps(applyLabels)
   if (sc) {
-    feed = sc.bindRecords({
+    feed = sc.bindRecords({ views: nodes.filters,
       kind: 'literature',
       onLoading: function () {
         card.dataset.state = 'loading'

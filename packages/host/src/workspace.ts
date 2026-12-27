@@ -10,7 +10,8 @@ import { mkdir, readFile, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { Board, BoardEvent, BoardInstance, WidgetMinBox } from '@dsh-scholar-board/contracts'
 import type { WidgetRecord } from './library'
-import { seedBoards } from './default-boards'
+import { TASK_GROUPS } from '@dsh-scholar-board/contracts'
+import { seedBoards, taskBoard } from './default-boards'
 import { createWriteQueue, writeJsonFile } from './disk'
 import { StaleRevisionError, emptyBoard, readBoard, withLayouts, writeBoard } from './state'
 
@@ -25,6 +26,7 @@ const NEW_TITLE = '未命名看板'
 
 /** `boards.json` 的形状：次序、当前选中，以及每块看板的文件名。 */
 export interface BoardIndex {
+  taskHomeCreated?: boolean
   version: number
   /** 当前选中的看板 id。 */
   active: string
@@ -180,6 +182,17 @@ export async function openWorkspace(
     if (!index.boards.includes(index.active)) index = { ...index, active: index.boards[0] as string }
   }
 
+  // 仅在完整的科研组件库可用时升级，最后原子替换索引，原有文件和次序不变。
+  if (!index.taskHomeCreated && TASK_GROUPS.every(task => task.widgets.every(id => records.get(id)?.source === 'builtin'))) {
+    const next = taskBoard(records)
+    await writeBoard(boardFileOf(home, next.id), next)
+    index = { ...index, taskHomeCreated: true, active: next.id, boards: [next.id, ...index.boards] }
+    try { await writeJsonFile(indexFile, index) } catch (error) {
+      await rm(boardFileOf(home, next.id), { force: true })
+      throw error
+    }
+    boards.set(next.id, next)
+  }
   let current: BoardIndex = index
   /** 写入队列：后一次看得到前一次的结果。 */
   const queue = createWriteQueue()
@@ -264,7 +277,7 @@ export async function openWorkspace(
         const empty = emptyBoard(wanted === undefined || wanted === '' ? nextTitle() : wanted)
         const next = initialize === undefined ? empty : initialize(empty)
         await writeBoard(boardFileOf(home, next.id), next)
-        const index = { version: INDEX_FORMAT, active: next.id, boards: [...current.boards, next.id] }
+        const index = { ...current, active: next.id, boards: [...current.boards, next.id] }
         try { await writeJsonFile(indexFile, index) } catch (error) {
           await rm(boardFileOf(home, next.id), { force: true })
           throw error
@@ -298,7 +311,7 @@ export async function openWorkspace(
         if (replacement !== undefined) boards.set(replacement.id, replacement)
         const kept = replacement === undefined ? rest : [replacement.id]
         current = {
-          version: INDEX_FORMAT,
+          ...current,
           active: kept.includes(current.active) ? current.active : kept[0] as string,
           boards: kept,
         }

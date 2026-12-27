@@ -35,9 +35,6 @@
   }
   function render() {
     var zh = sc ? sc.isZh() : true
-    var trashed = pure.viewRows(records, 'trash')
-    var tt = nodes.views.querySelector('[data-view="trash"]')
-    if (tt) tt.hidden = trashed.length === 0 && view !== 'trash'
     var rows = pure.viewRows(records, view)
     nodes.count.textContent = rows.length > 0 ? String(rows.length) : ''
     nodes.list.textContent = ''
@@ -90,5 +87,5 @@
   })
   nodes.retry.addEventListener('click', function () { card.dataset.state = 'loading'; nodes.retry.hidden = true; if (feed) feed.refresh() })
   applyLabels(); if (widget) widget.onProps(applyLabels)
-  if (sc) feed = sc.bindRecords({ kind: 'thesis', onLoading: function () { card.dataset.state = 'loading'; nodes.noteWrap.dataset.empty = 'true'; nodes.note.textContent = t('loading') }, onRecords: function (l) { records = l; card.dataset.state = 'ready'; render() }, onError: function (m) { card.dataset.state = 'failed'; nodes.noteWrap.dataset.empty = 'true'; nodes.note.textContent = t('failed') + (m ? '：' + m : ''); nodes.retry.hidden = false } })
+  if (sc) feed = sc.bindRecords({ views: nodes.views, kind: 'thesis', onLoading: function () { card.dataset.state = 'loading'; nodes.noteWrap.dataset.empty = 'true'; nodes.note.textContent = t('loading') }, onRecords: function (l) { records = l; card.dataset.state = 'ready'; render() }, onError: function (m) { card.dataset.state = 'failed'; nodes.noteWrap.dataset.empty = 'true'; nodes.note.textContent = t('failed') + (m ? '：' + m : ''); nodes.retry.hidden = false } })
 })(typeof globalThis !== 'undefined' ? globalThis : this)

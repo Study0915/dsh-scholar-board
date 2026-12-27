@@ -143,15 +143,15 @@ async function editorPass(page, check) {
   await page.locator('[data-dsh-scholar-board-slot-confirm]').click()
   const changed = await waitFor(async () => {
     const text = await page.locator('[data-dsh-scholar-board-slot="front"]').innerText().catch(() => '')
-    return text.includes('待办')
+    return text.includes('临时清单')
   })
   check('换槽之后正面换成待办', changed)
   await page.locator('[data-dsh-scholar-board-editor-done]').click()
   await page.waitForSelector('[data-dsh-scholar-board-editor]', { state: 'detached', timeout: 10000 })
 
   const group = `[data-instance="${groupId}"]`
-  await page.waitForSelector(`${group} iframe[title="待办"]`, { timeout: 30000 }).catch(() => null)
-  const front = await page.locator(`${group} iframe[title="待办"]`).count()
+  await page.waitForSelector(`${group} iframe[title="临时清单"]`, { timeout: 30000 }).catch(() => null)
+  const front = await page.locator(`${group} iframe[title="临时清单"]`).count()
   const back = await page.locator(`${group} iframe[title="今日运势"]`).count()
   check('组卡正面重挂成待办', front === 1)
   check('组卡背面仍是今日运势', back === 1)

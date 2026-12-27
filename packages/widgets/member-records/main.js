@@ -32,16 +32,13 @@
     var k = typeof props.kicker === 'string' ? props.kicker.trim() : ''
     nodes.kicker.textContent = k; nodes.kicker.hidden = !k
     nodes.create.textContent = '+ ' + t('new'); nodes.retry.textContent = t('retry')
-    var map = { active: zh ? '启用' : 'Enabled', disabled: zh ? '停用' : 'Disabled', trash: t('trash') }
+    var map = { archived: zh ? '归档' : 'Archived', active: zh ? '启用' : 'Enabled', disabled: zh ? '停用' : 'Disabled', trash: t('trash') }
     nodes.views.querySelectorAll('[data-view]').forEach(function (b) { b.textContent = map[b.dataset.view] || t(b.dataset.view) })
   }
   function render() {
     var zh = sc ? sc.isZh() : true
-    var trashed = pure.viewRows(records, 'trash')
-    var tt = nodes.views.querySelector('[data-view="trash"]')
-    if (tt) tt.hidden = trashed.length === 0 && view !== 'trash'
     var rows = pure.viewRows(records, view === 'disabled' ? 'active' : view).filter(function (r) {
-      if (view === 'trash') return true
+      if (view === 'trash' || view === 'archived') return true
       return view === 'disabled' ? !pure.enabledOf(r) : pure.enabledOf(r)
     })
     nodes.count.textContent = rows.length > 0 ? String(rows.length) : ''
@@ -81,5 +78,5 @@
   })
   nodes.retry.addEventListener('click', function () { card.dataset.state = 'loading'; nodes.retry.hidden = true; if (feed) feed.refresh() })
   applyLabels(); if (widget) widget.onProps(applyLabels)
-  if (sc) feed = sc.bindRecords({ kind: 'member', onLoading: function () { card.dataset.state = 'loading'; nodes.noteWrap.dataset.empty = 'true'; nodes.note.textContent = t('loading') }, onRecords: function (l) { records = l; card.dataset.state = 'ready'; render() }, onError: function (m) { card.dataset.state = 'failed'; nodes.noteWrap.dataset.empty = 'true'; nodes.note.textContent = t('failed') + (m ? '：' + m : ''); nodes.retry.hidden = false } })
+  if (sc) feed = sc.bindRecords({ views: nodes.views, kind: 'member', onLoading: function () { card.dataset.state = 'loading'; nodes.noteWrap.dataset.empty = 'true'; nodes.note.textContent = t('loading') }, onRecords: function (l) { records = l; card.dataset.state = 'ready'; render() }, onError: function (m) { card.dataset.state = 'failed'; nodes.noteWrap.dataset.empty = 'true'; nodes.note.textContent = t('failed') + (m ? '：' + m : ''); nodes.retry.hidden = false } })
 })(typeof globalThis !== 'undefined' ? globalThis : this)

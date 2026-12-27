@@ -1,8 +1,8 @@
 {
   "id": "chore-records",
   "title": {
-    "zh": "其他事务",
-    "en": "Other tasks"
+    "zh": "个人事务",
+    "en": "Errands"
   },
   "description": {
     "zh": "收纳不属于课程与论文的杂事：自定义类别、状态、期限、说明与材料，按期限从早到晚查看，可筛选逾期、七天内与无期限；完成与取消是两件事，完成之后可以归档。",
@@ -71,8 +71,8 @@
   },
   "text": {
     "title": {
-      "zh": "其他事务",
-      "en": "Other tasks"
+      "zh": "个人事务",
+      "en": "Errands"
     },
     "kicker": {
       "zh": "自定义类别，按期限查看",
@@ -111,7 +111,7 @@
       "en": "Retry"
     },
     "emptyActive": {
-      "zh": "还没有其他事务；点「新建」记下报销、体检、证件这类事情。",
+      "zh": "还没有个人事务；点「新建」记下报销、体检、证件这类事情。",
       "en": "No other tasks yet; use New to record errands such as reimbursements, checkups or documents."
     },
     "emptyArchived": {

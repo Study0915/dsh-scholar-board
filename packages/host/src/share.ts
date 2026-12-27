@@ -326,7 +326,7 @@ export function shareRoutes(context: RouteContext): Route[] {
         }
         if (cards.some(card => ![...used.values()].some(record => record.manifest.id === card.widget))) throw new Refusal(400, '看板含不可用组件，不能导出不完整备份')
         const media = await exportedMedia(routes, board)
-        const bytes = packBoard(board.title, cards, [...used.values()].map(embeddedOf), { media, ...(board.arrangement ? { arrangement: board.arrangement } : {}) })
+        const bytes = packBoard(board.title, cards, [...used.values()].map(embeddedOf), { media, ...(board.taskHome ? { taskHome: true } : {}), ...(board.arrangement ? { arrangement: board.arrangement } : {}) })
         response.writeHead(200, {
           'content-type': 'application/gzip',
           'content-disposition': `attachment; filename="${encodeURIComponent(board.title)}.dshboard"`,

@@ -1,6 +1,8 @@
+import { EditorPages } from './editor-pages'
 /**
  * 组会、行动项、毕业论文、横向项目、课程、事务与成员目录抽屉表单（D36）。
  */
+import { meetingFeedback } from '@dsh-scholar-board/contracts'
 import type { ReactNode } from 'react'
 import type {
   CourseTerm,
@@ -9,6 +11,7 @@ import type {
   ProjectDeliverable,
   ProjectMilestone,
   ProjectTask,
+  ThesisExperiment,
   ThesisChapter,
   ThesisMilestone,
 } from '@dsh-scholar-board/contracts'
@@ -74,17 +77,14 @@ export function MeetingEditor({ draft, patch, zh, disabled, recordId, onCreateAc
         onChange={(value) => patch({ feedback: value })}
       />
       {onCreateAction && recordId && feedbackText !== '' ? (
-        <div>
-          <button
-            type="button"
-            className="dsh-scholar-board__drawer-btn"
-            disabled={disabled}
-            onClick={() => void onCreateAction(feedbackText.split('\n')[0]!.slice(0, 120))}
-          >
-            {t('将反馈首行转为行动项', 'Create action from feedback')}
-          </button>
-        </div>
-      ) : null}
+        <details>
+          <summary>{t('逐条转为行动项', 'Create actions from feedback')}</summary>
+          {meetingFeedback(feedbackText, draft.feedbackKeys as string[] | undefined).map(row => (
+            <button type="button" className="dsh-scholar-board__drawer-btn" key={row.id} disabled={disabled}
+              onClick={() => void onCreateAction(row.text.slice(0, 180), row.id)}>+ {row.text}</button>
+          ))}
+        </details>
+      ) : <small>{t('每行一条，保存后可勾选转为行动项。', 'One per line. Save to create actions.')}</small>}
       <TextAreaField
         label={t('未决问题', 'Open questions')}
         value={String(draft.openQuestions ?? '')}
@@ -144,8 +144,9 @@ export function ActionEditor({ draft, patch, zh, disabled }: EditorSectionProps)
   )
 }
 
-export function ThesisEditor({ draft, patch, zh, disabled }: EditorSectionProps): ReactNode {
+export function ThesisEditor({ tab, onTabChange, draft, patch, zh, disabled }: EditorSectionProps): ReactNode {
   const t = (cn: string, en: string): string => (zh ? cn : en)
+  const experiments = Array.isArray(draft.experiments) ? draft.experiments as ThesisExperiment[] : []
   const chapters = Array.isArray(draft.chapters) ? (draft.chapters as ThesisChapter[]) : []
   const milestones = Array.isArray(draft.milestones) ? (draft.milestones as ThesisMilestone[]) : []
   const materials = Array.isArray(draft.materials) ? (draft.materials as MaterialRef[]) : []
@@ -160,113 +161,144 @@ export function ThesisEditor({ draft, patch, zh, disabled }: EditorSectionProps)
         fieldAttr="title-input"
         onChange={(value) => patch({ title: value })}
       />
-      <TextAreaField
-        label={t('核心研究问题', 'Core question')}
-        value={String(draft.question ?? '')}
-        disabled={disabled}
-        rows={2}
-        onChange={(value) => patch({ question: value })}
-      />
-
-      <section className="dsh-scholar-board__drawer-section">
-        <div className="dsh-scholar-board__drawer-subcard-head">
-          <h4 className="dsh-scholar-board__drawer-section-title">{t('章节进度', 'Chapters')}</h4>
-          <button
-            type="button"
-            className="dsh-scholar-board__drawer-btn"
+      <EditorPages initial={tab} onSelect={onTabChange}
+        labels={[['chapters', t('章节进度', 'Chapters')], ['experiments', t('待补实验', 'Experiments')], ['milestones', t('学位节点', 'Milestones')], ['materials', t('材料', 'Files')]]}>
+        <div className="dsh-scholar-board__drawer-form">
+          <TextAreaField
+            label={t('核心研究问题', 'Core question')}
+            value={String(draft.question ?? '')}
             disabled={disabled}
-            onClick={() => patch({ chapters: [...chapters, { id: uid('ch'), title: '', status: 'planned' }] })}
-          >
-            {t('新增章节', 'Add chapter')}
-          </button>
-        </div>
-        {chapters.map((chapter) => (
-          <div key={chapter.id} className="dsh-scholar-board__drawer-subcard">
-            <div className="dsh-scholar-board__drawer-row-2">
-              <TextField
-                label={t('章节名', 'Chapter')}
-                value={chapter.title}
-                disabled={disabled}
-                onChange={(value) => patch({ chapters: chapters.map((c) => (c.id === chapter.id ? { ...c, title: value } : c)) })}
-              />
-              <SelectField
-                label={t('状态', 'Status')}
-                value={chapter.status}
-                options={CHAPTER_STATUS}
-                disabled={disabled}
-                zh={zh}
-                onChange={(value) => patch({ chapters: chapters.map((c) => (c.id === chapter.id ? { ...c, status: value as ThesisChapter['status'] } : c)) })}
-              />
-            </div>
-            <button
-              type="button"
-              className="dsh-scholar-board__drawer-btn"
-              disabled={disabled}
-              onClick={() => patch({ chapters: chapters.filter((c) => c.id !== chapter.id) })}
-            >
-              {t('移除章节', 'Remove')}
-            </button>
-          </div>
-        ))}
-      </section>
+            rows={2}
+            onChange={(value) => patch({ question: value })}
+          />
 
-      <section className="dsh-scholar-board__drawer-section">
-        <div className="dsh-scholar-board__drawer-subcard-head">
-          <h4 className="dsh-scholar-board__drawer-section-title">{t('学位节点', 'Milestones')}</h4>
-          <button
-            type="button"
-            className="dsh-scholar-board__drawer-btn"
-            disabled={disabled}
-            onClick={() => patch({ milestones: [...milestones, { id: uid('ms'), label: '', status: 'todo' }] })}
-          >
-            {t('新增节点', 'Add milestone')}
-          </button>
-        </div>
-        {milestones.map((ms) => (
-          <div key={ms.id} className="dsh-scholar-board__drawer-subcard">
-            <div className="dsh-scholar-board__drawer-row-2">
-              <TextField
-                label={t('节点名称', 'Milestone')}
-                value={ms.label}
-                disabled={disabled}
-                placeholder={t('如 开题 / 盲审 / 答辩', 'e.g. Proposal / Defense')}
-                onChange={(value) => patch({ milestones: milestones.map((m) => (m.id === ms.id ? { ...m, label: value } : m)) })}
-              />
-              <DateField
-                label={t('日期', 'Due')}
-                due={ms.due}
-                disabled={disabled}
-                onChange={(due) => patch({ milestones: milestones.map((m) => (m.id === ms.id ? { ...m, due } : m)) })}
-              />
-            </div>
+          <section className="dsh-scholar-board__drawer-section">
             <div className="dsh-scholar-board__drawer-subcard-head">
-              <SelectField
-                label={t('状态', 'Status')}
-                value={ms.status}
-                options={ITEM_STATUS}
-                disabled={disabled}
-                zh={zh}
-                onChange={(value) => patch({ milestones: milestones.map((m) => (m.id === ms.id ? { ...m, status: value as ThesisMilestone['status'] } : m)) })}
-              />
+              <h4 className="dsh-scholar-board__drawer-section-title">{t('章节进度', 'Chapters')}</h4>
               <button
                 type="button"
                 className="dsh-scholar-board__drawer-btn"
                 disabled={disabled}
-                onClick={() => patch({ milestones: milestones.filter((m) => m.id !== ms.id) })}
+                onClick={() => patch({ chapters: [...chapters, { id: uid('ch'), title: '', status: 'planned' }] })}
               >
-                {t('移除', 'Remove')}
+                {t('新增章节', 'Add chapter')}
               </button>
             </div>
-          </div>
-        ))}
-      </section>
-
-      <MaterialsEditor materials={materials} onChange={(next) => patch({ materials: next })} disabled={disabled} zh={zh} />
+            {chapters.map((chapter) => (
+              <div key={chapter.id} className="dsh-scholar-board__drawer-subcard">
+                <div className="dsh-scholar-board__drawer-row-2">
+                  <TextField
+                    label={t('章节名', 'Chapter')}
+                    value={chapter.title}
+                    disabled={disabled}
+                    onChange={(value) => patch({ chapters: chapters.map((c) => (c.id === chapter.id ? { ...c, title: value } : c)) })}
+                  />
+                  <SelectField
+                    label={t('状态', 'Status')}
+                    value={chapter.status}
+                    options={CHAPTER_STATUS}
+                    disabled={disabled}
+                    zh={zh}
+                    onChange={(value) => patch({ chapters: chapters.map((c) => (c.id === chapter.id ? { ...c, status: value as ThesisChapter['status'] } : c)) })}
+                  />
+                </div>
+                <button
+                  type="button"
+                  className="dsh-scholar-board__drawer-btn"
+                  disabled={disabled}
+                  onClick={() => patch({ chapters: chapters.filter((c) => c.id !== chapter.id) })}
+                >
+                  {t('移除章节', 'Remove')}
+                </button>
+              </div>
+            ))}
+          </section>
+        </div>
+        <div className="dsh-scholar-board__drawer-form">
+          <button className="dsh-scholar-board__drawer-btn" type="button" disabled={disabled}
+            onClick={() => patch({ experiments: [...experiments, { id: uid('exp'), title: '', status: 'todo' }] })}>
+            {t('新增待补实验', 'Add experiment')}
+          </button>
+          {experiments.map(item => {
+            const change = (update: Partial<ThesisExperiment>): void =>
+              patch({ experiments: experiments.map(row => row.id === item.id ? { ...row, ...update } : row) })
+            return (
+              <div key={item.id} className="dsh-scholar-board__drawer-subcard">
+                <TextField label={t('实验名称', 'Experiment')} value={item.title} disabled={disabled}
+                  onChange={title => change({ title })} />
+                <SelectField label={t('状态', 'Status')} value={item.status} options={ITEM_STATUS} zh={zh} disabled={disabled}
+                  onChange={status => change({ status: status as ThesisExperiment['status'] })} />
+                <TextField label={t('方案', 'Plan')} value={item.plan ?? ''} disabled={disabled}
+                  onChange={plan => change({ plan })} />
+                <TextField label={t('备注', 'Notes')} value={item.note ?? ''} disabled={disabled}
+                  onChange={note => change({ note })} />
+                <button type="button" className="dsh-scholar-board__drawer-btn" disabled={disabled}
+                  onClick={() => patch({ experiments: experiments.filter(row => row.id !== item.id) })}>{t('移除', 'Remove')}</button>
+              </div>
+            )
+          })}
+        </div>
+        <div className="dsh-scholar-board__drawer-form">
+          <section className="dsh-scholar-board__drawer-section">
+            <div className="dsh-scholar-board__drawer-subcard-head">
+              <h4 className="dsh-scholar-board__drawer-section-title">{t('学位节点', 'Milestones')}</h4>
+              <button
+                type="button"
+                className="dsh-scholar-board__drawer-btn"
+                disabled={disabled}
+                onClick={() => patch({ milestones: [...milestones, { id: uid('ms'), label: '', status: 'todo' }] })}
+              >
+                {t('新增节点', 'Add milestone')}
+              </button>
+            </div>
+            {milestones.map((ms) => (
+              <div key={ms.id} className="dsh-scholar-board__drawer-subcard">
+                <div className="dsh-scholar-board__drawer-row-2">
+                  <TextField
+                    label={t('节点名称', 'Milestone')}
+                    value={ms.label}
+                    disabled={disabled}
+                    placeholder={t('如 开题 / 盲审 / 答辩', 'e.g. Proposal / Defense')}
+                    onChange={(value) => patch({ milestones: milestones.map((m) => (m.id === ms.id ? { ...m, label: value } : m)) })}
+                  />
+                  <DateField
+                    label={t('日期', 'Due')}
+                    due={ms.due}
+                    disabled={disabled}
+                    onChange={(due) => patch({ milestones: milestones.map((m) => (m.id === ms.id ? { ...m, due } : m)) })}
+                  />
+                </div>
+                <div className="dsh-scholar-board__drawer-subcard-head">
+                  <SelectField
+                    label={t('状态', 'Status')}
+                    value={ms.status}
+                    options={ITEM_STATUS}
+                    disabled={disabled}
+                    zh={zh}
+                    onChange={(value) => patch({ milestones: milestones.map((m) => (m.id === ms.id ? { ...m, status: value as ThesisMilestone['status'] } : m)) })}
+                  />
+                  <button
+                    type="button"
+                    className="dsh-scholar-board__drawer-btn"
+                    disabled={disabled}
+                    onClick={() => patch({ milestones: milestones.filter((m) => m.id !== ms.id) })}
+                  >
+                    {t('移除', 'Remove')}
+                  </button>
+                </div>
+              </div>
+            ))}
+          </section>
+        </div>
+        <div className="dsh-scholar-board__drawer-form">
+          <MaterialsEditor materials={materials} onChange={(next) => patch({ materials: next })} disabled={disabled} zh={zh} />
+        </div>
+      </EditorPages>
     </div>
   )
 }
 
-export function ProjectEditor({ draft, patch, zh, disabled }: EditorSectionProps): ReactNode {
+export function ProjectEditor({ tab, onTabChange, draft, patch, zh, disabled }: EditorSectionProps): ReactNode {
   const t = (cn: string, en: string): string => (zh ? cn : en)
   const tasks = Array.isArray(draft.tasks) ? (draft.tasks as ProjectTask[]) : []
   const deliverables = Array.isArray(draft.deliverables) ? (draft.deliverables as ProjectDeliverable[]) : []
@@ -283,155 +315,163 @@ export function ProjectEditor({ draft, patch, zh, disabled }: EditorSectionProps
         fieldAttr="title-input"
         onChange={(value) => patch({ title: value })}
       />
-      <TextAreaField
-        label={t('需求摘要', 'Summary')}
-        value={String(draft.summary ?? '')}
-        disabled={disabled}
-        rows={3}
-        onChange={(value) => patch({ summary: value })}
-      />
-
-      <section className="dsh-scholar-board__drawer-section">
-        <div className="dsh-scholar-board__drawer-subcard-head">
-          <h4 className="dsh-scholar-board__drawer-section-title">{t('负责事项', 'Tasks')}</h4>
-          <button
-            type="button"
-            className="dsh-scholar-board__drawer-btn"
+      <EditorPages initial={tab} onSelect={onTabChange}
+        labels={[['overview', t('项目概览', 'Overview')], ['tasks', t('负责事项', 'Tasks')], ['delivery', t('交付与验收', 'Delivery')], ['materials', t('材料', 'Files')]]}>
+        <div className="dsh-scholar-board__drawer-form">
+          <TextAreaField
+            label={t('需求摘要', 'Summary')}
+            value={String(draft.summary ?? '')}
             disabled={disabled}
-            onClick={() => patch({ tasks: [...tasks, { id: uid('pt'), title: '', status: 'todo' }] })}
-          >
-            {t('新增事项', 'Add task')}
-          </button>
+            rows={3}
+            onChange={(value) => patch({ summary: value })}
+          />
         </div>
-        {tasks.map((task) => (
-          <div key={task.id} className="dsh-scholar-board__drawer-subcard">
-            <div className="dsh-scholar-board__drawer-row-2">
-              <TextField
-                label={t('事项', 'Task')}
-                value={task.title}
-                disabled={disabled}
-                onChange={(value) => patch({ tasks: tasks.map((x) => (x.id === task.id ? { ...x, title: value } : x)) })}
-              />
-              <SelectField
-                label={t('状态', 'Status')}
-                value={task.status}
-                options={PROJECT_TASK_STATUS}
-                disabled={disabled}
-                zh={zh}
-                onChange={(value) => patch({ tasks: tasks.map((x) => (x.id === task.id ? { ...x, status: value as ProjectTask['status'] } : x)) })}
-              />
-            </div>
+        <div className="dsh-scholar-board__drawer-form">
+          <section className="dsh-scholar-board__drawer-section">
             <div className="dsh-scholar-board__drawer-subcard-head">
-              <DateField
-                label={t('期限', 'Due')}
-                due={task.due}
-                disabled={disabled}
-                onChange={(due) => patch({ tasks: tasks.map((x) => (x.id === task.id ? { ...x, due } : x)) })}
-              />
+              <h4 className="dsh-scholar-board__drawer-section-title">{t('负责事项', 'Tasks')}</h4>
               <button
                 type="button"
                 className="dsh-scholar-board__drawer-btn"
                 disabled={disabled}
-                onClick={() => patch({ tasks: tasks.filter((x) => x.id !== task.id) })}
+                onClick={() => patch({ tasks: [...tasks, { id: uid('pt'), title: '', status: 'todo' }] })}
               >
-                {t('移除', 'Remove')}
+                {t('新增事项', 'Add task')}
               </button>
             </div>
-          </div>
-        ))}
-      </section>
-
-      <section className="dsh-scholar-board__drawer-section">
-        <div className="dsh-scholar-board__drawer-subcard-head">
-          <h4 className="dsh-scholar-board__drawer-section-title">{t('交付物', 'Deliverables')}</h4>
-          <button
-            type="button"
-            className="dsh-scholar-board__drawer-btn"
-            disabled={disabled}
-            onClick={() => patch({ deliverables: [...deliverables, { id: uid('del'), name: '', version: 'v1.0', status: 'draft' }] })}
-          >
-            {t('新增交付物', 'Add deliverable')}
-          </button>
+            {tasks.map((task) => (
+              <div key={task.id} className="dsh-scholar-board__drawer-subcard">
+                <div className="dsh-scholar-board__drawer-row-2">
+                  <TextField
+                    label={t('事项', 'Task')}
+                    value={task.title}
+                    disabled={disabled}
+                    onChange={(value) => patch({ tasks: tasks.map((x) => (x.id === task.id ? { ...x, title: value } : x)) })}
+                  />
+                  <SelectField
+                    label={t('状态', 'Status')}
+                    value={task.status}
+                    options={PROJECT_TASK_STATUS}
+                    disabled={disabled}
+                    zh={zh}
+                    onChange={(value) => patch({ tasks: tasks.map((x) => (x.id === task.id ? { ...x, status: value as ProjectTask['status'] } : x)) })}
+                  />
+                </div>
+                <div className="dsh-scholar-board__drawer-subcard-head">
+                  <DateField
+                    label={t('期限', 'Due')}
+                    due={task.due}
+                    disabled={disabled}
+                    onChange={(due) => patch({ tasks: tasks.map((x) => (x.id === task.id ? { ...x, due } : x)) })}
+                  />
+                  <button
+                    type="button"
+                    className="dsh-scholar-board__drawer-btn"
+                    disabled={disabled}
+                    onClick={() => patch({ tasks: tasks.filter((x) => x.id !== task.id) })}
+                  >
+                    {t('移除', 'Remove')}
+                  </button>
+                </div>
+              </div>
+            ))}
+          </section>
         </div>
-        {deliverables.map((item) => (
-          <div key={item.id} className="dsh-scholar-board__drawer-subcard">
-            <div className="dsh-scholar-board__drawer-row-2">
-              <TextField
-                label={t('名称', 'Name')}
-                value={item.name}
-                disabled={disabled}
-                onChange={(value) => patch({ deliverables: deliverables.map((d) => (d.id === item.id ? { ...d, name: value } : d)) })}
-              />
-              <TextField
-                label={t('版本', 'Version')}
-                value={item.version}
-                disabled={disabled}
-                onChange={(value) => patch({ deliverables: deliverables.map((d) => (d.id === item.id ? { ...d, version: value } : d)) })}
-              />
-            </div>
+        <div className="dsh-scholar-board__drawer-form">
+          <section className="dsh-scholar-board__drawer-section">
             <div className="dsh-scholar-board__drawer-subcard-head">
-              <SelectField
-                label={t('状态', 'Status')}
-                value={item.status}
-                options={DELIVERABLE_STATUS}
-                disabled={disabled}
-                zh={zh}
-                onChange={(value) => patch({ deliverables: deliverables.map((d) => (d.id === item.id ? { ...d, status: value as ProjectDeliverable['status'] } : d)) })}
-              />
+              <h4 className="dsh-scholar-board__drawer-section-title">{t('交付物', 'Deliverables')}</h4>
               <button
                 type="button"
                 className="dsh-scholar-board__drawer-btn"
                 disabled={disabled}
-                onClick={() => patch({ deliverables: deliverables.filter((d) => d.id !== item.id) })}
+                onClick={() => patch({ deliverables: [...deliverables, { id: uid('del'), name: '', version: 'v1.0', status: 'draft' }] })}
               >
-                {t('移除', 'Remove')}
+                {t('新增交付物', 'Add deliverable')}
               </button>
             </div>
-          </div>
-        ))}
-      </section>
+            {deliverables.map((item) => (
+              <div key={item.id} className="dsh-scholar-board__drawer-subcard">
+                <div className="dsh-scholar-board__drawer-row-2">
+                  <TextField
+                    label={t('名称', 'Name')}
+                    value={item.name}
+                    disabled={disabled}
+                    onChange={(value) => patch({ deliverables: deliverables.map((d) => (d.id === item.id ? { ...d, name: value } : d)) })}
+                  />
+                  <TextField
+                    label={t('版本', 'Version')}
+                    value={item.version}
+                    disabled={disabled}
+                    onChange={(value) => patch({ deliverables: deliverables.map((d) => (d.id === item.id ? { ...d, version: value } : d)) })}
+                  />
+                </div>
+                <div className="dsh-scholar-board__drawer-subcard-head">
+                  <SelectField
+                    label={t('状态', 'Status')}
+                    value={item.status}
+                    options={DELIVERABLE_STATUS}
+                    disabled={disabled}
+                    zh={zh}
+                    onChange={(value) => patch({ deliverables: deliverables.map((d) => (d.id === item.id ? { ...d, status: value as ProjectDeliverable['status'] } : d)) })}
+                  />
+                  <button
+                    type="button"
+                    className="dsh-scholar-board__drawer-btn"
+                    disabled={disabled}
+                    onClick={() => patch({ deliverables: deliverables.filter((d) => d.id !== item.id) })}
+                  >
+                    {t('移除', 'Remove')}
+                  </button>
+                </div>
+              </div>
+            ))}
+          </section>
 
-      <section className="dsh-scholar-board__drawer-section">
-        <div className="dsh-scholar-board__drawer-subcard-head">
-          <h4 className="dsh-scholar-board__drawer-section-title">{t('验收节点', 'Milestones')}</h4>
-          <button
-            type="button"
-            className="dsh-scholar-board__drawer-btn"
-            disabled={disabled}
-            onClick={() => patch({ milestones: [...milestones, { id: uid('pm'), label: '', status: 'todo' }] })}
-          >
-            {t('新增节点', 'Add milestone')}
-          </button>
-        </div>
-        {milestones.map((ms) => (
-          <div key={ms.id} className="dsh-scholar-board__drawer-subcard">
-            <div className="dsh-scholar-board__drawer-row-2">
-              <TextField
-                label={t('节点', 'Milestone')}
-                value={ms.label}
+          <section className="dsh-scholar-board__drawer-section">
+            <div className="dsh-scholar-board__drawer-subcard-head">
+              <h4 className="dsh-scholar-board__drawer-section-title">{t('验收节点', 'Milestones')}</h4>
+              <button
+                type="button"
+                className="dsh-scholar-board__drawer-btn"
                 disabled={disabled}
-                onChange={(value) => patch({ milestones: milestones.map((m) => (m.id === ms.id ? { ...m, label: value } : m)) })}
-              />
-              <DateField
-                label={t('日期', 'Due')}
-                due={ms.due}
-                disabled={disabled}
-                onChange={(due) => patch({ milestones: milestones.map((m) => (m.id === ms.id ? { ...m, due } : m)) })}
-              />
+                onClick={() => patch({ milestones: [...milestones, { id: uid('pm'), label: '', status: 'todo' }] })}
+              >
+                {t('新增节点', 'Add milestone')}
+              </button>
             </div>
-            <button
-              type="button"
-              className="dsh-scholar-board__drawer-btn"
-              disabled={disabled}
-              onClick={() => patch({ milestones: milestones.filter((m) => m.id !== ms.id) })}
-            >
-              {t('移除', 'Remove')}
-            </button>
-          </div>
-        ))}
-      </section>
-
-      <MaterialsEditor materials={materials} onChange={(next) => patch({ materials: next })} disabled={disabled} zh={zh} />
+            {milestones.map((ms) => (
+              <div key={ms.id} className="dsh-scholar-board__drawer-subcard">
+                <div className="dsh-scholar-board__drawer-row-2">
+                  <TextField
+                    label={t('节点', 'Milestone')}
+                    value={ms.label}
+                    disabled={disabled}
+                    onChange={(value) => patch({ milestones: milestones.map((m) => (m.id === ms.id ? { ...m, label: value } : m)) })}
+                  />
+                  <DateField
+                    label={t('日期', 'Due')}
+                    due={ms.due}
+                    disabled={disabled}
+                    onChange={(due) => patch({ milestones: milestones.map((m) => (m.id === ms.id ? { ...m, due } : m)) })}
+                  />
+                </div>
+                <button
+                  type="button"
+                  className="dsh-scholar-board__drawer-btn"
+                  disabled={disabled}
+                  onClick={() => patch({ milestones: milestones.filter((m) => m.id !== ms.id) })}
+                >
+                  {t('移除', 'Remove')}
+                </button>
+              </div>
+            ))}
+          </section>
+        </div>
+        <div className="dsh-scholar-board__drawer-form">
+          <MaterialsEditor materials={materials} onChange={(next) => patch({ materials: next })} disabled={disabled} zh={zh} />
+        </div>
+      </EditorPages>
     </div>
   )
 }
