@@ -304,16 +304,16 @@ export function BoardPage({ context }: BoardPageProps): ReactNode {
     apply(await deleteBoardById(id))
   }, [activeBoard, apply, closeEditor, editor])
 
-  /** 加一张翻面组（D19）：两张卡的落点相同；加完直接打开槽条，让用户挑两面（D27）。 */
-  const addGroupCard = useCallback((layout?: CardLayout, task?: string): Promise<string | null> => {
+  /** 加一个翻面组（D19）：两张卡的落点相同；加完直接打开槽条，让用户挑两面（D27）。 */
+  const addGroupCard = useCallback((layout?: CardLayout): Promise<string | null> => {
     if (busyRef.current || activeBoard === null) return Promise.resolve(null)
     busyRef.current = true
     setBusy(true)
-    return addGroup(activeBoard.id, layout, task).then(({ id, snapshot: next }) => {
+    return addGroup(activeBoard.id, layout).then(({ id, snapshot: next }) => {
       apply(next)
       setLibraryOpen(false)
       returnFocusRef.current = null
-      if (!task) setEditor({ kind: 'group', id })
+      setEditor({ kind: 'group', id })
       return id
     }, (error: Error) => {
       setFailure(error.message)
@@ -325,10 +325,6 @@ export function BoardPage({ context }: BoardPageProps): ReactNode {
   }, [activeBoard, apply])
 
   const onAdd = useCallback((id: string) => {
-    if (id.startsWith('task:')) {
-      void addGroupCard(undefined, id.slice(5))
-      return
-    }
     if (id === FLIP_GROUP_ID) {
       void addGroupCard()
       return
@@ -541,7 +537,8 @@ export function BoardPage({ context }: BoardPageProps): ReactNode {
   else if (snapshot === null) body = <div className="dsh-scholar-board__notice">{t('loading')}</div>
 
   return (
-    <TaskNavigationProvider>
+    <TaskNavigationProvider board={activeBoard} widgets={snapshot?.widgets} shell={shellRef} apply={apply}
+      busy={busy} closeLibrary={() => setLibraryOpen(false)}>
       <div
         ref={shellRef}
         className="dsh-scholar-board"

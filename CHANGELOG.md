@@ -6,6 +6,16 @@
 
 ## [Unreleased]
 
+[中文](#cn-unreleased) | [English](#en-unreleased)
+
+<h3 id="cn-unreleased">新增功能</h3>
+
+- 工具箱将番茄钟、清单、月历、用量、代码仓库等 34 张内置卡归入 11 个组合。首页可查找工具并打开对应标签。已有单卡可就地合并或拆分，保留已保存的内容和设置。六张科研卡和原布局继续可用。
+
+<h3 id="en-unreleased">New Features</h3>
+
+- Tools organizes 34 built-in widgets into 11 groups for focus, calendars, usage, repositories and more. Home search opens the matching tab. Combine or split individual cards while keeping saved content and settings. The six research cards and original layouts remain available.
+
 ## [0.8.0] - 2026-12-27
 
 [中文](#cn-0.8.0) | [English](#en-0.8.0)
