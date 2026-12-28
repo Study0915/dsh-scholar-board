@@ -5,7 +5,9 @@
  * 再按两个槽当前组件的最小盒子把共享盒子抬一次。写入走工作区唯一的写入链，推一整份新快照。
  */
 import type { GroupAddRequest, GroupSide, GroupSlotRequest } from '@dsh-scholar-board/contracts'
-import { FLIP_GROUP_FRONT, FLIP_GROUP_BACK, TASK_GROUPS, GROUP_SIDES } from '@dsh-scholar-board/contracts'
+import { FLIP_GROUP_FRONT, FLIP_GROUP_BACK, CARD_GROUPS, GROUP_SIDES } from '@dsh-scholar-board/contracts'
+import { nextCardLayout } from '@dsh-scholar-board/model'
+import { organizeTools } from './tool-groups'
 import { readJson } from './body'
 import { isRecord } from './guards'
 import { Refusal } from './refusal'
@@ -19,13 +21,18 @@ import { groupUnitOf, withGroupSlotReplaced, withArrangementUnits, withGroupAdde
 export async function addGroupToBoard(context: RouteContext, boardId: string, wanted: GroupAddRequest): Promise<string> {
   let id = ''
   await context.workspace.save(boardId, current => {
+    if (wanted.organize !== undefined) {
+      const result = organizeTools(current, wanted, context.records)
+      id = result.id
+      return result.board
+    }
     let board
     if (wanted.task !== undefined) {
-      const task = TASK_GROUPS.find(item => item.id === wanted.task)
+      const task = CARD_GROUPS.find(item => item.id === wanted.task)
       if (!task || task.widgets.some(widget => context.records.get(widget)?.source !== 'builtin')) {
         throw new Refusal(400, '任务分组不存在或组件不完整')
       }
-      const items = taskInstances(context.records, task, wanted.layout ?? { x: 0, y: 0, w: 1, h: 26 })
+      const items = taskInstances(context.records, task, wanted.layout ?? nextCardLayout(current.instances, { w: 1, h: 26 }))
       id = items[0]!.group!.id
       board = { ...current, instances: [...current.instances, ...items] }
     } else {
