@@ -22,7 +22,7 @@ export interface BoardCompatibility {
 
 /** 看板的兼容表；看板版本与 DSH 下限随根 `package.json` 一起改。 */
 export const BOARD_COMPATIBILITY: BoardCompatibility = Object.freeze({
-  boardVersion: '0.8.0',
+  boardVersion: '0.8.1',
   serviceApiVersions: WIDGET_BOARD_SUPPORTED_API_VERSIONS,
   features: WIDGET_BOARD_FEATURES,
   dsh: '>=0.2.3-alpha.4',
