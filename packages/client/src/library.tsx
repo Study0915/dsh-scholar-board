@@ -4,7 +4,7 @@
  * 缩略画面与网格本身住在 `widget-grid.tsx`，卡片设置弹窗的换槽也用同一份；这里只剩导入导出、
  * 头部与关闭。面板从底部上拉，关着时由 `open` 停在虚化下沉的关态（D10）。
  */
-import { useState } from 'react'
+import { useContext, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent, ReactNode } from 'react'
 import type { MarketListing, MarketSectionSnapshot, WidgetLibraryEntry, WidgetSummary } from '@dsh-scholar-board/contracts'
 import { TASK_GROUPS, libraryImportPath, libraryMarketInstallPath } from '@dsh-scholar-board/contracts'
@@ -14,6 +14,9 @@ import { BoardError, failureOf } from './snapshot'
 import type { FrameHost } from './frame-host'
 import type { ShellTheme } from './theme'
 import { RecordsExchange } from './records-exchange'
+import { toolFor, toolMatches } from './tool-catalog'
+import { ToolNavigation } from './task-navigation'
+import { ToolShelf } from './tool-shelf'
 import { WidgetGrid } from './widget-grid'
 
 /** 组件库整窗要画的东西。 */
@@ -105,23 +108,26 @@ export function LibraryPanel({
   onCreate,
 }: LibraryPanelProps): ReactNode {
   const zh = isChinese()
+  const tools = useContext(ToolNavigation)
+  const [grouped, setGrouped] = useState(!!tools?.board.taskHome)
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState('all')
   const groups = [
     ['all', '全部', 'All'], ['research', '科研', 'Research'], ['campus', '课程与个人', 'Campus & personal'],
-    ['utility', '效率工具', 'Utilities'], ['data', '数据与展示', 'Data & display'],
+    ['utility', '效率工具', 'Utilities'], ['data', '数据与开发', 'Data & code'], ['display', '内容与动效', 'Content & effects'],
   ]
   const keyword = query.trim().toLowerCase()
   const visible = entries.filter(entry => {
     const task = TASK_GROUPS.find(group => group.widgets.includes(entry.id))
-    const group = task ? 'research'
-      : ['course-records', 'chore-records', 'todo'].includes(entry.id) ? 'campus'
-        : ['clock', 'calendar', 'fortune', 'year-progress', 'weather', 'pomodoro', 'links', 'countdown', 'light-switch', 'flip-group'].includes(entry.id) ? 'utility' : 'data'
-    const alias = entry.id === 'todo' ? '待办' : entry.id === 'chore-records' ? '其他事务' : ''
+    const tool = toolFor(entry.id)
+    const group = task ? 'research' : tool?.category ?? (entry.id === 'flip-group' ? 'utility' : 'data')
+    const aliasMatch = tool && toolMatches(tool, tool.widgets.indexOf(entry.id), keyword, widgets[entry.id])
     const words = [entry.id, entry.title.zh, entry.title.en, entry.description?.zh, entry.description?.en,
-      task?.zh, task?.en, task?.labels.join(' '), alias].join(' ').toLowerCase()
-    return (category === 'all' || category === group) && words.includes(keyword)
+      task?.zh, task?.en, task?.labels.join(' ')].join(' ').toLowerCase()
+    return (category === 'all' || category === group) && (aliasMatch || words.includes(keyword))
   })
+  const research = TASK_GROUPS.filter(task => task.widgets.every(id => widgets[id]?.source === 'builtin') &&
+    visible.some(entry => task.widgets.includes(entry.id)))
   /** 导入的失败原因：画在头部，不把整个面板换成错误页。 */
   const [importError, setImportError] = useState<string | null>(null)
   /** 同名不同内容的导入：等用户决定要不要覆盖（D8 的冲突协议下半段）。 */
@@ -167,8 +173,10 @@ export function LibraryPanel({
     >
       <header className="dsh-scholar-board__library-head">
         <div>
-          <h2 className="dsh-scholar-board__library-title">{t('library')}</h2>
-          <p className="dsh-scholar-board__library-hint">{t('libraryHint')}</p>
+          <h2 className="dsh-scholar-board__library-title">{grouped ? (zh ? '工具箱' : 'Tools') : t('library')}</h2>
+          <p className="dsh-scholar-board__library-hint">{grouped
+            ? (zh ? '每组工具只占一张卡，切换标签即可继续使用。' : 'Select a tab to open its tool. Each group uses one space.')
+            : t('libraryHint')}</p>
           {importError === null ? null : <p className="dsh-scholar-board__library-error" role="status">{importError}</p>}
           {conflict === null ? null : (
             <p className="dsh-scholar-board__library-error" role="status">
@@ -219,21 +227,27 @@ export function LibraryPanel({
       <div className="dsh-scholar-board__library-body">
         {marketError === null ? null : <p className="dsh-scholar-board__library-error" role="status">{marketError}</p>}
         <div className="dsh-scholar-board__tool-search">
+          {tools && <>
+            <button type="button" data-tool-mode="groups" aria-pressed={grouped} onClick={() => setGrouped(true)}>{zh ? '组合卡' : 'Groups'}</button>
+            <button type="button" data-tool-mode="single" aria-pressed={!grouped} onClick={() => setGrouped(false)}>{zh ? '单卡' : 'Cards'}</button>
+          </>}
           <input type="search" value={query} onChange={event => setQuery(event.target.value)}
             aria-label={zh ? '搜索工具' : 'Search tools'} placeholder={zh ? '搜索卡片、功能或旧名称' : 'Search cards or features'} />
           {groups.map(([id, cn, en]) => (
             <button key={id} type="button" aria-pressed={category === id} onClick={() => setCategory(id)}>{zh ? cn : en}</button>
           ))}
         </div>
-        {(category === 'all' || category === 'research') && (
+        {grouped && tools && research.length > 0 && (
           <div className="dsh-scholar-board__tool-search">
-            {TASK_GROUPS.filter(task => task.widgets.every(id => widgets[id]) && visible.some(entry => task.widgets.includes(entry.id))).map(task =>
-              <button type="button" disabled={busy} key={task.id} style={taskStyle(task.id)} data-add-task={task.id}
-                onClick={() => onAdd('task:' + task.id)}>
-                <TaskIcon id={task.id} />+ {zh ? task.zh : task.en}
+            {research.map(task =>
+              <button type="button" disabled={tools.busy} key={task.id} style={taskStyle(task.id)} data-add-task={task.id}
+                onClick={() => tools.open(task)}>
+                <TaskIcon id={task.id} />{tools.board.instances.some(i => i.group?.template === 'tabs' && i.widget === task.widgets[0])
+                  ? '' : '＋ '}{zh ? task.zh : task.en}
               </button>)}
           </div>
         )}
+        {grouped && <ToolShelf category={category} keyword={keyword} hasResearch={research.length > 0} />}
         {(category === 'all' || category === 'campus') && !keyword &&
           <p className="dsh-scholar-board__library-section-hint">{zh
             ? '科研任务用「行动项」关联组会。随手记用「临时清单」，报销、证件等用「个人事务」。'
@@ -242,7 +256,7 @@ export function LibraryPanel({
           <summary>{zh ? '数据与备份 · 导入导出、日历和示例数据' : 'Data & backup · import, export, calendar and samples'}</summary>
           <RecordsExchange />
         </details>
-        <WidgetGrid
+        {!grouped && <WidgetGrid
           entries={visible}
           widgets={widgets}
           theme={theme}
@@ -253,7 +267,7 @@ export function LibraryPanel({
           onBeginDrag={onBeginDrag}
           {...(market === undefined ? {} : { market })}
           onMarketInstall={installMarket}
-        />
+        />}
       </div>
     </div>
   )

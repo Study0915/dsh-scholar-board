@@ -32,9 +32,9 @@ irm https://raw.githubusercontent.com/Study0915/dsh-scholar-board/main/scripts/i
 You can also install a prebuilt `.tgz` from [GitHub Releases](https://github.com/Study0915/dsh-scholar-board/releases) directly:
 
 ```sh
-dsh plugin --profile web add https://github.com/Study0915/dsh-scholar-board/releases/download/v0.8.0/dsh-scholar-board-0.8.0.tgz
+dsh plugin --profile web add https://github.com/Study0915/dsh-scholar-board/releases/download/v0.8.1/dsh-scholar-board-0.8.1.tgz
 # Or from a local file:
-dsh plugin --profile web add ./dsh-scholar-board-0.8.0.tgz
+dsh plugin --profile web add ./dsh-scholar-board-0.8.1.tgz
 ```
 
 ### Option 2: From source
@@ -66,6 +66,19 @@ Click **Find tools or records** or press `/` while a workbench button has focus.
 Filter Today by overdue, due today, blocked or unscheduled. Expand lists longer than six items and add a completion note after checking off an action. In Progress, select individual items or whole groups, preview the agenda and adjust the selection before creating the next meeting.
 
 Tools supports search by feature and previous name. Use Actions for research, Quick list for local reminders and Errands for personal tasks. Archived and trashed records load on demand. The active editor section and unsaved changes survive a trip to the detail view within the same drawer.
+
+### Tool groups
+
+Open **Tools → Groups** on Research home, or open the library from the bottom + menu on an original layout and select **Groups**. Pick a tab such as Pomodoro or Quick list to add the group at that tab. Home search shows whether each result will add, combine or open a group. Added groups appear in the top navigation.
+
+| Category | Groups |
+|---|---|
+| Utilities | Focus, Calendar, Daily tools |
+| Campus & personal | Personal |
+| Data & code | Usage, Sessions, System, Repository, Inspector |
+| Content & effects | Content, Effects |
+
+Upgrading leaves existing layouts intact. **Combine** keeps saved lists, settings and data from standalone cards on this board and adds missing members. If a type appears twice, a separate group is created and the originals stay put. Flip groups remain separate. **Split** turns every member into an individual card and arranges them on the board. Select **Cards** to add or drag individual widgets and browse the market.
 
 ### Original layouts
 

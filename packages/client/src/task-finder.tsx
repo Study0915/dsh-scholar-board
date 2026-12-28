@@ -1,22 +1,25 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useContext, useEffect, useId, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { RECORDS_LIMITS } from '@dsh-scholar-board/contracts'
 import type { BoardInstance, RecordsView, WidgetSummary } from '@dsh-scholar-board/contracts'
 import { isChinese } from './copy'
 import { invokeCapability } from './invoke-capability'
 import { callInstanceCapability } from './snapshot'
+import { ToolNavigation } from './task-navigation'
+import { toolDestinations } from './tool-catalog'
 import { TaskIcon, taskStyle } from './task-card'
 import { destinations, recordDestination } from './task-destinations'
 import type { Destination } from './task-destinations'
 
 interface FinderProps {
-  instance: BoardInstance
-  widget: WidgetSummary
+  instance?: BoardInstance
+  widget?: WidgetSummary
   available: Set<string>
   locate: (task: string, widget: string, section?: string) => void
 }
 
 export function TaskFinder({ instance, widget, available, locate }: FinderProps): ReactNode {
+  const tools = useContext(ToolNavigation)
   const zh = isChinese()
   const label = zh ? '查找功能或记录' : 'Find tools or records'
   const id = useId()
@@ -33,10 +36,13 @@ export function TaskFinder({ instance, widget, available, locate }: FinderProps)
   const [failure, setFailure] = useState('')
   const search = query.trim()
   const shortcuts = picker && !page ? [] : destinations(search, available, zh, picker)
+    .filter(item => instance || item.type === 'navigate')
+  const utilities = tools && open && !picker && (search || !instance)
+    ? toolDestinations(search, tools.board, tools.widgets, zh) : []
   const recent = !search && !picker
   const records = (page?.records ?? []).slice(0, recent ? 5 : undefined)
     .map(record => recordDestination(record, zh, picker?.tab))
-  const options = picker ? [...records, ...shortcuts] : [...shortcuts, ...records]
+  const options = picker ? [...records, ...shortcuts] : [...shortcuts, ...utilities, ...records]
   const kind = picker?.kind
 
   function change(text: string) {
@@ -94,7 +100,7 @@ export function TaskFinder({ instance, widget, available, locate }: FinderProps)
   }, [open])
 
   useEffect(() => {
-    if (!open) return
+    if (!open || !instance) return
     const controller = new AbortController()
     const { signal } = controller
     const timer = window.setTimeout(async () => {
@@ -107,13 +113,19 @@ export function TaskFinder({ instance, widget, available, locate }: FinderProps)
       }
     }, search ? 160 : 0)
     return () => { clearTimeout(timer); controller.abort() }
-  }, [open, instance.id, kind, query, offset, attempt])
+  }, [open, instance?.id, kind, query, offset, attempt])
 
   useEffect(() => {
     if (open) panel.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' })
   }, [id, index, open, page, query])
 
-  async function choose(item: Destination) {
+  async function choose(item: typeof options[number]) {
+    if (item.type === 'tool') {
+      if (!tools || tools.busy) return
+      setOpen(false)
+      tools.open(item.group, item.widget, item.combine ? 'combine' : undefined)
+      return
+    }
     if (item.type === 'pick') {
       change('')
       setPicker(item)
@@ -125,6 +137,7 @@ export function TaskFinder({ instance, widget, available, locate }: FinderProps)
       locate(item.task, item.widget, item.section)
       return
     }
+    if (!instance || !widget) return
     trigger.current?.focus({ preventScroll: true })
     try {
       await invokeCapability({
@@ -163,7 +176,7 @@ export function TaskFinder({ instance, widget, available, locate }: FinderProps)
               (zh ? '搜索记录，或试试“进度回顾”“实验比较”' : 'Search records or try “Progress review”')}
             onChange={event => change(event.target.value)}
             onKeyDown={event => {
-              if (event.nativeEvent.isComposing || !options.length) return
+              if (event.nativeEvent.isComposing || !options[index]) return
               if (event.key === 'Enter') {
                 event.preventDefault()
                 void choose(options[index])
@@ -189,10 +202,10 @@ export function TaskFinder({ instance, widget, available, locate }: FinderProps)
           setFailure('')
           retry(n => n + 1)
           input.current?.focus()
-        }}>{zh ? '重试' : 'Retry'}</button></footer> : !page ?
+        }}>{zh ? '重试' : 'Retry'}</button></footer> : instance && !page ?
           <footer role="status">{zh ? '正在查找记录…' : 'Searching records…'}</footer> :
           !options.length ? <footer role="status">{zh ? '没有匹配的功能或活跃记录' : 'No matching tools or active records'}</footer> :
-          !recent && (offset || page.nextOffset !== undefined) ? <footer>
+          !recent && page && (offset || page.nextOffset !== undefined) ? <footer>
             {offset + 1}–{offset + records.length} / {page.total}
             <button type="button" onClick={() => {
               select(0)

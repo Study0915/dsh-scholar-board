@@ -32,9 +32,9 @@ irm https://raw.githubusercontent.com/Study0915/dsh-scholar-board/main/scripts/i
 也可下载 [GitHub Releases](https://github.com/Study0915/dsh-scholar-board/releases) 中的预构建 `.tgz` 后直接安装：
 
 ```sh
-dsh plugin --profile web add https://github.com/Study0915/dsh-scholar-board/releases/download/v0.8.0/dsh-scholar-board-0.8.0.tgz
+dsh plugin --profile web add https://github.com/Study0915/dsh-scholar-board/releases/download/v0.8.1/dsh-scholar-board-0.8.1.tgz
 # 或使用本地文件：
-dsh plugin --profile web add ./dsh-scholar-board-0.8.0.tgz
+dsh plugin --profile web add ./dsh-scholar-board-0.8.1.tgz
 ```
 
 ### 方式二：从源码开发安装
@@ -66,6 +66,19 @@ dsh plugin --profile web add "$PWD"
 组会反馈每行写一条，保存后勾选「反馈转行动」。在今日行动中点开事项，记录完成说明或受阻原因。回到组会选择会议，进入「进度回顾」，逐项或分组勾选想汇报的行动和未决问题。点「准备下次提纲」预览内容，可返回调整，再点「带入新提纲」。抽屉里可修改内容，保存后才新增会议。
 
 工具箱支持按功能或旧名称搜索。科研任务用「行动项」，随手记用本卡独立的「临时清单」，报销等用「个人事务」。归档与回收站按需加载。在同一抽屉中切换到详情、再返回编辑会保留子页和草稿，关闭时放弃的内容不会保留。
+
+### 工具组合
+
+在科研首页打开「工具箱 → 组合卡」，或在原布局通过底部「＋」进入组件库，切到「组合卡」。点选「番茄钟」「临时清单」等标签即可加入整组并打开对应工具。也可以直接用首页查找，结果会标明「加入」「合并」或「打开」。加入的组合会出现在顶部导航。
+
+| 分区 | 组合 |
+|---|---|
+| 效率工具 | 专注计时、日历计划、生活助手 |
+| 课程与个人 | 校园与个人 |
+| 数据与开发 | 用量与余额、会话概览、运行与容量、代码仓库、数据查看 |
+| 内容与动效 | 内容展示、动效卡片 |
+
+升级不会自动调整原布局。选择「合并」会使用当前看板已有的独立单卡，保留已保存的清单、设置与数据，并补齐缺少的成员。若有多张同类单卡，则另建组合，保留全部原卡。翻面组独立保留。选择「拆分」后所有成员都会成为单卡，位置按当前看板重新安排。需要单独添加、拖放或浏览市场时，切到「单卡」。
 
 ### 原布局
 

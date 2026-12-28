@@ -1,9 +1,9 @@
-import { useCallback, useContext, useEffect, useState } from 'react'
+import { useCallback, useContext, useEffect, useLayoutEffect, useState } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
 import type { BoardInstance, WidgetSummary } from '@dsh-scholar-board/contracts'
 import { taskFor } from '@dsh-scholar-board/contracts'
 import tokens from '@dsh-scholar-board/contracts/tokens.json'
-import { TaskNavigation } from './task-navigation'
+import { TaskNavigation, ToolNavigation } from './task-navigation'
 import { CardShell } from './card-shell'
 import { CardSurface } from './card-surface'
 import { isChinese, t } from './copy'
@@ -22,6 +22,17 @@ const paths: Record<string, string> = {
   lab: 'M8 3h8m-6 0v6L3 20q0 1 2 1h14q2 0 2-1L14 9V3M8 14h8',
   writing: 'M4 16l13-13 4 4L8 20l-5 1ZM14 6l4 4M13 21h8',
   projects: 'M2 5h8l2 3h10v12H2ZM2 11h20',
+  focus: 'M12 6a8 8 0 1 1-.1 0M10 2h4M12 2v4M12 14l3-4M18 7l2-2',
+  dates: 'M3 5h18v16H3ZM7 3v4M17 3v4M3 10h18M7 14h2m4 0h2m-8 4h2',
+  daily: 'M12 7a5 5 0 1 1-.1 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1',
+  campus: 'M2 9l10-5 10 5-10 5ZM6 12v5q6 4 12 0v-5M22 9v7',
+  usage: 'M3 7h18v13H3ZM3 7l14-4v4M21 12h-6v4h6',
+  sessions: 'M3 4h18v14H9l-6 4ZM7 9h10m-10 4h6',
+  capacity: 'M4 19a10 10 0 1 1 16 0ZM12 15l5-7M5 14h2M12 6v2',
+  development: 'M7 3a2 2 0 1 1-.1 0M7 7v10M7 17a2 2 0 1 1-.1 0M17 3a2 2 0 1 1-.1 0M17 7q0 9-10 9',
+  inspect: 'M3 4h18v16H3ZM3 9h18M9 9v11M3 15h18',
+  content: 'M4 3h16v18H4ZM8 8h8m-8 4h8m-8 4h4',
+  effects: 'M10 3l2 7 7 2-7 2-2 7-2-7-6-2 6-2ZM19 2v5m-2-3h5',
 }
 
 export function taskStyle(id: string): CSSProperties {
@@ -39,8 +50,9 @@ export function TaskCard({
 }: TaskProps): ReactNode {
   const front = members[0]!
   const task = taskFor(front.widget)
-  const [current, select] = useState(0)
-  const [visited, setVisited] = useState([0])
+  const preferred = useContext(ToolNavigation)?.preferred
+  const [current, select] = useState(() => Math.max(0, members.findIndex(i => i.widget === preferred)))
+  const [visited, setVisited] = useState([current])
   const [paused, setPaused] = useState(false)
   const targets = useContext(TaskNavigation)
   const [request, setRequest] = useState<{ id: string, name: string }>()
@@ -49,7 +61,7 @@ export function TaskCard({
     select(index)
     setRequest(section ? { id, name: section } : undefined)
   }, [])
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!targets) return
     members.forEach((member, i) => targets.set(member.id, section => activate(i, member.id, section)))
     return () => { members.forEach(member => targets.delete(member.id)) }
@@ -63,7 +75,7 @@ export function TaskCard({
   }), [controls, front.id])
   return (
     <CardShell {...shell} id={front.id} placement={placement} onRemove={onRemoveGroup}
-      {...(widgets[active.widget]?.settings || active.source
+      {...(widgets[active.widget]?.settings || active.source !== undefined
         ? { onSettings: (button: HTMLButtonElement) => onConfigure(active.id, button) } : {})}>
       <section className="dsh-scholar-board__task" style={taskStyle(task?.id ?? 'today')}
         data-task-id={task?.id} data-active-member={active.id} tabIndex={-1} aria-label={title}>
@@ -73,6 +85,7 @@ export function TaskCard({
             {members.map((member, index) => (
               <button key={member.id} type="button" role="tab" aria-selected={active === member}
                 aria-controls={'panel-' + member.id} tabIndex={active === member ? 0 : -1}
+                title={zh ? widgets[member.widget]?.title.zh : widgets[member.widget]?.title.en}
                 onClick={() => activate(index, member.id)}
                 onKeyDown={event => {
                   const buttons = event.currentTarget.parentElement?.querySelectorAll('button')

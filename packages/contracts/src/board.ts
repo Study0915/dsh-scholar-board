@@ -493,6 +493,8 @@ export interface InstanceAddRequest {
  */
 export interface GroupAddRequest {
   task?: string
+  /** 合并只接收当前看板的独立单卡，拆分只解除指定组。 */
+  organize?: { expectedLayoutRevision: number } & ({ action: 'combine' } | { action: 'split', group: string })
   layout?: CardLayout
 }
 

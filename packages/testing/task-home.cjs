@@ -6,6 +6,7 @@ const { start, openPage, scratchHome } = require('./dsh-web.cjs')
 const { openBoard } = require('./panel.cjs')
 const { frameOf } = require('./frames.cjs')
 const { workspace } = require('./board.cjs')
+const { checkTools } = require('./tool-groups.cjs')
 
 async function checkHome(page) {
   await openBoard(page)
@@ -149,12 +150,13 @@ async function checkHome(page) {
   await close()
   console.log('PASS  今日行动筛选、展开及补写完成说明')
 
+  const combined = await checkTools(page)
   const route = path => new URL('api/widget-board/boards/' + path, page.url()).toString()
   const exported = await page.request.get(route(home.id + '/export'))
   assert.equal(exported.status(), 200)
   const imported = await page.request.post(route('import'), { data: await exported.body() })
   assert.equal(imported.status(), 201, await imported.text())
-  return { imported: (await imported.json()).board, home }
+  return { imported: (await imported.json()).board, home: combined }
 }
 
 async function main() {
@@ -166,8 +168,8 @@ async function main() {
     const restored = (await workspace(opened.page)).boards.find(item => item.id === imported)
     assert.equal(restored.taskHome, true)
     assert.deepEqual(restored.instances.map(row => row.widget), home.instances.map(row => row.widget))
-    assert.equal(new Set(restored.instances.map(row => row.group.id)).size, 6)
-    assert.equal(restored.arrangement.aligned.order.length, 6)
+    assert.equal(new Set(restored.instances.map(row => row.group.id)).size, 8)
+    assert.equal(restored.arrangement.aligned.order.length, 8)
     assert.ok(restored.instances.every(item => !home.instances.some(previous => previous.id === item.id)))
     assert.deepEqual(opened.problems, [])
     console.log('PASS  工作台导出导入保留任务组、布局和首页属性')

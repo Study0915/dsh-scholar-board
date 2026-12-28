@@ -389,3 +389,23 @@
 @media (prefers-reduced-motion: reduce) {
   .dsh-scholar-board__library { transition: none !important; }
 }
+
+.dsh-scholar-board__library { container-type: inline-size; }
+.dsh-scholar-board__library-actions { flex: none; }
+.dsh-scholar-board__library-actions > * { white-space: nowrap; }
+
+@container (width < 560px) {
+  .dsh-scholar-board__library-head {
+    padding: 14px 16px;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  .dsh-scholar-board__library-title { font-size: 17px; }
+  .dsh-scholar-board__library-hint { display: none; }
+  .dsh-scholar-board__library-body { padding: 14px 16px 32px; }
+  .dsh-scholar-board__library .dsh-scholar-board__tool-search { gap: 6px; }
+  .dsh-scholar-board__library .dsh-scholar-board__tool-search button { padding: 7px 9px; }
+  .dsh-scholar-board__library .dsh-scholar-board__tool-search input { min-width: 125px; }
+  .dsh-scholar-board__library-actions { flex-wrap: wrap; max-width: 100%; }
+}

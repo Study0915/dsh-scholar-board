@@ -505,15 +505,15 @@ export async function addInstance(boardId: string, widget: string, layout?: Card
  * @returns 组 id 与加完之后宿主上的工作区。
  * @throws {Error} 请求失败；宿主给出的原因会带在消息里。
  */
-export async function addGroup(boardId: string, layout?: CardLayout, task?: string): Promise<{ id: string, snapshot: WorkspaceSnapshot }> {
-  const body: GroupAddRequest = { layout, task }
+export async function addGroup(boardId: string, layout?: CardLayout, task?: string, organize?: GroupAddRequest['organize']): Promise<{ id: string, snapshot: WorkspaceSnapshot }> {
+  const body: GroupAddRequest = { layout, task, organize }
   const response = await fetch(boardGroupPath(boardId), {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(body),
   })
-  const { id, snapshot } = await wrappedOf(response, '加不了翻面组')
-  if (id === undefined) throw new Error('加不了翻面组：响应里没有组 id')
+  const { id, snapshot } = await wrappedOf(response, '无法更新组合卡')
+  if (id === undefined) throw new Error('无法更新组合卡：响应里没有组 id')
   return { id, snapshot }
 }
 
