@@ -7,13 +7,14 @@ const { openBoard } = require('./panel.cjs')
 const { frameOf } = require('./frames.cjs')
 const { workspace } = require('./board.cjs')
 const { checkTools } = require('./tool-groups.cjs')
+const { checkStandards } = require('./standards.cjs')
 
 async function checkHome(page) {
   await openBoard(page)
   const initial = await workspace(page)
   const home = initial.boards.find(item => item.id === initial.active)
   assert.equal(home.taskHome, true)
-  assert.equal(home.instances.length, 14)
+  assert.equal(home.instances.length, 15)
   const meetings = await frameOf(page, '[data-task-id="meetings"] iframe')
   const today = await frameOf(page, '[data-task-id="today"] iframe')
   const drawer = page.locator('[data-dsh-scholar-board-record-drawer]')
@@ -150,6 +151,7 @@ async function checkHome(page) {
   await close()
   console.log('PASS  今日行动筛选、展开及补写完成说明')
 
+  await checkStandards(page)
   const combined = await checkTools(page)
   const route = path => new URL('api/widget-board/boards/' + path, page.url()).toString()
   const exported = await page.request.get(route(home.id + '/export'))

@@ -19,6 +19,11 @@ function compactRecord(record: DomainRecord): Record<string, unknown> {
   }
   if (record.archived) out.archived = true
   if (record.deletedAt) out.deletedAt = record.deletedAt
+  if (record.kind === 'standard') {
+    for (const key of ['organization', 'number', 'release', 'version', 'publishedAt', 'checkedAt'] as const) {
+      if (record[key] !== undefined) out[key] = record[key]
+    }
+  }
   if (record.kind === 'literature' && record.url) {
     // 分享链接可能带登录信息、签名参数或片段令牌。原始地址只保留在记录库。
     const url = new URL(record.url)

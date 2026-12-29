@@ -5,10 +5,10 @@
  */
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
-import type { DomainRecord, RecordKind, RecordRef, RecordsView } from '@dsh-scholar-board/contracts'
+import type { DomainRecord, RecordKind, RecordQuery, RecordRef } from '@dsh-scholar-board/contracts'
 import { RELATION_KINDS } from '@dsh-scholar-board/contracts'
-import { callInstanceCapability } from '../snapshot'
-import { KIND_TITLES } from './types'
+import { readRecords, sourceCaption, useSources } from './drawer-sources'
+import { KIND_TITLES, recordCaption } from './types'
 
 export function DrawerRelations({
   caller,
@@ -32,56 +32,19 @@ export function DrawerRelations({
   const [filterKind, setFilterKind] = useState<string>('')
   const [candidates, setCandidates] = useState<DomainRecord[]>([])
   const [queryState, setQueryState] = useState<'loading' | 'ready' | 'failed'>('loading')
-  const [resolved, setResolved] = useState<Map<string, DomainRecord>>(new Map())
-  const [resolving, setResolving] = useState(related.length > 0)
-  const [resolveFailed, setResolveFailed] = useState(false)
   const [refreshTick, setRefreshTick] = useState(0)
-
-  useEffect(() => {
-    if (!expanded) return
-    const controller = new AbortController()
-    let live = true
-    const ids = [...new Set(related.map((ref) => ref.id))]
-    if (ids.length === 0) {
-      setResolved(current => current.size ? new Map() : current)
-      setResolving(false)
-      setResolveFailed(false)
-      return
-    }
-    setResolving(true)
-    setResolveFailed(false)
-    void callInstanceCapability(
-      caller,
-      'widget-board:records.read',
-      { ids, includeArchived: true, includeTrashed: true },
-      controller.signal,
-    ).then((res) => {
-      if (!live) return
-      const view = res as RecordsView
-      const map = new Map<string, DomainRecord>()
-      for (const row of view.records) map.set(`${row.kind}:${row.id}`, row)
-      setResolved(map)
-      setResolving(false)
-      setResolveFailed(false)
-    }, () => {
-      if (!live) return
-      setResolving(false)
-      setResolveFailed(true)
-    })
-    return () => { live = false; controller.abort() }
-  }, [caller, related, refreshTick, expanded])
+  const { resolved, resolving, resolveFailed } = useSources(caller, expanded ? related.map(ref => ref.id) : [], refreshTick)
 
   useEffect(() => {
     if (!expanded) return
     const controller = new AbortController()
     let live = true
     setQueryState('loading')
-    const query: Record<string, unknown> = {}
-    if (filterKind !== '') query.kind = filterKind
+    const query: RecordQuery = {}
+    if (filterKind !== '') query.kind = filterKind as RecordKind
     if (search.trim() !== '') query.search = search.trim()
-    void callInstanceCapability(caller, 'widget-board:records.read', query, controller.signal).then((res) => {
+    void readRecords(caller, query, controller.signal).then((view) => {
       if (!live) return
-      const view = res as RecordsView
       const list = view.records.filter((row) =>
         RELATION_KINDS.includes(row.kind)
         && !(selfRef && row.kind === selfRef.kind && row.id === selfRef.id),
@@ -104,13 +67,6 @@ export function DrawerRelations({
     } else {
       onChange(related.filter((ref) => `${ref.kind}:${ref.id}` !== key))
     }
-  }
-
-  const badgeOf = (row?: DomainRecord): string => {
-    if (!row) return ''
-    if (row.deletedAt) return zh ? ' · 回收站' : ' · Trash'
-    if (row.archived) return zh ? ' · 已归档' : ' · Archived'
-    return ''
   }
 
   return (
@@ -142,7 +98,7 @@ export function DrawerRelations({
         <ul className="dsh-scholar-board__drawer-rel-list">
           {related.map((ref) => {
             const found = resolved.get(`${ref.kind}:${ref.id}`)
-            const label = found ? `${found.title}${badgeOf(found)}`
+            const label = found ? sourceCaption(found, zh)
               : resolving ? (zh ? '读取来源中…' : 'Loading source…')
                 : resolveFailed ? (zh ? '来源读取失败' : 'Source unavailable')
                   : (zh ? '来源缺失' : 'Source missing')
@@ -213,7 +169,7 @@ export function DrawerRelations({
                 <label className="dsh-scholar-board__drawer-rel-choice">
                   <input
                     type="checkbox"
-                    aria-label={row.title}
+                    aria-label={recordCaption(row)}
                     checked={checked}
                     disabled={disabled}
                     onChange={(event) => toggle(row, event.target.checked)}
@@ -221,7 +177,7 @@ export function DrawerRelations({
                   <span className="dsh-scholar-board__drawer-rel-kind">
                     {zh ? KIND_TITLES[row.kind].zh : KIND_TITLES[row.kind].en}
                   </span>
-                  <span className="dsh-scholar-board__drawer-rel-title">{row.title}</span>
+                  <span className="dsh-scholar-board__drawer-rel-title">{recordCaption(row)}</span>
                 </label>
               </li>
             )

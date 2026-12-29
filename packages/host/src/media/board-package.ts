@@ -9,7 +9,7 @@ import { checkFiles, type BoardPackage, type BoardPackageWidget } from '../packa
 import { normalizeWidgetPath } from '../widget-write/write'
 import { Refusal } from '../refusal'
 import type { RouteContext } from '../routes'
-import { instanceOf, stateBytes, withArrangement } from '../state'
+import { instanceOf, legacyReadingGroup, stateBytes, withArrangement, withStandardTabs } from '../state'
 import { checkContentBudget, contentIssues, handshakeBytes } from '../content/validate'
 import { checkedMedia } from './store'
 import { mediaOf } from './routes'
@@ -102,8 +102,8 @@ function validateGroups(pkg: BoardPackage): void {
     if (template === 'tabs') {
       const widgets = pkg.cards.filter(card => card.group?.id === id).map(card => card.widget)
       const task = taskFor(widgets[0]!)
-      if (members[0]?.side !== 'front' || !task || task.widgets.length !== widgets.length ||
-        task.widgets.some((widget, index) => widget !== widgets[index])) throw new Refusal(400, '标签组顺序或数量不合法')
+      const current = task && task.widgets.length === widgets.length && task.widgets.every((widget, i) => widget === widgets[i])
+      if (members[0]?.side !== 'front' || (!current && !legacyReadingGroup(widgets))) throw new Refusal(400, '标签组顺序或数量不合法')
     }
   }
   const arrangement = pkg.arrangement
@@ -136,7 +136,8 @@ export function boardFromPackage(board: Board, pkg: BoardPackage, records: Reado
       boxes: Object.fromEntries(Object.entries(pkg.arrangement.aligned!.boxes).map(([id, box]) => [ids.get(id) as string, box])),
     },
   } : pkg.arrangement
-  return withArrangement({ ...board, instances, ...(pkg.taskHome ? { taskHome: true } : {}), ...(arrangement ? { arrangement } : {}) }).board
+  const restored = { ...board, instances, ...(pkg.taskHome ? { taskHome: true } : {}), ...(arrangement ? { arrangement } : {}) }
+  return withArrangement(withStandardTabs(restored, records)).board
 }
 
 export async function exportedMedia(context: RouteContext, board: Board): Promise<Record<string, string>> {

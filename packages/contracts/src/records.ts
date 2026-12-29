@@ -9,6 +9,7 @@ import type { LiteratureFormat } from './literature-identifiers'
 import type { TemplateRecord, TemplateSnapshot } from './templates'
 import type { ProjectRecord } from './project-records'
 import type { MemberRecord } from './member-records'
+import type { StandardRecord } from './standard-records'
 
 export type {
   ProjectAcceptance,
@@ -31,6 +32,7 @@ export type {
   ProjectTask,
 } from './project-records'
 export type { MemberRecord } from './member-records'
+export type { StandardRecord, StandardSection, StandardChange } from './standard-records'
 
 /** 记录存储的格式版本；读盘时不认识的版本保留原文件并报错。 */
 export const RECORDS_FORMAT = 1
@@ -117,13 +119,16 @@ export const RECORDS_LIMITS = {
   reviewDecisionLength: 200,
   reviewFollowUpLength: 2000,
   handoverText: 2000,
+  standardItems: 100,
+  standardIdentifierLength: 80,
+  standardText: 2000,
 } as const
 
-/** 领域记录的十三种类型；`template` 只由模板面板读写，`member` 是成员目录，两者不出现在关联选择器里。 */
-export type RecordKind = 'meeting' | 'action' | 'manuscript' | 'literature' | 'research' | 'thesis' | 'project' | 'course' | 'chore' | 'topic' | 'run' | 'member' | 'template'
+/** `template` 只由模板面板读写，`member` 是成员目录，两者不出现在关联选择器里。 */
+export type RecordKind = 'meeting' | 'action' | 'manuscript' | 'literature' | 'research' | 'thesis' | 'project' | 'course' | 'chore' | 'topic' | 'run' | 'member' | 'template' | 'standard'
 
 /** 记录类型的唯一列表，校验、筛选和关系查询共用。 */
-export const RECORD_KINDS: readonly RecordKind[] = ['meeting', 'action', 'manuscript', 'literature', 'research', 'thesis', 'project', 'course', 'chore', 'topic', 'run', 'member', 'template']
+export const RECORD_KINDS: readonly RecordKind[] = ['meeting', 'action', 'manuscript', 'literature', 'research', 'thesis', 'project', 'course', 'chore', 'topic', 'run', 'member', 'template', 'standard']
 
 /** 可以互相引用的记录类型；模板与成员不是可关联的对象。 */
 export const RELATION_KINDS: readonly RecordKind[] = RECORD_KINDS.filter(kind => kind !== 'template' && kind !== 'member')
@@ -612,7 +617,7 @@ export interface TopicRecord extends RecordBase {
 }
 
 /** 一条领域记录。 */
-export type DomainRecord = MeetingRecord | ActionRecord | ManuscriptRecord | LiteratureRecord | ResearchRecord | ThesisRecord | ProjectRecord | CourseRecord | ChoreRecord | TopicRecord | RunRecord | MemberRecord | TemplateRecord
+export type DomainRecord = MeetingRecord | ActionRecord | ManuscriptRecord | LiteratureRecord | ResearchRecord | ThesisRecord | ProjectRecord | CourseRecord | ChoreRecord | TopicRecord | RunRecord | MemberRecord | TemplateRecord | StandardRecord
 
 /** 工作区当前的用量；到九成时 `warning` 为真，到顶阻止新建。 */
 export interface RecordsQuota {

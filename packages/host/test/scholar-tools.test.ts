@@ -28,6 +28,28 @@ async function setup() {
 }
 
 describe('scholar agent tools', () => {
+  it('按标准编号检索只提供版本信息，核查日期只能手动维护', async () => {
+    const { recordStore, specs } = await setup()
+    const read = specs.find(s => s.name === SCHOLAR_TOOL_NAMES.read)!
+    const propose = specs.find(s => s.name === SCHOLAR_TOOL_NAMES.propose)!
+    const call = { callId: 'standard', signal: new AbortController().signal }
+    const { record } = await recordStore.create({
+      kind: 'standard', title: '规范', organization: 'Example', number: 'TS 12.345', version: '18.0.0',
+      url: 'https://example.org/spec?token=sample', changes: [{ id: 'c1', number: 'CR 100', url: 'https://example.org/cr#private' }],
+      sections: [{ id: 's1', location: '§ 2', design: '私人笔记' }],
+    }, { widget: 'standard-records', instance: 's-1' })
+    const result = await read.execute({ kind: 'standard', search: 'TS 12.345' }, call)
+    expect(result).toMatchObject({ total: 1, records: [{ id: record.id, number: 'TS 12.345', version: '18.0.0' }] })
+    expect(JSON.stringify(read.render(result))).not.toMatch(/example\.org|私人笔记|CR 100/)
+    for (const checkedAt of ['2026-03-05', null]) {
+      await expect(propose.execute({
+        summary: '修改核查日期',
+        items: [{ op: 'update', kind: 'standard', targetId: record.id, summary: '修改日期', fields: { checkedAt } }],
+      }, call)).rejects.toThrow('核查日期')
+    }
+    expect(recordStore.get(record.id)).toEqual(record)
+  })
+
   it('空选择或无效筛选不扩大到整个记录库，链接凭据不进入会话', async () => {
     const { recordStore, specs } = await setup()
     const read = specs.find((s) => s.name === SCHOLAR_TOOL_NAMES.read)!

@@ -27,6 +27,11 @@ describe('openShowcase', () => {
     expect(concurrent).toEqual({ loaded: 0, total: loaded.loaded })
     expect(loaded.loaded).toBeGreaterThanOrEqual(14)
     expect(showcase.count()).toBe(loaded.loaded)
+    const standards = store.snapshot().filter(record => record.kind === 'standard')
+    expect(standards).toHaveLength(2)
+    const previous = standards.find(record => record.checkedAt)
+    expect(previous?.sections?.[0]?.requirementId).toBe('req1')
+    expect(standards.find(record => !record.checkedAt)?.previousId).toBe(previous?.id)
 
     const again = await showcase.load()
     expect(again.loaded).toBe(0)

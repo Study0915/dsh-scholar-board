@@ -17,6 +17,16 @@ export function searchTextOf(record: DomainRecord): string {
     const value = entry[field]
     if (typeof value === 'string') parts.push(value)
   }
+  if (record.kind === 'standard') {
+    parts.push([record.organization, record.number, record.release, record.version].filter(Boolean).join(' '))
+    parts.push(record.publishedAt ?? '', record.checkedAt ?? '')
+    for (const section of record.sections ?? []) {
+      parts.push(section.location, section.understanding ?? '', section.design ?? '', section.question ?? '')
+    }
+    for (const change of record.changes ?? []) {
+      parts.push(change.number, change.summary ?? '', change.impact ?? '')
+    }
+  }
   const materials = entry.materials
   if (Array.isArray(materials)) {
     for (const material of materials as MaterialRef[]) {

@@ -187,13 +187,36 @@ async function seedSynthetic(store: RecordsStore): Promise<string[]> {
     related: [{ kind: 'manuscript', id: msId }],
   })
 
-  await put({
+  const projectId = await put({
     kind: 'project',
     title: '光纤链路异常检测原型（横向示例）',
     summary: '个人维护的需求、交付物与验证节点演示。',
+    requirements: [{ id: 'req1', title: '记录检测窗口的虚警率', version: '1.0', status: 'confirmed' }],
+    deliverables: [{ id: 'report', name: '检测性能测试报告', version: '1.0', status: 'draft', requirements: [{ id: 'req1', version: '1.0' }] }],
     milestones: [{ id: 'pm1', label: '原型验收评审（示例）', status: 'doing', due: dueDate(21) }],
     tasks: [{ id: 'pt1', title: '整理测试数据集说明', status: 'todo', owner: m2 }],
     related: [{ kind: 'topic', id: topicId }],
+  })
+
+  const specification = { kind: 'standard', title: '光链路检测与评估（示例）', organization: '示例工作组', number: 'TS 01.210', release: '18' }
+  const previousId = await put({
+    ...specification,
+    version: '18.2.0',
+    publishedAt: isoDate(-42),
+    checkedAt: isoDate(-14),
+    sections: [{
+      id: 'window', location: '§ 5.2 · 噪声窗口', understanding: '虚警率需按相同采样窗口比较。',
+      design: '固定基线窗口，再比较自适应算法。', question: '是否需要按链路长度分组？',
+      projectId, requirementId: 'req1', deliverableId: 'report', researchId: resId, runId: run1,
+    }],
+    changes: [{ id: 'cr1', number: 'CR 012', summary: '补充采样间隔', impact: '重新核对基线配置' }],
+  })
+
+  await put({
+    ...specification,
+    version: '18.3.0',
+    publishedAt: isoDate(-1),
+    previousId,
   })
 
   await put({

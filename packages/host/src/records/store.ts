@@ -21,6 +21,7 @@ import { RECORDS_FORMAT, RECORDS_LIMITS, RECORDS_PAGE, RECORD_KINDS, meetingFeed
 import { createWriteQueue, writeJsonFile } from '../disk'
 import { isRecord } from '../guards'
 import { Refusal } from '../refusal'
+import { assertSameStandard, assertStandardHistory } from './standard-validate'
 import { normalizeInput, recordBytes, searchTextOf, stageEntryOf, storedProblem } from './validate'
 
 function identifyFeedback(record: MeetingRecord, previous?: MeetingRecord): void {
@@ -135,6 +136,7 @@ export async function openRecords(file: string, options: { now?: () => number, l
       if (problem !== null) throw new Error(`${file} 里第 ${String(index + 1)} 条记录不合法（${problem}），原文件保留`)
       return entry as DomainRecord
     })
+    assertStandardHistory(records)
   }
 
   const queue = createWriteQueue()
@@ -274,6 +276,7 @@ export async function openRecords(file: string, options: { now?: () => number, l
           }
           ids.add(record.id)
         }
+        assertStandardHistory(imported, records)
         return { next: [...records, ...imported], result: imported.length }
       })
     },
@@ -320,6 +323,7 @@ export async function openRecords(file: string, options: { now?: () => number, l
         const { stageNote, ...rest } = fields
         const record = { ...base, ...withoutNulls(rest) } as unknown as DomainRecord
         if (record.kind === 'meeting') identifyFeedback(record)
+        if (record.kind === 'standard') assertStandardHistory([record], records)
         if (kind === 'manuscript') {
           const manuscript = record as ManuscriptRecord
           manuscript.stageHistory = [stageEntryOf(manuscript.stage, at, typeof stageNote === 'string' ? stageNote : null)]
@@ -354,6 +358,10 @@ export async function openRecords(file: string, options: { now?: () => number, l
           next.stageHistory = history
         }
         const record = next as unknown as DomainRecord
+        if (record.kind === 'standard' && current.kind === 'standard') {
+          assertSameStandard(current, record)
+          if (current.previousId !== record.previousId) assertStandardHistory([record], records)
+        }
         if (record.kind === 'meeting' && current.kind === 'meeting') identifyFeedback(record, current)
         const problem = storedProblem(record)
         if (problem !== null) throw new Refusal(400, `记录不合法：${problem}`)

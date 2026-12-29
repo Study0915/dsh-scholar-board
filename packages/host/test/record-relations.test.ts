@@ -1,11 +1,12 @@
 import { mkdtemp, mkdir, readFile, rm } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { join } from 'node:path'
+import { gzipSync } from 'node:zlib'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { DomainRecord } from '@dsh-scholar-board/contracts'
 import { recordReferences } from '@dsh-scholar-board/contracts'
 import { openRecords } from '../src/records/store'
-import { exportRecords, importRecords } from '../src/records/exchange'
+import { exportRecords, importRecords, previewRecords } from '../src/records/exchange'
 
 const root = fileURLToPath(new URL('../../..', import.meta.url))
 const homes: string[] = []
@@ -22,6 +23,119 @@ async function setup() {
   homes.push(home)
   return await openRecords(join(home, 'records.json'), { now: () => Date.UTC(2026, 0, 1) })
 }
+
+describe('标准的版本、条款和变更请求', () => {
+  const standard = { kind: 'standard', title: '信号测试规范', organization: 'Example', number: 'TS 12.345', release: 'R18', version: '18.1.0' }
+  const section = { id: 's1', location: '§ 7.3', understanding: '接收端门限', design: '固定虚警率', question: '适用的样本数' }
+  const change = { id: 'c1', number: 'CR 013', summary: '补充测试项', impact: '重新测量', url: 'https://example.org/cr' }
+
+  it('各个 Release 和版本独立保存，核查日期与条款不随版本移动', async () => {
+    const store = await setup()
+    const { record: original } = await store.create({
+      ...standard, sections: [section], changes: [change], checkedAt: '2024-02-29',
+    }, actor)
+    const { record: patch } = await store.create({ ...standard, version: '18.2.0', previousId: original.id }, actor)
+    const { record: next } = await store.create({ ...standard, release: 'R19', version: '19.0.0', previousId: patch.id }, actor)
+    for (const fields of [{ version: '19.0.0' }, { organization: 'New' }, { number: 'TS 12.346' }, { release: null }, { previousId: original.id }]) {
+      await expect(store.update(original.id, 1, fields, actor)).rejects.toMatchObject({ status: 400 })
+    }
+    const saved = await store.update(next.id, 1, { version: '19.0.0', release: 'R19', publishedAt: '2026-07-10' }, actor)
+    await expect(store.update(next.id, 1, { checkedAt: '2026-07-11' }, actor)).rejects.toMatchObject({ status: 409 })
+    const reopened = await openRecords(store.file)
+    expect(reopened.get(original.id)).toEqual(original)
+    expect(reopened.get(next.id)).toEqual(saved.record)
+    expect(reopened.get(next.id)).not.toHaveProperty('checkedAt')
+    expect(reopened.view({ references: { kind: 'standard', id: original.id } }).records).toEqual([patch])
+    expect(reopened.view({ search: 'example ts 12.345' }).total).toBe(3)
+    for (const search of ['18.1.0', '2024-02-29', '§ 7.3', '接收端', '虚警率', '样本数', 'cr 013', '补充测试', '重新测量']) {
+      expect(reopened.view({ kind: 'standard', search }).records).toEqual([original])
+    }
+  })
+
+  it('前版允许缺失，拒绝相同版号、跨规范与循环引用', async () => {
+    const store = await setup()
+    const { record: original } = await store.create({ ...standard, previousId: 'missing' }, actor)
+    const newer = { ...standard, previousId: original.id }
+    await expect(store.create(newer, actor)).rejects.toThrow('与前版重复')
+    await expect(store.create({ ...newer, number: 'TS 12.346' }, actor)).rejects.toThrow('规范编号')
+    const { record: next } = await store.create({ ...newer, release: 'R19' }, actor)
+    await expect(store.update(original.id, 1, { previousId: next.id }, actor)).rejects.toThrow('循环')
+    const bad = gzipSync(JSON.stringify({ format: 1, records: [next, { ...original, previousId: next.id }] }))
+    expect(() => previewRecords(bad)).toThrow('循环')
+    expect(store.get(original.id)).toEqual(original)
+  })
+
+  it('写入与导入按相同规则验证必填字段、日历日期和条目', async () => {
+    const store = await setup()
+    const { record } = await store.create(standard, actor)
+    for (const invalid of [
+      { number: ' ' }, { title: '' }, { organization: 'x'.repeat(81) }, { version: null }, { release: 'x'.repeat(33) },
+      { publishedAt: '2026-02-29' }, { checkedAt: '2026-04-31' }, { checkedAt: '2026-01-02T00:00:00Z' },
+      { url: 'file:///local' }, { changes: [{ ...change, url: 'ftp://example.org' }] }, { changes: [{ ...change, number: '' }] },
+      { sections: [section, section] }, { changes: [change, change] }, { sections: [{ ...section, location: '' }] },
+      { sections: [{ ...section, projectId: null, requirementId: 'r' }] }, { sections: [{ ...section, deliverableId: 'd' }] },
+      { sections: [{ ...section, question: 'x'.repeat(2001) }] }, { changes: [{ ...change, impact: 'x'.repeat(2001) }] },
+      { sections: Array.from({ length: 101 }, (_, index) => ({ ...section, id: String(index) })) },
+    ]) {
+      await expect(store.create({ ...standard, ...invalid }, actor)).rejects.toMatchObject({ status: 400 })
+      const bad = gzipSync(JSON.stringify({ format: 1, records: [record, { ...record, id: 'other', ...invalid }] }))
+      expect(() => previewRecords(bad)).toThrow()
+      await expect(importRecords(store, bad, Date.now())).rejects.toMatchObject({ status: 400 })
+    }
+    for (const invalid of [{ sections: null }, { changes: [{ ...change, extra: 'unknown' }] }]) {
+      const bad = gzipSync(JSON.stringify({ format: 1, records: [{ ...record, ...invalid }] }))
+      expect(() => previewRecords(bad)).toThrow('字段格式不合法')
+    }
+    expect(store.snapshot()).toEqual([record])
+  })
+
+  it('导入重映射前版、项目、研究、运行及反向证据，保留条款、需求和交付的局部 id', async () => {
+    const store = await setup()
+    const { record: first } = await store.create(standard, actor)
+    const { record: second } = await store.create({ ...standard, version: '18.2.0', previousId: first.id }, actor)
+    const reference = { kind: second.kind, id: second.id }
+    // 局部 id 即使恰好与整条记录的 id 相同，备份时也不能被改写。
+    const { record: project } = await store.create({
+      kind: 'project', title: '链路验证',
+      requirements: [{ id: first.id, title: '目标门限', version: 'v1', status: 'confirmed', sources: [reference] }],
+      deliverables: [{ id: 'd1', name: '报告', version: 'v1', status: 'review', requirements: [{ id: first.id, version: 'v1' }] }],
+    }, actor)
+    const { record: research } = await store.create({
+      kind: 'research', title: '测量方法', method: 'experiment', conclusionEvidence: [{ ...reference, revision: 1, entryId: section.id }],
+    }, actor)
+    const { record: run } = await store.create({ kind: 'run', title: '实测', status: 'planned', plan: { kind: 'research', id: research.id } }, actor)
+    await store.update(second.id, 1, {
+      sections: [
+        { ...section, projectId: project.id, requirementId: first.id, deliverableId: 'd1', researchId: research.id, runId: run.id },
+        { id: 's2', location: '§ 8', projectId: project.id, researchId: 'missing' },
+      ],
+      changes: [change], related: [{ kind: 'project', id: project.id }],
+    }, actor)
+    await store.archive(first.id, 1, actor)
+    const bytes = exportRecords(store, { includeArchived: true, includeTrashed: false }, Date.now())
+    expect(previewRecords(bytes).byKind.standard).toBe(2)
+    const target = await setup()
+    expect(await importRecords(target, bytes, Date.now())).toBe(5)
+    const old = target.snapshot({ kind: 'standard', includeArchived: true }).find(row => row.archived)!
+    const current = target.snapshot({ kind: 'standard' })[0]
+    const linked = target.snapshot({ kind: 'project' })[0]
+    const experiment = target.snapshot({ kind: 'research' })[0]
+    const result = target.snapshot({ kind: 'run' })[0]
+    expect(old.id).not.toBe(first.id)
+    expect(current).toMatchObject({
+      previousId: old.id, changes: [change],
+      sections: [
+        { ...section, projectId: linked.id, requirementId: first.id, deliverableId: 'd1', researchId: experiment.id, runId: result.id },
+        { id: 's2', location: '§ 8', projectId: linked.id, researchId: 'missing' },
+      ],
+    })
+    expect(linked).toMatchObject({ deliverables: [{ requirements: [{ id: first.id }] }] })
+    expect(experiment).toMatchObject({ conclusionEvidence: [{ id: current.id, revision: 1, entryId: section.id }] })
+    expect(recordReferences(current).filter(row => row.kind === 'project')).toEqual([{ kind: 'project', id: linked.id }])
+    expect(new Set(target.snapshot({ references: { kind: 'standard', id: current.id } }))).toEqual(new Set([linked, experiment]))
+    expect(target.snapshot({ kind: 'standard', references: { kind: 'run', id: result.id } })).toEqual([current])
+  })
+})
 
 describe('跨类型关联与反向引用', () => {
   it('文献、研究和事务互相关联，生命周期与备份不丢引用', async () => {

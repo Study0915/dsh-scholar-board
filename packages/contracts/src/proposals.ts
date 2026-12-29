@@ -63,6 +63,9 @@ export interface ScholarProposal {
  * @returns 违反边界时返回一句明确原因；合规返回 `undefined`。
  */
 export function forbiddenProposalFieldReason(kind: RecordKind, fields: Record<string, unknown>): string | undefined {
+  if (kind === 'standard' && fields.checkedAt !== undefined) {
+    return '标准核查日期请在核对版本后手动填写或清除'
+  }
   if (kind === 'literature' && fields.stage === 'understood') {
     return '助手不得自动将文献标记为「已理解」，请由你在阅读后手动切换'
   }

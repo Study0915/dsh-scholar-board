@@ -87,6 +87,7 @@ const WIDGET_KINDS: Record<string, RecordKind> = {
   'action-items': 'action',
   'manuscript-records': 'manuscript',
   'literature-records': 'literature',
+  'standard-records': 'standard',
   'research-records': 'research',
   'thesis-records': 'thesis',
   'project-records': 'project',

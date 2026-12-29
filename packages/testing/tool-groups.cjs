@@ -11,6 +11,7 @@ async function checkTools(page) {
   const selectList = shelf.locator('[data-tool-widget="todo"]')
   const todoFrame = () => frameOf(page, '[data-task-id="focus"] [aria-label="临时清单"] iframe')
   const board = async () => activeBoard(await workspace(page))
+  const initialCount = (await board()).instances.length
   await tools.click()
   await selectList.waitFor()
   assert.equal(await shelf.locator('[data-tool-group]').count(), 11)
@@ -34,7 +35,7 @@ async function checkTools(page) {
   const joined = await board()
   const list = joined.instances.find(i => i.widget === 'todo')
   assert.equal(list.state.items[0].text, text)
-  assert.equal(joined.instances.length, 17)
+  assert.equal(joined.instances.length, initialCount + 3)
   assert.equal(joined.arrangement.aligned.order.length, 7)
   await field.fill('保留输入')
   await focus.getByRole('tab', { name: '翻页时钟' }).click()
@@ -44,7 +45,7 @@ async function checkTools(page) {
   await finder.press('Enter')
   await focus.getByRole('tab', { name: '临时清单', selected: true }).waitFor()
   assert.equal(await field.inputValue(), '保留输入')
-  assert.equal((await board()).instances.length, 17)
+  assert.equal((await board()).instances.length, joined.instances.length)
 
   await tools.click()
   await shelf.locator('[data-split-tool="focus"]').click()
@@ -70,7 +71,7 @@ async function checkTools(page) {
   await finder.press('Enter')
   await page.locator('[data-task-id="dates"]').getByRole('tab', { name: '倒计时', selected: true }).waitFor()
   const result = await board()
-  assert.equal(result.instances.length, 20)
+  assert.equal(result.instances.length, joined.instances.length + 3)
   assert.equal(result.arrangement.aligned.order.length, 8)
   console.log('PASS  从首页搜索添加原版工具并定位指定标签')
   return result

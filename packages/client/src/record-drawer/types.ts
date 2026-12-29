@@ -1,10 +1,10 @@
 /**
  * 记录抽屉共享类型、文案表、默认值工厂与写盘字段清洗（D36）。
  *
- * 所有 12 种共享领域记录共用同一套校验前清洗规则：系统字段不提交、空字符串和空数组按约定省去，
+ * 共享领域记录共用同一套校验前清洗规则：系统字段不提交、空字符串和空数组按约定省去，
  * 保证编辑抽屉写回 `widget-board:records.write` 时与宿主 `validate.ts` 形状严格一致。
  */
-import type { DomainRecord, Due, MaterialRef, RecordKind, RecordRef } from '@dsh-scholar-board/contracts'
+import type { DomainRecord, Due, MaterialRef, ProjectRequirement, RecordKind, RecordRef, StandardRecord } from '@dsh-scholar-board/contracts'
 import { dueDateString, todayLocalIso } from '@dsh-scholar-board/contracts'
 
 export interface LocalizedPair {
@@ -17,6 +17,7 @@ export const KIND_TITLES: Record<RecordKind, LocalizedPair> = {
   action: { zh: '行动项', en: 'Action item' },
   manuscript: { zh: '小论文', en: 'Manuscript' },
   literature: { zh: '文献阅读', en: 'Literature' },
+  standard: { zh: '标准阅读', en: 'Standard' },
   research: { zh: '研究记录', en: 'Research note' },
   run: { zh: '实验运行', en: 'Experiment run' },
   topic: { zh: '研究课题', en: 'Research topic' },
@@ -38,6 +39,8 @@ export const VIEW_FIELD_LABELS: Record<string, LocalizedPair> = {
   category: { zh: '类别', en: 'Category' },
   authors: { zh: '作者', en: 'Authors' },
   venue: { zh: '刊会', en: 'Venue' },
+  requirements: { zh: '项目需求', en: 'Requirements' },
+  no: { zh: '需求编号', en: 'Requirement number' },
   year: { zh: '年份', en: 'Year' },
   doi: { zh: 'DOI', en: 'DOI' },
   arxivId: { zh: 'arXiv ID', en: 'arXiv ID' },
@@ -182,6 +185,25 @@ export function uid(prefix: string): string {
   return `${prefix}-${rand}`
 }
 
+export function standardEdition({ organization, number, release, version }: StandardRecord): string {
+  const rel = release && /^\d+$/.test(release) ? 'Rel. ' + release : release
+  return [organization + ' ' + number, rel, /^\d/.test(version) ? 'v' + version : version].filter(Boolean).join(' · ')
+}
+
+/** 同名规范可能对应多个版本，关联前就要能分清。 */
+export function recordCaption(record: DomainRecord): string {
+  return record.kind === 'standard' ? standardEdition(record) + ' · ' + record.title : record.title
+}
+
+export function newStandardVersion(record: StandardRecord): Record<string, unknown> {
+  const { title, organization, number, release, id } = record
+  return { title, organization, number, release, previousId: id }
+}
+
+export function requirementCaption(item: ProjectRequirement): string {
+  return [item.no, item.title, item.version].filter(Boolean).join(' · ')
+}
+
 /** 各种记录类型的新建默认表单对象。 */
 export function defaultDraftFor(kind: RecordKind, prefill?: Record<string, unknown>): Record<string, unknown> {
   const base: Record<string, unknown> = { kind, title: '' }
@@ -280,8 +302,10 @@ export interface EditorSectionProps {
   disabled: boolean
   caller: string
   recordId?: string
+  savedRecord?: DomainRecord
   tab?: string
   onTabChange: (id: string) => void
+  onNewVersion?: () => void
   onCreateAction?: (title: string, sourceEntry?: string) => Promise<string | undefined>
   onOpenRecord?: (ref: RecordRef, mode?: 'view' | 'edit') => void
   onLookupDoi?: (doi: string) => Promise<void>

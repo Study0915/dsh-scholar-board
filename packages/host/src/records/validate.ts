@@ -4,6 +4,7 @@
  * 能力层的 JSON Schema 只挡住调用形状；业务规则在这里给出可读的拒绝。可选字段用 `null` 表示清除，
  * 空串按未填处理——存储里不出现用空串冒充有值的字段。
  */
+import { isDeepStrictEqual } from 'node:util'
 import type {
   ActionStatus,
   ChoreStatus,
@@ -20,7 +21,7 @@ import type {
   StageEntry,
   TemplateField,
 } from '@dsh-scholar-board/contracts'
-import { RECORDS_FORMAT, RECORDS_LIMITS, RECORD_KINDS, RELATION_KINDS, TEMPLATE_FIELD_GROUPS, TEMPLATE_FIELD_TYPES, meetingFeedback, isOpenableUrl } from '@dsh-scholar-board/contracts'
+import { RECORDS_FORMAT, RECORDS_LIMITS, RECORD_KINDS, RELATION_KINDS, TEMPLATE_FIELD_GROUPS, TEMPLATE_FIELD_TYPES, meetingFeedback } from '@dsh-scholar-board/contracts'
 export { RECORD_KINDS } from '@dsh-scholar-board/contracts'
 export { FIGURE_KINDS, SUBMISSION_DECISIONS, REVISION_STATUSES } from './manuscript-validate'
 export { TOPIC_QUESTION_STATUSES } from './topic-validate'
@@ -31,7 +32,9 @@ import { literatureFieldsOf, literatureProblem } from './literature-validate'
 import { templateFieldsOf, templateSnapshotOf } from './template-validate'
 import { actionSourceOf, actionSourceProblem } from './action-source'
 import { isRecord } from '../guards'
-import { boundedTextOf, dueOf, fail, idOf, idsOf, materialsOf, refsOf, textOf, titleOf } from './fields'
+import { Refusal } from '../refusal'
+import { boundedTextOf, dueOf, fail, idOf, idsOf, materialsOf, refsOf, textOf, titleOf, urlOf } from './fields'
+import { standardFieldsOf } from './standard-validate'
 import { chaptersOf, experimentsOf, thesisArraysProblem, thesisMilestonesOf, thesisResultsOf } from './thesis-validate'
 import { topicArraysProblem, topicQuestionsOf } from './topic-validate'
 import {
@@ -75,6 +78,7 @@ const WRITABLE: Record<RecordKind, readonly string[]> = {
   run: ['title', 'plan', 'status', 'code', 'datasets', 'checkpoints', 'config', 'environment', 'seed', 'evaluation', 'startedAt', 'endedAt', 'metrics', 'artifacts', 'failure', 'note', 'results', 'related', 'materials', 'template'],
   member: ['title', 'role', 'enabled', 'note'],
   template: ['title', 'direction', 'fields'],
+  standard: ['title', 'organization', 'number', 'release', 'version', 'url', 'publishedAt', 'checkedAt', 'previousId', 'sections', 'changes', 'related', 'materials'],
 }
 
 /** 每种记录允许指向的引用类型；模板与成员不参与关联。 */
@@ -92,6 +96,7 @@ const REFERRABLE: Record<RecordKind, readonly RecordKind[]> = {
   run: RELATION_KINDS,
   member: [],
   template: [],
+  standard: RELATION_KINDS,
 }
 
 /**
@@ -320,18 +325,6 @@ function yearOf(value: unknown): number | null {
 }
 
 /**
- * 来源地址：可留空，填了就要是 http/https 的完整地址（D26）。
- *
- * @param value - 外来值。
- * @returns 地址；未填时是 `null`。
- */
-function urlOf(value: unknown): string | null {
-  if (value === null) return null
-  if (!isOpenableUrl(value)) fail('url 只收 http/https 的完整地址')
-  return value
-}
-
-/**
  * 一条记录的写入字段：建新与更新共用，更新时允许只给一部分。
  *
  * @param kind - 记录类型。
@@ -376,6 +369,7 @@ export function normalizeInput(kind: RecordKind, input: unknown, mode: 'create' 
   if (input.year !== undefined) out.year = yearOf(input.year)
   if (input.url !== undefined) out.url = urlOf(input.url)
   if (kind === 'literature') Object.assign(out, literatureFieldsOf(input))
+  if (kind === 'standard') Object.assign(out, standardFieldsOf(input, mode))
   if (input.understanding !== undefined) out.understanding = textOf(input.understanding, 'understanding')
   if (input.questions !== undefined) {
     out.questions = kind === 'topic' ? topicQuestionsOf(input.questions, 'questions') : textOf(input.questions, 'questions')
@@ -487,7 +481,13 @@ export function assertRecordWritable(record: DomainRecord): void {
   for (const key of writable) {
     if (entry[key] !== undefined) input[key] = entry[key]
   }
-  normalizeInput(record.kind, input, 'update')
+  const normalized = normalizeInput(record.kind, input, record.kind === 'standard' ? 'create' : 'update')
+  if (record.kind === 'standard') {
+    // 导入不会改写原文，拒绝只能在编辑补丁中出现的清除标记及未识别的嵌套字段。
+    for (const key of Object.keys(input)) {
+      if (input[key] === null || !isDeepStrictEqual(input[key], normalized[key])) fail(`标准的 ${key} 字段格式不合法`)
+    }
+  }
 }
 
 /**
@@ -507,6 +507,16 @@ export function storedProblem(value: unknown): string | null {
   if (typeof value.archived !== 'boolean') return 'archived 不是布尔值'
   if (value.deletedAt !== undefined && (typeof value.deletedAt !== 'string' || Number.isNaN(Date.parse(value.deletedAt)))) return 'deletedAt 不合法'
   if (typeof value.title !== 'string' || value.title.trim() === '') return '缺少 title'
+  if (value.kind === 'standard') {
+    if (value.previousId === value.id) return '标准不能把自身作为前版'
+    // 读盘与导入沿用全量写入校验，保留错误位置给调用方标注记录序号。
+    try {
+      assertRecordWritable(value as unknown as DomainRecord)
+    } catch (error) {
+      if (error instanceof Refusal) return error.message
+      throw error
+    }
+  }
   if (value.kind === 'action' && (typeof value.status !== 'string' || !ACTION_STATUSES.includes(value.status as ActionStatus))) return 'status 不认识'
   if (value.kind === 'meeting' && value.feedbackKeys !== undefined) {
     const keys = value.feedbackKeys

@@ -60,6 +60,14 @@ export function recordReferences(record: DomainRecord): RecordRef[] {
   if (record.kind === 'literature') {
     for (const version of record.versions ?? []) refs.push(version)
   }
+  if (record.kind === 'standard') {
+    if (record.previousId) refs.push({ kind: 'standard', id: record.previousId })
+    for (const section of record.sections ?? []) {
+      if (section.projectId) refs.push({ kind: 'project', id: section.projectId })
+      if (section.researchId) refs.push({ kind: 'research', id: section.researchId })
+      if (section.runId) refs.push({ kind: 'run', id: section.runId })
+    }
+  }
   if (record.kind === 'research') {
     for (const evidence of record.conclusionEvidence ?? []) refs.push({ kind: evidence.kind, id: evidence.id })
   }

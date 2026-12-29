@@ -19,7 +19,7 @@
 - 每条记录一个稳定不透明 id（UUID，与卡片实例同生成方式），永不复用。删除卡片不触碰记录；记录独立于任何卡片存在。
 - 每条记录带自己的 `revision`，每次成功写入加一。更新必须带 `expectedRevision`，宿主在写入队列内再核一次，过期回 `409 { code: 'stale-revision', revision, record }`（沿用 `content/routes.ts:240` 的形状）。创建不带 expectedRevision。
 - `createdAt`、`updatedAt` 由宿主记录，UTC ISO 字符串，组件不可写。`schemaVersion` 标记记录形状版本，首批为 1。
-- 每条记录有 `kind`（meeting、action、manuscript、literature、research、thesis、project、course、chore、topic、run、member、template）、`archived` 布尔与可选 `deletedAt`。三者组合出生命周期状态：
+- 每条记录有 `kind`（meeting、action、manuscript、literature、research、thesis、project、course、chore、topic、run、member、template、standard）、`archived` 布尔与可选 `deletedAt`。三者组合出生命周期状态：
 
 | 状态 | 判据 | 默认列表 |
 |---|---|---|
@@ -50,12 +50,12 @@
 | topics | string | 否 | 汇报要点，短文本 Markdown |
 | feedback | string | 否 | 讨论反馈 |
 | openQuestions | string | 否 | 未决问题 |
-| related | `Ref[]` | 否 | 十一种可关联类型互指，模板不参与（S11、S13） |
+| related | `Ref[]` | 否 | 可关联类型互指，成员与模板除外 |
 | materials | `MaterialRef[]` | 否 | 材料引用 |
 | derivedFrom | record id | 否 | 从上次记录准备新提纲时保留来源 |
 | participants | string[] | 否 | 参会成员 id（S19），去重，最多 20 位 |
 
-`related` 可指向十一种可关联类型（模板不参与关联，S11）。会议可同时关联多篇稿件。从反馈创建行动项时，行动项的 `source` 指向本会议 id。`participants` 是成员目录 id 的引用，不表示签到、身份或审批；成员停用或改名后仍按 id 显示当时的调用。
+`related` 可指向可关联类型（成员与模板除外）。会议可同时关联多篇稿件。从反馈创建行动项时，行动项的 `source` 指向本会议 id。`participants` 是成员目录 id 的引用，不表示签到、身份或审批；成员停用或改名后仍按 id 显示当时的调用。
 
 ### 行动项 action
 
@@ -66,7 +66,7 @@
 | due | date 或 instant | 否 | 可选期限，无期限不倒计时 |
 | source | `{ kind:'meeting'\|'manuscript'\|'topic'\|'literature', id }` | 否 | 生成来源 |
 | sourceEntry | string ≤64 | 否 | 来源是课题或文献时必填，指向问题、阅读条目的 id |
-| related | `Ref[]` | 否 | 十一种可关联类型互指，模板不参与（S11、S13） |
+| related | `Ref[]` | 否 | 可关联类型互指，成员与模板除外 |
 | blockedNote | string | 否 | 阻碍说明 |
 | doneNote | string | 否 | 完成说明 |
 | materials | `MaterialRef[]` | 否 | 完成时附的结果材料 |
@@ -90,7 +90,7 @@
 | blockers | string | 否 | 阻碍 |
 | target | string | 否 | 目标期刊或会议 |
 | due | date 或 instant | 否 | 可选投稿期限 |
-| related | `Ref[]` | 否 | 十一种可关联类型互指，模板不参与（S11、S13） |
+| related | `Ref[]` | 否 | 可关联类型互指，成员与模板除外 |
 | materials | `MaterialRef[]` | 否 | 正文与代码材料 |
 | figures | `ManuscriptFigure[]` | 否 | 图表目录 |
 | submissions | `SubmissionRound[]` | 否 | 投稿轮次 |
@@ -110,6 +110,12 @@ S05 补齐三个内嵌数组，反馈、改动与证据在同一条稿件里串�
 - 删除一轮投稿时，界面连带移除指向该轮的修回事项；宿主在读盘时也拒绝指向不存在轮次的记录。修回已完成但没写改动或没附证据时，界面写「未记改动」「未附证据」，不用具名结论顶替。
 - 按选定轮次导出 Markdown：轮次刊会、决定、投稿与决定日期、期限、冻结日期与说明，检查表逐项写 `[x]`/`[ ]`、版本与缺失数，再列该轮每条意见的审稿人、编号、反馈、位置、改动、回复、不采纳理由、关联行动项与证据标题；导出只是文本，不改记录。
 - 搜索匹配图表编号、标题、备注、结论说明、绘图代码仓库与提交，以及图表材料标题，轮次的刊会与备注、检查项标签与版本，修回的反馈、改动、审稿人、编号、位置、回复、理由与材料标题。
+
+### 标准与技术资料 standard
+
+每条记录对应一个规范版本。组织、规范编号、Release 和版本号保存后锁定。登记新版时通过 `previousId` 连接同一组织和编号的前版，前后两条的 Release 或版本号必须不同。核查日 `checkedAt` 由用户填写，清空后恢复待核查。版本链不能成环，来源缺失时保留引用。
+
+条款 `sections` 记录定位、理解、设计和问题。其项目、研究与运行引用参加反向查询，导入时按记录 ID 重映射。需求和交付物的条目 ID 在项目内保持原值。变更请求 `changes` 单独记录，不推断已被采纳。字段、上限和校验规则见 [标准实施约定](scholar-project-workflow.md#s20-实施约定)。
 
 ### 文献 literature
 
@@ -132,14 +138,14 @@ S05 补齐。文献记录的是「我读到了什么、读懂了什么」，不�
 | external | `ExternalSourceRef[]` ≤4 | 否 | 从 Zotero 导入时的提供方、库、条目 key、接口版本与读取时间（S16）；外部版本与记录自己的修订号无关 |
 | understanding | string | 否 | 自己的理解，不是订阅摘要 |
 | questions | string | 否 | 仍未想清的问题 |
-| related | `Ref[]` | 否 | 十一种可关联类型互指，模板不参与（S11、S13） |
+| related | `Ref[]` | 否 | 可关联类型互指，成员与模板除外 |
 | materials | `MaterialRef[]` | 否 | 笔记、幻灯片或复现代码的链接 |
 
 阅读条目 `ReadingEntry`：`id`（稳定 id，≤64）、`location`（章节、页码或公式位置）、`note`、`understanding`、`questions`、`reproduce`（待复现事项）、`at`（日期）与可选 `actionId`（由它转出的行动项）。各段文字不超过 2000 字符；条目 id 在一条记录里不重复。
 
 - 阅读阶段由用户维护；订阅获取、加入工作台与完成阅读是不同事实（领域术语）。从文献追踪卡加入工作台时带入标题、作者、刊会、年份、来源地址、DOI、arXiv 主 id 与版本，阶段从待读开始，摘要不写入 `understanding`。只读了几节不会自动算全文已读。
 - 标识在写入时规范化；读盘时只报告形状问题，不改写旧数据。旧记录没有这些字段时按「未填」处理。
-- `related` 可指向十一种可关联类型（模板不参与关联，S11）。理解、问题与阅读条目都参与搜索。
+- `related` 可指向可关联类型（成员与模板除外）。理解、问题与阅读条目都参与搜索。
 - 阅读条目里的问题可转行动项：`source` 写成 `{ kind:'literature', id }`，`sourceEntry` 是阅读条目的 id；同一条目重复转时回到已有的行动项。文献来源的行动项在读盘时与课题来源同样校验。
 - 工作台查重先比规范化 DOI，再比 arXiv 主 id，再比来源地址（忽略版本号）；标题相近只作候选。回收站里的记录不参与查重，归档记录参与。重复预览逐项列出双方字段，由用户选择保留现有、补充缺失字段、建立版本关系或仍要加入；不从同标题直接删除记录。
 - 订阅在卡片 props 里保存名称、查询条件、来源与分类；查询条件留空时按分类组成 `cat:<分类>`，旧卡片只存分类时仍读得到原来的订阅。
@@ -166,7 +172,7 @@ S05 补齐。研究记录是「我做过什么、看到了什么」，不是实�
 | conclusionScope | string | 否 | 适用边界：条件、数据集合与不适用的情况（S14） |
 | conclusionEvidence | `EvidenceRef[]` | 否 | 结论引用的记录与冻结修订号（S14） |
 | template | `TemplateSnapshot` | 否 | 应用过的模板与当时取值（S13） |
-| related | `Ref[]` | 否 | 十一种可关联类型互指，模板不参与（S11、S13） |
+| related | `Ref[]` | 否 | 可关联类型互指，成员与模板除外 |
 | materials | `MaterialRef[]` | 否 | 结果表、图、日志或复现代码的链接 |
 
 `ResearchEntry` 形状为 `{ name: string, value: string, unit?: string, definition?: string }`：名称与数值都非空、按 Unicode 码点不超过 200，单位不超过 32 字符，定义按文字原样保存，单组最多 64 条。数值与种子都按文字保存（如 `0–20`、`3.2e-4`、`11, 42, 97`），宿主不解析数值也不换算单位。
@@ -174,7 +180,7 @@ S05 补齐。研究记录是「我做过什么、看到了什么」，不是实�
 `EvidenceRef` 形状为 `{ kind, id, revision, entryId?, materialId?, summary? }`（S14）：`kind` 为可关联的记录类型，`id` 指向记录，`revision` 是引用那一刻记录自己的修订号；`entryId` 与 `materialId` 可选到记录内的条目与材料，`summary` 是冻结的依据摘要（≤2000 字符），单条结论最多引用 50 项且 id 不重复。详情读取当前记录后与冻结的 `revision` 比较，不同就显示「来源已更新」，但不改写冻结的修订号；来源缺失、归档与回收站分别标记。引用只保存摘要，不保存外部文件或全部历史记录。
 
 - 环境、种子、参数与指标缺失时界面显示「未知」，不猜默认值；`method` 缺省不是合法记录，创建时必须写明。
-- `related` 可指向十一种可关联类型（模板不参与关联，S11）。标题、问题、目的、假设、步骤、环境、种子、结论、结论依据、适用边界、证据摘要、参数指标与模板取值的文本都参与搜索。
+- `related` 可指向可关联类型（成员与模板除外）。标题、问题、目的、假设、步骤、环境、种子、结论、结论依据、适用边界、证据摘要、参数指标与模板取值的文本都参与搜索。
 - 研究记录同时是运行记录可以选择的方案；详情列出以它为 `plan` 的运行，「新建运行」建出一条 `planned` 运行，在运行记录卡继续填写（S12）。
 - 记录不触发实验、不下载材料、不遍历磁盘；结论与材料只是文字与链接（产品规划研究记录一节）。
 - 列表按做法筛选，可选全部、推导、仿真与实验；筛选只在活跃视图生效，归档与回收站各按自己的视图显示。
@@ -192,7 +198,7 @@ S11 补齐。课题记录的是「我正在追什么问题、现在判断到哪�
 | judgment | string | 否 | 当前判断 |
 | nextStep | string | 否 | 下一步 |
 | questions | `TopicQuestion[]` | 否 | 问题条目，最多 100 条 |
-| related | `Ref[]` | 否 | 十一种可关联类型互指，模板不参与（S11、S13） |
+| related | `Ref[]` | 否 | 可关联类型互指，成员与模板除外 |
 | materials | `MaterialRef[]` | 否 | 课题材料链接 |
 
 `TopicQuestion` 形状为 `{ id: string ≤64, text: string ≤2000, status, actionId?: string }`。`id` 在一条课题里唯一且稳定；`status` 只认待解 open、调查中 investigating 与已解决 resolved；`actionId` 指向由该条目创建的行动项，可缺省。问题是否解决与行动项是否完成分开记录。
@@ -226,7 +232,7 @@ S12 补齐。运行记录「按某个方案实际做了什么、配置是什么�
 | note | string | 否 | 备注 |
 | results | `RunResult[]` | 否 | 观测结果，最多 50 条 |
 | template | `TemplateSnapshot` | 否 | 应用过的模板与当时取值（S13） |
-| related | `Ref[]` | 否 | 十一种可关联类型互指，模板不参与（S11、S13） |
+| related | `Ref[]` | 否 | 可关联类型互指，成员与模板除外 |
 | materials | `MaterialRef[]` | 否 | 报告、图表与复现材料的链接 |
 
 `RunCode` 的仓库与提交都可留空，不猜 URL 或 SHA。`RunDataset` 形状为 `{ id ≤64, name ≤200, split?, version? }`，划分与版本按文字原样保存。
@@ -277,7 +283,7 @@ S06 补齐。毕业论文记录的是「写到哪、还差什么、材料在哪�
 | results | `ThesisResult[]` | 否 | 已有的成果来源 |
 | experiments | `ThesisExperiment[]` | 否 | 待补实验 |
 | milestones | `ThesisMilestone[]` | 否 | 学位节点，由用户自行维护 |
-| related | `Ref[]` | 否 | 十一种可关联类型互指，模板不参与（S11、S13） |
+| related | `Ref[]` | 否 | 可关联类型互指，成员与模板除外 |
 | materials | `MaterialRef[]` | 否 | 论文提纲、图表与全文的链接 |
 
 - `ThesisChapter` 为 `{ id, title ≤200, status, question?, note?, links? }`。`status` 只能是计划 planned、撰写 drafting、修订 revising、完成 done；章节顺序就是数组顺序，宿主不重排也不补编号。S17 起章节可用 `links` 关联课题、稿件与研究记录（每条 `{ kind, id }`，最多 20 条、同一记录只留一次），界面的下拉只列这三类可选项，来源不在时照常显示原 id。
@@ -304,7 +310,7 @@ S07 补齐。横向项目记录的是「我负责什么、交付到哪、和谁�
 | issues | `ProjectIssue[]` | 否 | 待确认问题 |
 | reviews | `ProjectReview[]` | 否 | 评审记录（S19），最多 100 条 |
 | handovers | `ProjectHandover[]` | 否 | 交接清单（S19），最多 50 条 |
-| related | `Ref[]` | 否 | 十一种可关联类型互指，模板不参与（S11、S13） |
+| related | `Ref[]` | 否 | 可关联类型互指，成员与模板除外 |
 | materials | `MaterialRef[]` | 否 | 需求摘要、方案与交付材料的链接 |
 
 - `ProjectTask` 为 `{ id, title ≤200, status, due?, note?, materials?, requirement?, actionId?, owner?, collaborators?, confirmers? }`。`status` 只能是待办 todo、进行中 doing、受阻 blocked、完成 done。`requirement` 指向本项目的一条需求 id，需求删除后保留原值并在详情标为缺失；`actionId` 指向由该事项转出的共享行动项，重复点击回到同一条。`owner` 是一位成员 id，`collaborators` 与 `confirmers` 是成员 id 列表（各去重，最多 20 位）；停用或改名后按 id 显示成员目录里的最新称呼，不级联清空。
@@ -334,7 +340,7 @@ S08 补齐。课程记录的是「这一门课在哪个学期、上到哪、还�
 | schedule | string | 否 | 上课时间 |
 | notes | string | 否 | 学习笔记 |
 | work | `CourseWork[]` | 否 | 作业与考试 |
-| related | `Ref[]` | 否 | 十一种可关联类型互指，模板不参与（S11、S13） |
+| related | `Ref[]` | 否 | 可关联类型互指，成员与模板除外 |
 | materials | `MaterialRef[]` | 否 | 课件、作业要求与资料链接 |
 
 - `CourseTerm` 为 `{ label ≤40, start?, end? }`。`label` 是用户给学期起的名字（如「2026 秋」），起止只收日期形状，不收时刻；起止可以留空。学期由用户维护，宿主不按日期自动归档课程。
@@ -355,7 +361,7 @@ S08 补齐。其他事务收纳不属于课程与论文的杂事，按期限查�
 | status | string | 是 | 待办 todo、进行中 doing、完成 done、已取消 cancelled |
 | due | `Due` | 否 | 期限，未知留空 |
 | note | string | 否 | 说明 |
-| related | `Ref[]` | 否 | 关联记录，十一种可关联类型（模板不参与，S11） |
+| related | `Ref[]` | 否 | 关联记录，可关联类型（成员与模板除外） |
 | materials | `MaterialRef[]` | 否 | 票据、通知与办理材料的链接 |
 
 - `category` 由用户输入，已有类别在表单里作为候选；宿主不预置固定类别表，也不据此推断业务。
@@ -487,7 +493,7 @@ S19 补齐。成员目录只记「我按什么称呼找人、他在这件事里�
 
 ### 关联与导航
 
-- 记录的 `related` 允许指向十一种可关联类型（模板不参与），宿主只校验种类与引用形状，不要求目标已经存在；同一引用去重，记录不能关联自身，创建与更新都在写入队列内拒绝。
+- 记录的 `related` 允许指向可关联类型（成员与模板除外），宿主只校验种类与引用形状，不要求目标已经存在；同一引用去重，记录不能关联自身，创建与更新都在写入队列内拒绝。
 - 反向引用只按前向引用现算：`related`、行动项的 `source`、组会的 `derivedFrom`、毕业论文成果来源与课题问题条目里的 `actionId` 都算一条前向引用，重复关系只计一次。来源归档、移入回收站与永久缺失分别呈现，删除来源不级联删除引用方。
 - 编辑器的统一关联选择器由运行时 `widget.createRecordRelations` 提供，内置组件与用户组件调用同一份实现；十一类记录卡都声明 `widget-board:records.open`。选择器按标题搜索、按类型筛选、分批读取并显示已归档与回收站标记；读取失败时保留已选关联并给出重试。
 - 记录详情由看板页在插件自己的浮层里打开，经发起卡片的 `records.read` 读取，因此目标记录不必先有卡片；详情列出前向关联与反向引用，可逐级进入与返回，关闭后恢复原滚动与未保存的表单输入。预览与一次性快照里没有看板页，调用得到可见的失败说明。
@@ -542,7 +548,7 @@ S19 补齐。成员目录只记「我按什么称呼找人、他在这件事里�
 
 ## 未决与重审
 
-- 课题作为图表目录、投稿轮次与修回逐条回复的关联对象留到后续批次；S11 起 `related` 已允许十一种可关联类型（模板不参与关联）互指，课题问题条目也可创建并关联行动项。
+- 课题作为图表目录、投稿轮次与修回逐条回复的关联对象留到后续批次；S11 起 `related` 已允许可关联类型（成员与模板除外）互指，课题问题条目也可创建并关联行动项。
 - 本地文件材料、宿主代开与路径校验留到第二批。
 - 记录提醒（触发、去重、时区、关页后能力）须独立说明，不承诺系统通知（产品规划行动项一节）。
 - 单份存储拆分为每条一份的时机见存储一节重审条件。

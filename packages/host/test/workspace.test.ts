@@ -112,13 +112,34 @@ describe('第一次打开', () => {
     expect(boards[0]?.instances.length).toBeGreaterThan(0)
     expect(boards[1]?.instances.length).toBeGreaterThan(0)
     expect(boards[2]?.instances.length).toBeGreaterThan(0)
-    expect(boards[0]?.instances).toHaveLength(14)
+    expect(boards[0]?.instances).toHaveLength(15)
     expect(new Set(boards[0]?.instances.map(row => row.group?.id)).size).toBe(6)
     expect(boards[4]?.instances.length).toBeGreaterThan(boards[0]?.instances.length ?? 0)
     expect(existsSync(join(home, 'boards.json'))).toBe(true)
     for (const entry of boards) expect(existsSync(join(home, 'boards', `${entry.id}.json`))).toBe(true)
     const index = JSON.parse(await readFile(join(home, 'boards.json'), 'utf8')) as { active: string, boards: string[] }
     expect(index).toMatchObject({ active: boards[0]?.id, boards: boards.map((entry) => entry.id) })
+  })
+
+  it('旧文献组只补一次标准页，原实例、布局和选中的看板不变', async () => {
+    const home = await tempHome()
+    const { workspace } = await open(home, library)
+    const current = workspace.active()
+    const legacy = current.instances.filter(i => i.widget !== 'standard-records')
+    const daily = workspace.list()[1]!
+    await workspace.setActive(daily.id)
+    await writeBoard(join(home, 'boards', current.id + '.json'), { ...current, instances: legacy })
+    const reopened = (await open(home, library)).workspace
+    const upgraded = reopened.board(current.id)
+    expect(reopened.activeId()).toBe(daily.id)
+    expect(reopened.active().instances).toEqual(daily.instances)
+    expect(upgraded.arrangement).toEqual(current.arrangement)
+    expect(upgraded.instances.filter(i => i.widget !== 'standard-records')).toEqual(legacy)
+    const feed = legacy.find(i => i.widget === 'paper-feed')!
+    expect(upgraded.instances.filter(i => i.widget === 'standard-records')).toMatchObject([
+      { group: feed.group, layout: feed.layout, source: 'widget-board:records' },
+    ])
+    expect((await open(home, library)).workspace.board(current.id)).toEqual(upgraded)
   })
 
   it('已有看板的用户不受影响：再次打开读到的还是原来的看板', async () => {

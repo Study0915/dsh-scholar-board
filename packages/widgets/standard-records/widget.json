@@ -1,0 +1,68 @@
+{
+  "id": "standard-records",
+  "title": { "zh": "标准阅读", "en": "Standards" },
+  "description": {
+    "zh": "按版本保存技术标准，查找规范编号、条款笔记与变更请求（CR），关联需求、实验与交付物。核查日期由你填写。",
+    "en": "Track each edition of a technical standard. Search clauses and change requests, link requirements, experiments and deliverables, and record when you checked each version."
+  },
+  "author": "dsh-scholar-board",
+  "version": "0.1.0",
+  "sizes": ["m", "l"],
+  "source": "widget-board:records",
+  "capabilities": [
+    "widget-board:records.read",
+    "widget-board:records.write",
+    "widget-board:records.draft",
+    "widget-board:records.open"
+  ],
+  "defaultBox": { "w": 2, "h": 26 },
+  "minBox": { "w": 1, "h": 16 },
+  "scripts": ["standard-model.js"],
+  "props": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "title": { "type": "string", "maxLength": 80 },
+      "kicker": { "type": "string", "maxLength": 40 }
+    }
+  },
+  "data": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "records": { "type": "array", "maxItems": 200, "items": { "type": "object" } },
+      "quota": { "type": "object" },
+      "total": { "type": "number" },
+      "truncated": { "type": "boolean" }
+    }
+  },
+  "text": {
+    "props.title.label": { "zh": "卡片标题", "en": "Card title" },
+    "props.kicker.label": { "zh": "眉题", "en": "Kicker" },
+    "title": { "zh": "标准阅读", "en": "Standards" },
+    "create": { "zh": "+ 登记标准", "en": "+ Add standard" },
+    "search": { "zh": "搜索编号、版本、条款或 CR", "en": "Search standards, clauses or CRs" },
+    "searchHint": { "zh": "编号、版本、条款或 CR", "en": "ID, version, clause, CR" },
+    "views": { "zh": "筛选标准", "en": "Filter standards" },
+    "active": { "zh": "全部", "en": "All" },
+    "pending": { "zh": "待核查", "en": "Unchecked" },
+    "archived": { "zh": "归档", "en": "Archive" },
+    "trash": { "zh": "回收站", "en": "Trash" },
+    "checked": { "zh": "核查于 {date}", "en": "Checked {date}" },
+    "sections": { "zh": "条款", "en": "Clauses" },
+    "changes": { "zh": "变更请求", "en": "Change requests" },
+    "loading": { "zh": "正在读取标准…", "en": "Loading standards…" },
+    "failed": { "zh": "无法读取标准", "en": "Could not load standards" },
+    "retry": { "zh": "重试", "en": "Retry" },
+    "empty-active": { "zh": "点击「登记标准」保存第一个版本，记录条款和设计依据。", "en": "Use Add standard to save a version and link its clauses to your design." },
+    "empty-pending": { "zh": "没有待核查的版本。", "en": "No versions awaiting a check." },
+    "empty-archived": { "zh": "还没有归档的标准。", "en": "No archived standards." },
+    "empty-trash": { "zh": "回收站中没有标准。", "en": "No standards in the trash." },
+    "empty-search": { "zh": "当前列表没有匹配项。请更换关键词或筛选条件。", "en": "No matches in this view. Try another keyword or filter." },
+    "retention": { "zh": "移入回收站 30 天后自动清除", "en": "Removed after 30 days in the trash" },
+    "count": { "zh": "{n} 个版本", "en": "Versions · {n}" },
+    "more": { "zh": "显示更多", "en": "Show more" },
+    "sample": { "zh": "示例", "en": "Example" },
+    "sampleTitle": { "zh": "无线系统的信道测量", "en": "Channel measurements in radio systems" }
+  }
+}

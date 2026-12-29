@@ -14,7 +14,6 @@ import type {
   RecordOpenMode,
   RecordRef,
   RecordWriteResult,
-  RecordsView,
 } from '@dsh-scholar-board/contracts'
 import { RECORDS_EXPORT_ICS_CAPABILITY, RELATION_KINDS, parseRecordOpenRequest, recordReferences } from '@dsh-scholar-board/contracts'
 import { registerClientCapability } from '../capabilities'
@@ -26,9 +25,11 @@ import { LiteratureEditor } from './drawer-literature'
 import { ManuscriptEditor } from './drawer-manuscript'
 import { DrawerRelations } from './drawer-relations'
 import { ResearchEditor, TopicEditor, RunEditor } from './drawer-research-run'
+import { readRecords, readSources } from './drawer-sources'
+import { StandardEditor } from './drawer-standard'
 import { DrawerView } from './drawer-view'
 import type { EditorSectionProps } from './types'
-import { KIND_TITLES, buildWritePayload, defaultDraftFor } from './types'
+import { KIND_TITLES, buildWritePayload, defaultDraftFor, newStandardVersion } from './types'
 
 interface DrawerEntry {
   kind: RecordKind
@@ -43,6 +44,7 @@ interface DrawerEntry {
 function renderKindEditor(kind: RecordKind, props: EditorSectionProps): ReactNode {
   switch (kind) {
     case 'literature': return <LiteratureEditor {...props} />
+    case 'standard': return <StandardEditor {...props} />
     case 'manuscript': return <ManuscriptEditor {...props} />
     case 'run': return <RunEditor {...props} />
     case 'research': return <ResearchEditor {...props} />
@@ -79,6 +81,7 @@ export function RecordDrawer({ anchor }: { anchor: HTMLElement | null }): ReactN
   const panelRef = useRef<HTMLDivElement>(null)
   const bodyRef = useRef<HTMLDivElement>(null)
   const previousFocus = useRef<HTMLElement | null>(null)
+  const saveFocus = useRef<HTMLElement | null>(null)
   const entry = stack.at(-1)
   const drafts = useRef(new Map<string, { draft: Record<string, unknown>, record: DomainRecord | null }>())
   const positions = useRef(new Map<string, { tab?: string, scroll: number }>())
@@ -218,6 +221,7 @@ export function RecordDrawer({ anchor }: { anchor: HTMLElement | null }): ReactN
       return
     }
     if (entry.mode === 'create') {
+      if (bodyRef.current) bodyRef.current.scrollTop = 0
       setLoading(false)
       setRecord(null)
       setOutgoing([])
@@ -230,8 +234,6 @@ export function RecordDrawer({ anchor }: { anchor: HTMLElement | null }): ReactN
 
     const controller = new AbortController()
     let live = true
-    const read = async (query: object): Promise<RecordsView> =>
-      (await callInstanceCapability(entry.caller, 'widget-board:records.read', query, controller.signal)) as RecordsView
 
     setLoading(true)
     setRecord(null)
@@ -242,24 +244,17 @@ export function RecordDrawer({ anchor }: { anchor: HTMLElement | null }): ReactN
 
     void (async () => {
       const id = entry.id!
-      const data = await read({ ids: [id], includeArchived: true, includeTrashed: true })
+      const data = await readSources(entry.caller, [id], controller.signal)
       if (!live) return
-      const found = data.records.find((row) => row.id === id && row.kind === entry.kind) ?? null
-      setRecord(found)
+      const found = data.find((row) => row.id === id && row.kind === entry.kind) ?? null
       if (found) {
         setDraft({ ...(found as unknown as Record<string, unknown>) })
         setDirty(false)
         if (entry.mode === 'view') {
-          const refs = recordReferences(found)
-          const resolved: DomainRecord[] = []
-          let cursor: number | undefined = 0
-          while (refs.length > 0 && cursor !== undefined) {
-            const page = await read({ ids: [...new Set(refs.map((ref) => ref.id))], includeArchived: true, includeTrashed: true, offset: cursor })
-            resolved.push(...page.records)
-            if (page.nextOffset !== undefined && page.nextOffset <= cursor) throw new Error('分页没有前进')
-            cursor = page.nextOffset
-          }
-          const back = await read({ references: { kind: entry.kind, id }, includeArchived: true, includeTrashed: true })
+          const resolved = await readSources(entry.caller, recordReferences(found).map(ref => ref.id), controller.signal)
+          const back = await readRecords(entry.caller, {
+            references: { kind: entry.kind, id }, includeArchived: true, includeTrashed: true,
+          }, controller.signal)
           if (!live) return
           setOutgoing(resolved)
           setIncoming(back.records)
@@ -267,6 +262,7 @@ export function RecordDrawer({ anchor }: { anchor: HTMLElement | null }): ReactN
         }
       }
       if (live) {
+        setRecord(found)
         setLoading(false)
         requestAnimationFrame(() => { if (bodyRef.current) bodyRef.current.scrollTop = entry.scroll })
       }
@@ -286,11 +282,37 @@ export function RecordDrawer({ anchor }: { anchor: HTMLElement | null }): ReactN
     setConflict(false)
   }, [])
 
+  const beginSaving = useCallback((): void => {
+    const panel = panelRef.current
+    const active = panel?.ownerDocument.activeElement
+    saveFocus.current = active instanceof HTMLElement && panel?.contains(active) ? active : panel
+    setSaving(true)
+  }, [])
+
+  useLayoutEffect(() => {
+    if (saving || !saveFocus.current) return
+    const previous = saveFocus.current
+    saveFocus.current = null
+    const panel = panelRef.current
+    // 保存时禁用控件可能让浏览器丢失焦点。用户已转到其他控件时不干预。
+    if (!panel || panel.ownerDocument.activeElement !== panel.ownerDocument.body) return
+    const target = panel.contains(previous) && !previous.matches(':disabled') && previous.getClientRects().length ? previous : panel
+    target.focus({ preventScroll: true })
+  }, [saving])
+
   const saveRecord = useCallback(async (): Promise<void> => {
     if (!entry || !draft || saving || record?.deletedAt) return
+    const showError = (message: string): void => {
+      if (bodyRef.current) bodyRef.current.scrollTop = 0
+      setFailure(message)
+    }
     const title = String(draft.title ?? '').trim()
     if (!title) {
-      setFailure(t('标题不能是空的。', 'Title is required.'))
+      showError(t('标题不能是空的。', 'Title is required.'))
+      return
+    }
+    if (entry.kind === 'standard' && ['organization', 'number', 'version'].some(key => !String(draft[key] ?? '').trim())) {
+      showError(t('请在「规范版本」填写组织、规范编号和版本号。', 'Enter the organization, standard number and version under Version.'))
       return
     }
     if (entry.kind === 'course') {
@@ -300,7 +322,7 @@ export function RecordDrawer({ anchor }: { anchor: HTMLElement | null }): ReactN
         return
       }
     }
-    setSaving(true)
+    beginSaving()
     setFailure('')
     setConflict(false)
     try {
@@ -337,18 +359,18 @@ export function RecordDrawer({ anchor }: { anchor: HTMLElement | null }): ReactN
       const message = error instanceof Error ? error.message : String(error)
       if (/409|冲突|revision|过期/.test(message)) {
         setConflict(true)
-        setFailure(t('这条记录在别处已更新，请载入最新内容或重试。', 'Record changed elsewhere. Load latest or retry.'))
+        showError(t('这条记录在别处已更新，请载入最新内容或重试。', 'Record changed elsewhere. Load latest or retry.'))
       } else {
-        setFailure(message)
+        showError(message)
       }
     } finally {
       setSaving(false)
     }
-  }, [draft, entry, record, saving, zh])
+  }, [beginSaving, draft, entry, record, saving, zh])
 
   const runLifecycle = useCallback(async (op: 'archive' | 'restore' | 'trash'): Promise<void> => {
     if (!entry || !record || saving || dirty) return
-    setSaving(true)
+    beginSaving()
     setFailure('')
     try {
       const result = (await callInstanceCapability(entry.caller, 'widget-board:records.write', {
@@ -365,7 +387,7 @@ export function RecordDrawer({ anchor }: { anchor: HTMLElement | null }): ReactN
     } finally {
       setSaving(false)
     }
-  }, [entry, record, saving, dirty, zh])
+  }, [beginSaving, entry, record, saving, dirty, zh])
 
   const createLinkedAction = useCallback(async (title: string, sourceEntry?: string): Promise<string | undefined> => {
     if (!entry || !record) return undefined
@@ -552,7 +574,7 @@ export function RecordDrawer({ anchor }: { anchor: HTMLElement | null }): ReactN
                 {entry.mode === 'view' ? t('读取失败：', 'Read failed: ') : ''}{failure}
               </span>
               <div className="dsh-scholar-board__drawer-footer-group">
-                {entry.mode === 'view' || conflict ? (
+                {entry.mode === 'view' || !draft || conflict ? (
                   <button type="button" className="dsh-scholar-board__drawer-btn" onClick={() => {
                     if (conflict && !window.confirm(t('丢弃当前草稿并载入最新记录？', 'Discard edits and reload?'))) return
                     if (conflict) drafts.current.delete(entry.id ?? entry.kind)
@@ -579,13 +601,12 @@ export function RecordDrawer({ anchor }: { anchor: HTMLElement | null }): ReactN
               onMoreIncoming={() => {
                 if (offset === undefined || !entry.id) return
                 const current = entry
-                void callInstanceCapability(entry.caller, 'widget-board:records.read', {
+                void readRecords(entry.caller, {
                   references: { kind: entry.kind, id: entry.id },
                   includeArchived: true,
                   includeTrashed: true,
                   offset,
-                }).then((value) => {
-                  const page = value as RecordsView
+                }).then((page) => {
                   if (current !== activeEntry.current) return
                   setIncoming((rows) => [...rows, ...page.records.filter((r) => !rows.some((row) => row.id === r.id))])
                   setOffset(page.nextOffset)
@@ -614,6 +635,14 @@ export function RecordDrawer({ anchor }: { anchor: HTMLElement | null }): ReactN
                 disabled: formDisabled,
                 caller: entry.caller,
                 recordId: record?.id,
+                savedRecord: record ?? undefined,
+                onNewVersion: record?.kind === 'standard' && !formDisabled && !dirty
+                  && !stack.some(row => row.mode === 'create' && row.kind === 'standard') ? () => {
+                    setDraft(null)
+                    setStack([...stack.slice(0, -1), {
+                      kind: 'standard', mode: 'create', caller: entry.caller, scroll: 0, prefill: newStandardVersion(record),
+                    }])
+                  } : undefined,
                 onCreateAction: record && (entry.kind !== 'meeting' || !dirty) ? createLinkedAction : undefined,
                 onOpenRecord: (ref, mode) => navigateTo(ref, mode ?? 'view'),
                 onLookupDoi: entry.kind === 'literature' ? lookupDoi : undefined,
