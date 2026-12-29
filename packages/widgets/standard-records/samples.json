@@ -1,0 +1,33 @@
+{
+  "m": {
+    "lang": "zh-CN",
+    "motion": "reduced",
+    "data": {
+      "records": [
+        {
+          "kind": "standard", "id": "demo-2", "organization": "示例组织", "number": "TS 002",
+          "title": "无线系统的信道测量", "release": "18", "version": "18.2.0", "previousId": "demo-1"
+        },
+        {
+          "kind": "standard", "id": "demo-1", "organization": "示例组织", "number": "TS 002",
+          "title": "无线系统的信道测量", "release": "18", "version": "18.1.0", "checkedAt": "2026-03-16",
+          "sections": [{ "id": "a", "location": "§ 5.2", "design": "测量带宽 20 MHz" }],
+          "changes": [{ "id": "b", "number": "010", "impact": "核实采样率" }]
+        }
+      ]
+    }
+  },
+  "l": {
+    "lang": "en",
+    "motion": "full",
+    "data": {
+      "records": [
+        {
+          "kind": "standard", "id": "example", "organization": "Example", "number": "REC 5",
+          "version": "1.0", "title": "Optical channel transmission and dispersion measurements with a reference receiver for high-speed coherent systems",
+          "sections": [{ "id": "clause", "location": "Appendix A", "question": "How does the test specify P(t) in mW?" }]
+        }
+      ]
+    }
+  }
+}

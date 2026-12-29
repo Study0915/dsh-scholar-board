@@ -14,7 +14,6 @@ import type {
   RecordOpenMode,
   RecordRef,
   RecordWriteResult,
-  RecordsView,
 } from '@dsh-scholar-board/contracts'
 import { RECORDS_EXPORT_ICS_CAPABILITY, RELATION_KINDS, parseRecordOpenRequest, recordReferences } from '@dsh-scholar-board/contracts'
 import { registerClientCapability } from '../capabilities'
@@ -26,9 +25,11 @@ import { LiteratureEditor } from './drawer-literature'
 import { ManuscriptEditor } from './drawer-manuscript'
 import { DrawerRelations } from './drawer-relations'
 import { ResearchEditor, TopicEditor, RunEditor } from './drawer-research-run'
+import { readRecords, readSources } from './drawer-sources'
+import { StandardEditor } from './drawer-standard'
 import { DrawerView } from './drawer-view'
 import type { EditorSectionProps } from './types'
-import { KIND_TITLES, buildWritePayload, defaultDraftFor } from './types'
+import { KIND_TITLES, buildWritePayload, defaultDraftFor, newStandardVersion } from './types'
 
 interface DrawerEntry {
   kind: RecordKind
@@ -43,6 +44,7 @@ interface DrawerEntry {
 function renderKindEditor(kind: RecordKind, props: EditorSectionProps): ReactNode {
   switch (kind) {
     case 'literature': return <LiteratureEditor {...props} />
+    case 'standard': return <StandardEditor {...props} />
     case 'manuscript': return <ManuscriptEditor {...props} />
     case 'run': return <RunEditor {...props} />
     case 'research': return <ResearchEditor {...props} />
@@ -232,8 +234,6 @@ export function RecordDrawer({ anchor }: { anchor: HTMLElement | null }): ReactN
 
     const controller = new AbortController()
     let live = true
-    const read = async (query: object): Promise<RecordsView> =>
-      (await callInstanceCapability(entry.caller, 'widget-board:records.read', query, controller.signal)) as RecordsView
 
     setLoading(true)
     setRecord(null)
@@ -244,24 +244,17 @@ export function RecordDrawer({ anchor }: { anchor: HTMLElement | null }): ReactN
 
     void (async () => {
       const id = entry.id!
-      const data = await read({ ids: [id], includeArchived: true, includeTrashed: true })
+      const data = await readSources(entry.caller, [id], controller.signal)
       if (!live) return
-      const found = data.records.find((row) => row.id === id && row.kind === entry.kind) ?? null
-      setRecord(found)
+      const found = data.find((row) => row.id === id && row.kind === entry.kind) ?? null
       if (found) {
         setDraft({ ...(found as unknown as Record<string, unknown>) })
         setDirty(false)
         if (entry.mode === 'view') {
-          const refs = recordReferences(found)
-          const resolved: DomainRecord[] = []
-          let cursor: number | undefined = 0
-          while (refs.length > 0 && cursor !== undefined) {
-            const page = await read({ ids: [...new Set(refs.map((ref) => ref.id))], includeArchived: true, includeTrashed: true, offset: cursor })
-            resolved.push(...page.records)
-            if (page.nextOffset !== undefined && page.nextOffset <= cursor) throw new Error('分页没有前进')
-            cursor = page.nextOffset
-          }
-          const back = await read({ references: { kind: entry.kind, id }, includeArchived: true, includeTrashed: true })
+          const resolved = await readSources(entry.caller, recordReferences(found).map(ref => ref.id), controller.signal)
+          const back = await readRecords(entry.caller, {
+            references: { kind: entry.kind, id }, includeArchived: true, includeTrashed: true,
+          }, controller.signal)
           if (!live) return
           setOutgoing(resolved)
           setIncoming(back.records)
@@ -269,6 +262,7 @@ export function RecordDrawer({ anchor }: { anchor: HTMLElement | null }): ReactN
         }
       }
       if (live) {
+        setRecord(found)
         setLoading(false)
         requestAnimationFrame(() => { if (bodyRef.current) bodyRef.current.scrollTop = entry.scroll })
       }
@@ -315,6 +309,10 @@ export function RecordDrawer({ anchor }: { anchor: HTMLElement | null }): ReactN
     const title = String(draft.title ?? '').trim()
     if (!title) {
       showError(t('标题不能是空的。', 'Title is required.'))
+      return
+    }
+    if (entry.kind === 'standard' && ['organization', 'number', 'version'].some(key => !String(draft[key] ?? '').trim())) {
+      showError(t('请在「规范版本」填写组织、规范编号和版本号。', 'Enter the organization, standard number and version under Version.'))
       return
     }
     if (entry.kind === 'course') {
@@ -603,13 +601,12 @@ export function RecordDrawer({ anchor }: { anchor: HTMLElement | null }): ReactN
               onMoreIncoming={() => {
                 if (offset === undefined || !entry.id) return
                 const current = entry
-                void callInstanceCapability(entry.caller, 'widget-board:records.read', {
+                void readRecords(entry.caller, {
                   references: { kind: entry.kind, id: entry.id },
                   includeArchived: true,
                   includeTrashed: true,
                   offset,
-                }).then((value) => {
-                  const page = value as RecordsView
+                }).then((page) => {
                   if (current !== activeEntry.current) return
                   setIncoming((rows) => [...rows, ...page.records.filter((r) => !rows.some((row) => row.id === r.id))])
                   setOffset(page.nextOffset)
@@ -638,6 +635,14 @@ export function RecordDrawer({ anchor }: { anchor: HTMLElement | null }): ReactN
                 disabled: formDisabled,
                 caller: entry.caller,
                 recordId: record?.id,
+                savedRecord: record ?? undefined,
+                onNewVersion: record?.kind === 'standard' && !formDisabled && !dirty
+                  && !stack.some(row => row.mode === 'create' && row.kind === 'standard') ? () => {
+                    setDraft(null)
+                    setStack([...stack.slice(0, -1), {
+                      kind: 'standard', mode: 'create', caller: entry.caller, scroll: 0, prefill: newStandardVersion(record),
+                    }])
+                  } : undefined,
                 onCreateAction: record && (entry.kind !== 'meeting' || !dirty) ? createLinkedAction : undefined,
                 onOpenRecord: (ref, mode) => navigateTo(ref, mode ?? 'view'),
                 onLookupDoi: entry.kind === 'literature' ? lookupDoi : undefined,

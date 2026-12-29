@@ -39,6 +39,8 @@ const SCHOLAR_PREVIEW: Readonly<Record<string, { title: string, markdown: string
   'research-overview': { title: '科研总览 · 演示', markdown: '### 接下来做什么\n\n- 补一组基线对比\n- 整理下次组会的讨论问题' },
   'meeting-records': { title: '组会记录 · 演示', markdown: '### 最近组会\n\n本次讨论：统一图表的单位和测试口径。' },
   'literature-records': { title: '继续阅读 · 演示', markdown: '### 语义语音传输基线\n\n读到第 3 节，公式 (8)。' },
+  // 只读演示用文献组的第二个位置展示标准阅读摘要，不访问订阅或外部标准。
+  'paper-feed': { title: '标准阅读 · 演示', markdown: '### 光链路检测与评估\n\n示例工作组 · TS 01.210 · Rel. 18\n\n- **v18.3.0**　待核查\n- **v18.2.0**　§ 5.2 噪声窗口\n\nCR 012 涉及采样间隔，需核对基线配置。' },
   'manuscript-records': { title: '小论文 · 演示', markdown: '### 仿真结果草稿\n\n下一步：补充研究条件与结果说明。' },
   'run-records': { title: '运行记录 · 演示', markdown: '### Baseline · seed 42\n\nPESQ 2.84 / WER 11.2%（合成示例）。' },
   'research-heatmap': { title: '科研活跃 · 演示', markdown: '近 16 周更新频率热力图（在真实宿主内按本地记录实时统计）。' },

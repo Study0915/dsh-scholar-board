@@ -26,7 +26,7 @@ async function scholarPass(page, check) {
   if (daily === undefined) throw new Error('工作区里没有「日常科研」')
   if (tools === undefined) throw new Error('工作区里没有「效率工具」')
   const home = snapshot.boards.find(board => board.taskHome)
-  check('科研工作台首屏以六张任务卡承载十四个组件', home?.instances.length === 14 && await page.locator('[data-task-id]').count() === 6)
+  check('科研工作台首屏以六张任务卡承载十五个组件', home?.instances.length === 15 && await page.locator('[data-task-id]').count() === 6)
   await page.locator('[data-original-layout]').selectOption(daily.id)
   check('日常科研按高频科研工作流铺卡', JSON.stringify(daily.instances.map(instance => instance.widget)) === JSON.stringify(DAILY_WIDGETS))
   const shared = daily.instances.filter(instance => instance.source === 'widget-board:records')

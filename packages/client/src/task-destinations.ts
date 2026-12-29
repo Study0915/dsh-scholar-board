@@ -1,6 +1,6 @@
 import { RECORD_KINDS, TASK_GROUPS } from '@dsh-scholar-board/contracts'
 import type { DomainRecord, RecordKind } from '@dsh-scholar-board/contracts'
-import { KIND_TITLES } from './record-drawer/types'
+import { KIND_TITLES, recordCaption } from './record-drawer/types'
 
 type Destination = {
   title: string
@@ -16,7 +16,7 @@ export type { Destination }
 const categories: Record<RecordKind, string> = {
   action: 'today', meeting: 'meetings', literature: 'reading', research: 'lab', run: 'lab',
   template: 'lab', manuscript: 'writing', thesis: 'writing', topic: 'projects', project: 'projects',
-  member: 'projects', course: 'today', chore: 'today',
+  member: 'projects', course: 'today', chore: 'today', standard: 'reading',
 }
 const frequent: RecordKind[] = ['action', 'meeting', 'literature', 'research', 'manuscript', 'topic']
 
@@ -35,6 +35,9 @@ const pages: Array<[RecordKind, string, string, string, string]> = [
   ['literature', 'basic', '书目信息', 'Bibliography', '作者 DOI'],
   ['literature', 'notes', '阅读笔记', 'Reading notes', '文献笔记 阅读记录'],
   ['literature', 'citation', '引用与材料', 'Citation & files', 'BibTeX 引文'],
+  ['standard', 'basic', '规范版本', 'Standard version', '标准版本 人工核查 Release'],
+  ['standard', 'sections', '条款笔记', 'Clause notes', '标准条款 章节定位 设计依据'],
+  ['standard', 'changes', '变更请求', 'Change requests', 'CR 标准变更'],
   ['manuscript', 'progress', '写作进度', 'Writing progress', '论文进度'],
   ['manuscript', 'figures', '图表', 'Figures', '图表目录'],
   ['manuscript', 'submission', '投稿与修回', 'Submission & reviews', '审稿意见 投稿轮次 修回意见 rebuttal'],
@@ -46,7 +49,7 @@ const pages: Array<[RecordKind, string, string, string, string]> = [
 ]
 
 export function recordDestination(record: DomainRecord, zh: boolean, tab?: string): Destination {
-  return { type: 'open', kind: record.kind, id: record.id, tab, title: record.title,
+  return { type: 'open', kind: record.kind, id: record.id, tab, title: recordCaption(record),
     task: categories[record.kind], hint: KIND_TITLES[record.kind][zh ? 'zh' : 'en'] }
 }
 
@@ -74,6 +77,7 @@ export function destinations(query: string, available: Set<string>, zh: boolean,
           const en = task.english[i]!
           const aliases: Record<string, string> = {
             'paper-feed': '文献追踪 arxiv 订阅', 'literature-records': '文献阅读',
+            'standard-records': '标准阅读 技术资料 技术规范 Standards',
             'run-comparison': '实验比较 实验对比 对照', 'research-records': '实验方案 实验设计',
             'run-records': '实验运行', 'research-heatmap': '热力图 heatmap', 'action-items': '全部待办',
           }

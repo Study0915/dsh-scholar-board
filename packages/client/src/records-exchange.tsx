@@ -6,13 +6,15 @@
  */
 import { useCallback, useRef, useState } from 'react'
 import type { ChangeEvent, ReactNode } from 'react'
-import { t } from './copy'
+import { RECORD_KINDS, type RecordKind } from '@dsh-scholar-board/contracts'
+import { KIND_TITLES } from './record-drawer/types'
+import { isChinese, t } from './copy'
 import { downloadCalendarIcs, previewCalendarIcs } from './ics-download'
 
 /** 宿主回的导入预览。 */
 interface ImportPreview {
   total: number
-  byKind: { meeting: number, action: number, manuscript: number, literature: number, research: number }
+  byKind: Record<RecordKind, number>
   active: number
   archived: number
   trashed: number
@@ -232,11 +234,9 @@ export function RecordsExchange(): ReactNode {
             <p className="dsh-scholar-board__board-settings-notice">
               {fill(t('recordsImportPreview'), {
                 total: pending.preview.total,
-                meeting: pending.preview.byKind.meeting,
-                action: pending.preview.byKind.action,
-                manuscript: pending.preview.byKind.manuscript,
-                literature: pending.preview.byKind.literature,
-                research: pending.preview.byKind.research,
+                kinds: RECORD_KINDS.filter(kind => pending.preview.byKind[kind] > 0)
+                  .map(kind => KIND_TITLES[kind][isChinese() ? 'zh' : 'en'] + ' ' + pending.preview.byKind[kind])
+                  .join(' · ') || '—',
                 kb: Math.max(1, Math.round(pending.preview.bytes / 1024)),
                 active: pending.preview.active,
                 archived: pending.preview.archived,

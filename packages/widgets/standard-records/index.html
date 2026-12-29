@@ -1,0 +1,38 @@
+<div class="t-data sc-card standards" data-state="loading">
+  <header class="t-data__head">
+    <div>
+      <p class="t-data__kicker" data-field="kicker"></p>
+      <h2 class="t-data__title" data-field="title">标准阅读</h2>
+    </div>
+    <div class="sc-input-bar sc-preview-hide">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+        <circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/>
+      </svg>
+      <input class="sc-input" type="search" maxlength="200" autocomplete="off" data-field="search" />
+    </div>
+    <button class="sc-btn sc-btn--ink sc-preview-hide" type="button" data-action="create"></button>
+  </header>
+  <div class="standards__filters sc-preview-hide">
+    <div class="sc-chips" role="group" data-role="views">
+      <button type="button" class="sc-chip" data-view="active" aria-pressed="true"></button>
+      <button type="button" class="sc-chip" data-view="pending" aria-pressed="false"></button>
+      <button type="button" class="sc-chip" data-view="archived" aria-pressed="false"></button>
+      <button type="button" class="sc-chip" data-view="trash" aria-pressed="false"></button>
+    </div>
+    <span class="sc-count" data-role="count" role="status"></span>
+  </div>
+  <div class="t-data__scroll standards__body">
+    <p class="sc-status" data-role="status" role="alert" data-tone="error" hidden></p>
+    <p class="sc-count" data-role="retention" hidden></p>
+    <ul class="sc-list" data-role="list"></ul>
+    <button type="button" class="sc-btn" data-action="more" hidden></button>
+    <div class="sc-empty" role="status" data-role="empty">
+      <svg width="42" height="42" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+        <path d="M7 29V9a4 4 0 0 1 4-4h21v21H11a4 4 0 0 0 0 8h21M30 26v8M12 5v21M15 30h15"/>
+        <path d="M21 5v13l3-3 3 3V5" fill="currentColor"/>
+      </svg>
+      <span data-role="note">正在读取标准…</span>
+      <button type="button" class="sc-btn" data-action="retry" hidden></button>
+    </div>
+  </div>
+</div>

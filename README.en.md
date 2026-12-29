@@ -54,7 +54,7 @@ The first launch after upgrade opens a new home. Use Layouts to switch back to a
 |---|---|
 | Today | Overdue, due today, blocked and unscheduled work, all actions, activity |
 | Meetings | Meetings, progress, next agenda |
-| Literature | Reading and discovery, with separate bibliography, notes and citation sections |
+| Literature | Reading, discovery and standards, with separate versions, clause notes and change requests |
 | Experiments | Plans, runs and comparison. New runs can link to their plan |
 | Writing | Papers and thesis, with figures, reviews, chapters and pending experiments |
 | Projects | Topics, contracts and members, with tasks, delivery and acceptance |
@@ -66,6 +66,14 @@ Click **Find tools or records** or press `/` while a workbench button has focus.
 Filter Today by overdue, due today, blocked or unscheduled. Expand lists longer than six items and add a completion note after checking off an action. In Progress, select individual items or whole groups, preview the agenda and adjust the selection before creating the next meeting.
 
 Tools supports search by feature and previous name. Use Actions for research, Quick list for local reminders and Errands for personal tasks. Archived and trashed records load on demand. The active editor section and unsaved changes survive a trip to the detail view within the same drawer.
+
+### Reading standards
+
+In **Literature → Standards**, choose **Add standard** and enter the title, organization, number and version. Saving locks the organization, number, release and version. Enter a check date after reviewing the source, or choose **Checked today**. **New version** creates a separate record. Clause notes, change requests (CRs) and the check date stay with the previous version.
+
+Use **Clauses** to link a section to a project requirement, deliverable, research plan or run. Search the card by clause, design or CR. Click a result to open the matching entry or press Enter to open the first match. Use the home search to find versions by number. Directory links open external sites. Version checks are manual.
+
+Upgrading or importing an older reading group adds the Standards tab in place. If you have v0.8.1, install from the current source to try this feature. The online demo shows a static summary under Daily Research. Editing requires DSH.
 
 ### Tool groups
 

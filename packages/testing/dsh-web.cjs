@@ -127,6 +127,7 @@ async function availablePort() {
  * @param options.profile - 要起的 profile，默认 `web`。
  * @param options.port - 端口；省略或 0 时选择可用的回环高位端口。
  * @param options.extras - 一起装进这个 profile 的其他包目录，例如提供方 fixture。
+ * @param options.installed - 使用已在此临时 profile 安装的发布包，供换版回归使用。
  * @param options.timeoutMs - 等启动地址的上限。
  * @returns `{ url, home, stop }`；`stop` 连同它起的子进程一起收掉。
  */
@@ -139,7 +140,7 @@ async function start(options = {}) {
   provisionHome(home)
   ensureWorkspace(home)
   // 幂等：第一次跑时装进来，之后 pnpm 报 "already up to date"。
-  run(`dsh plugin --profile ${profile} add "${ROOT}"`, { ...process.env, DSH_HOME: home })
+  if (!options.installed) run(`dsh plugin --profile ${profile} add "${ROOT}"`, { ...process.env, DSH_HOME: home })
   for (const extra of options.extras ?? []) {
     run(`dsh plugin --profile ${profile} add "${extra}"`, { ...process.env, DSH_HOME: home })
   }

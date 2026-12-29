@@ -12,6 +12,7 @@ import { RECORDS_LIMITS, materialKindOf } from '@dsh-scholar-board/contracts'
 import { isRecord } from '../guards'
 import { Refusal } from '../refusal'
 import type { RecordsStore } from './store'
+import { assertStandardHistory } from './standard-validate'
 import { assertRecordWritable, recordBytes, storedProblem } from './validate'
 
 /** 导出包的格式版本。 */
@@ -91,12 +92,13 @@ export function readRecordsPackage(bytes: Buffer): RecordsPackage {
     const problem = storedProblem(entry)
     if (problem !== null) throw new Refusal(400, `记录包第 ${String(index + 1)} 条不合法：${problem}`)
     const record = entry as DomainRecord
-    assertRecordWritable(record)
+    if (record.kind !== 'standard') assertRecordWritable(record)
     if (recordBytes(record) > RECORDS_LIMITS.recordBytes) {
       throw new Refusal(400, `记录包第 ${String(index + 1)} 条超过 ${String(RECORDS_LIMITS.recordBytes)} 字节`)
     }
     return record
   })
+  assertStandardHistory(records)
   return {
     format: RECORDS_EXPORT_FORMAT,
     exportedAt: typeof parsed.exportedAt === 'string' ? parsed.exportedAt : null,
@@ -113,7 +115,7 @@ export function readRecordsPackage(bytes: Buffer): RecordsPackage {
  */
 export function previewRecords(bytes: Buffer): ImportPreview {
   const pkg = readRecordsPackage(bytes)
-  const byKind: Record<RecordKind, number> = { meeting: 0, action: 0, manuscript: 0, literature: 0, research: 0, thesis: 0, project: 0, course: 0, chore: 0, topic: 0, run: 0, member: 0, template: 0 }
+  const byKind: Record<RecordKind, number> = { meeting: 0, action: 0, manuscript: 0, literature: 0, research: 0, thesis: 0, project: 0, course: 0, chore: 0, topic: 0, run: 0, member: 0, template: 0, standard: 0 }
   let active = 0
   let archived = 0
   let trashed = 0
@@ -190,6 +192,19 @@ export async function importRecords(store: RecordsStore, bytes: Buffer, now: num
     if (typeof copy.derivedFrom === 'string') {
       copy.derivedFrom = mapping.get(copy.derivedFrom) ?? copy.derivedFrom
     }
+    if (copy.kind === 'standard') {
+      if (copy.previousId) copy.previousId = mapping.get(copy.previousId) ?? copy.previousId
+      // 需求、交付物与条款在各自记录内编号，保留其局部 id。
+      for (const section of copy.sections ?? []) {
+        for (const key of ['projectId', 'researchId', 'runId'] as const) {
+          const id = section[key]
+          if (id) section[key] = mapping.get(id) ?? id
+        }
+      }
+    }
+    if (copy.kind === 'research') {
+      for (const evidence of copy.conclusionEvidence ?? []) evidence.id = mapping.get(evidence.id) ?? evidence.id
+    }
     if (Array.isArray(copy.questions)) {
       for (const question of copy.questions) {
         if (typeof question.actionId === 'string') question.actionId = mapping.get(question.actionId) ?? question.actionId
@@ -241,13 +256,6 @@ export async function importRecords(store: RecordsStore, bytes: Buffer, now: num
     if (Array.isArray(copy.issues)) {
       for (const entry of copy.issues) {
         if (typeof entry.actionId === 'string') entry.actionId = mapping.get(entry.actionId) ?? entry.actionId
-      }
-    }
-    if (Array.isArray(copy.deliverables)) {
-      for (const entry of copy.deliverables) {
-        if (Array.isArray(entry.requirements)) {
-          entry.requirements = entry.requirements.map(ref => ({ ...ref, id: mapping.get(ref.id) ?? ref.id }))
-        }
       }
     }
     if (Array.isArray(copy.participants)) copy.participants = copy.participants.map(id => mapping.get(id) ?? id)

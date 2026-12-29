@@ -52,6 +52,25 @@ export function textOf(value: unknown, field: string): string | null {
   return wanted === '' ? null : wanted
 }
 
+/** 纯日期只校验日历，不加时区或换算成时刻。 */
+export function calendarDateOf(value: unknown, field: string): string {
+  const match = typeof value === 'string' ? DATE_PATTERN.exec(value) : null
+  if (match === null) fail(`${field} 的日期要写成 YYYY-MM-DD`)
+  const [, year, month, day] = match.map(Number)
+  const calendar = new Date(Date.UTC(year, month - 1, day))
+  if (calendar.getUTCFullYear() !== year || calendar.getUTCMonth() !== month - 1 || calendar.getUTCDate() !== day) {
+    fail(`${field} 的日期不存在`)
+  }
+  return match[0]
+}
+
+/** 可选的网页来源地址遵循打开链接契约（D26）。 */
+export function urlOf(value: unknown, field = 'url'): string | null {
+  if (value === null) return null
+  if (!isOpenableUrl(value)) fail(`${field} 只收 http/https 的完整地址`)
+  return value
+}
+
 /**
  * 一个可选日期或时刻；时区必须是有效的 IANA 名。
  *
@@ -65,14 +84,7 @@ export function dueOf(value: unknown, field: string): Due | null {
   const zone = value.timeZone
   if (typeof zone !== 'string' || zone.length > 64 || !validZone(zone)) fail(`${field} 的时区不是有效的 IANA 名`)
   if (value.kind === 'date') {
-    const match = typeof value.date === 'string' ? DATE_PATTERN.exec(value.date) : null
-    if (match === null) fail(`${field} 的日期要写成 YYYY-MM-DD`)
-    const [, year, month, day] = match.map(Number)
-    const calendar = new Date(Date.UTC(year as number, (month as number) - 1, day as number))
-    if (calendar.getUTCFullYear() !== year || calendar.getUTCMonth() !== (month as number) - 1 || calendar.getUTCDate() !== day) {
-      fail(`${field} 的日期不存在`)
-    }
-    return { kind: 'date', date: value.date as string, timeZone: zone }
+    return { kind: 'date', date: calendarDateOf(value.date, field), timeZone: zone }
   }
   if (value.kind === 'instant') {
     if (typeof value.at !== 'string' || !INSTANT_PATTERN.test(value.at) || Number.isNaN(Date.parse(value.at))) {

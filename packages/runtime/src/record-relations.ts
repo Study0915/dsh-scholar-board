@@ -20,8 +20,12 @@ export interface RecordRelationsOptions {
   title?: string
 }
 
-const names = ['组会', '行动项', '小论文', '文献', '研究', '毕业论文', '项目', '课程', '事务', '课题', '运行', '模板']
-const english = ['Meeting', 'Action', 'Manuscript', 'Literature', 'Research', 'Thesis', 'Project', 'Course', 'Chore', 'Topic', 'Run', 'Template']
+const names: Record<RecordKind, [string, string]> = {
+  meeting: ['组会', 'Meeting'], action: ['行动项', 'Action'], manuscript: ['小论文', 'Manuscript'],
+  literature: ['文献', 'Literature'], research: ['研究', 'Research'], thesis: ['毕业论文', 'Thesis'],
+  project: ['项目', 'Project'], course: ['课程', 'Course'], chore: ['事务', 'Chore'], topic: ['课题', 'Topic'],
+  run: ['运行', 'Run'], template: ['模板', 'Template'], member: ['成员', 'Member'], standard: ['标准', 'Standard'],
+}
 
 /**
  * 安装统一关联选择器；所有宿主读取集中在这里，用户组件也可使用。
@@ -55,11 +59,10 @@ export function createRecordRelations(api: WidgetHandles & { readonly lang: stri
   kind.append(all)
   const allowed = options.kinds ?? RELATION_KINDS
   for (const id of allowed) {
-    const index = RELATION_KINDS.indexOf(id)
-    if (index < 0) continue
+    if (!RELATION_KINDS.includes(id)) continue
     const option = document.createElement('option')
     option.value = id
-    option.textContent = (zh ? names : english)[index] ?? id
+    option.textContent = label(...names[id])
     kind.append(option)
   }
   const filters = document.createElement('div')

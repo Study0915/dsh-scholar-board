@@ -54,7 +54,7 @@ function parseItems(raw: unknown): ProposalInputItem[] {
 export function scholarProposeTool(context: ToolContext): WidgetToolSpec {
   return {
     name: SCHOLAR_TOOL_NAMES.propose,
-    description: '提交待用户确认的科研记录新增或修改建议（不直接修改记录库）。更新前先调用 scholar_records_read 获取 baseRevision；不得将文献标为 understood、行动或事务标为 done、实验标为 succeeded、稿件标为 submitted 或 accepted。',
+    description: '提交待用户确认的科研记录新增或修改建议（不直接修改记录库）。更新前先调用 scholar_records_read 获取 baseRevision。不得将文献标为 understood、行动或事务标为 done、实验标为 succeeded、稿件标为 submitted 或 accepted。标准的核查日期 checkedAt 由用户填写，新版本须另建记录。',
     environment: 'independent',
     parameters: {
       type: 'object',

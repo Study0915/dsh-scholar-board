@@ -226,10 +226,39 @@ export async function readBoard(file: string, records: Map<string, WidgetRecord>
   }
   const filled = withLayouts(board, (widget) => records.get(widget)?.manifest.minBox)
   const sourced = withDefaultSources(filled.board, records)
-  const arranged = withArrangement(sourced.board)
-  const changed = parsed.version !== BOARD_FORMAT || filled.changed || sourced.changed || arranged.changed
+  const tabs = withStandardTabs(sourced.board, records)
+  const arranged = withArrangement(tabs)
+  const changed = parsed.version !== BOARD_FORMAT || filled.changed || sourced.changed || tabs !== sourced.board || arranged.changed
   if (changed && parsed.version !== 2) await writeBoard(file, arranged.board)
   return arranged.board
+}
+
+/** v0.8 文献组的完整顺序。只接受这个旧组合，其他缺页或乱序的备份仍须拒绝。 */
+export function legacyReadingGroup(widgets: readonly string[]): boolean {
+  return widgets.length === 2 && widgets[0] === 'literature-records' && widgets[1] === 'paper-feed'
+}
+
+/** 对已有标签组补页，不重建布局代表，保留原实例的状态、订阅与排列（D37）。 */
+export function withStandardTabs(board: Board, records: ReadonlyMap<string, WidgetRecord>): Board {
+  const standard = records.get('standard-records')
+  if (standard?.source !== 'builtin') return board
+  const groups = Map.groupBy(board.instances, item => item.group?.id)
+  const additions = new Map<string, BoardInstance>()
+  for (const [id, members] of groups) {
+    const [front, back] = members
+    if (!id || front?.group?.template !== 'tabs' || front.group.side !== 'front' ||
+      back?.group?.template !== 'tabs' || back.group.side !== 'back' ||
+      !legacyReadingGroup(members.map(item => item.widget))) continue
+    additions.set(back.id, {
+      ...instanceOf(standard, board.instances, { layout: front.layout }),
+      group: { ...back.group },
+    })
+  }
+  if (!additions.size) return board
+  return { ...board, instances: board.instances.flatMap(item => {
+    const tab = additions.get(item.id)
+    return tab ? [item, tab] : [item]
+  }) }
 }
 
 /**

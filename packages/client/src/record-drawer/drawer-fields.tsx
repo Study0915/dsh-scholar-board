@@ -22,7 +22,7 @@ export function TextField({
   placeholder?: string
   disabled?: boolean
   maxLength?: number
-  type?: 'text' | 'url' | 'number'
+  type?: 'text' | 'url' | 'number' | 'date'
   fieldAttr?: string
 }): ReactNode {
   return (
@@ -50,6 +50,8 @@ export function TextAreaField({
   disabled,
   rows = 3,
   hint,
+  fieldAttr,
+  maxLength,
 }: {
   label: string
   value: string
@@ -58,12 +60,16 @@ export function TextAreaField({
   disabled?: boolean
   rows?: number
   hint?: string
+  fieldAttr?: string
+  maxLength?: number
 }): ReactNode {
   return (
     <label className="dsh-scholar-board__drawer-field">
       <span className="dsh-scholar-board__drawer-label">{label}</span>
       <textarea
         className="dsh-scholar-board__drawer-textarea"
+        data-field={fieldAttr}
+        maxLength={maxLength}
         rows={rows}
         value={value}
         disabled={disabled}

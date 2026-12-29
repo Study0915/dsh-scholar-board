@@ -1,4 +1,5 @@
 import { EditorPages } from './editor-pages'
+import { ProjectRequirements } from './project-requirements'
 /**
  * 组会、行动项、毕业论文、横向项目、课程、事务与成员目录抽屉表单（D36）。
  */
@@ -298,7 +299,7 @@ export function ThesisEditor({ tab, onTabChange, draft, patch, zh, disabled }: E
   )
 }
 
-export function ProjectEditor({ tab, onTabChange, draft, patch, zh, disabled }: EditorSectionProps): ReactNode {
+export function ProjectEditor({ tab, onTabChange, draft, patch, zh, disabled, savedRecord }: EditorSectionProps): ReactNode {
   const t = (cn: string, en: string): string => (zh ? cn : en)
   const tasks = Array.isArray(draft.tasks) ? (draft.tasks as ProjectTask[]) : []
   const deliverables = Array.isArray(draft.deliverables) ? (draft.deliverables as ProjectDeliverable[]) : []
@@ -325,6 +326,7 @@ export function ProjectEditor({ tab, onTabChange, draft, patch, zh, disabled }: 
             rows={3}
             onChange={(value) => patch({ summary: value })}
           />
+          <ProjectRequirements draft={draft} patch={patch} zh={zh} disabled={disabled} savedRecord={savedRecord} />
         </div>
         <div className="dsh-scholar-board__drawer-form">
           <section className="dsh-scholar-board__drawer-section">
@@ -396,6 +398,7 @@ export function ProjectEditor({ tab, onTabChange, draft, patch, zh, disabled }: 
                   <TextField
                     label={t('名称', 'Name')}
                     value={item.name}
+                    fieldAttr="deliverable-name"
                     disabled={disabled}
                     onChange={(value) => patch({ deliverables: deliverables.map((d) => (d.id === item.id ? { ...d, name: value } : d)) })}
                   />

@@ -6,6 +6,16 @@
 
 ## [Unreleased]
 
+[中文](#cn-unreleased) | [English](#en-unreleased)
+
+<h3 id="cn-unreleased">新增功能</h3>
+
+- 文献管理新增「标准」。按版本登记规范、条款笔记与变更请求，关联项目需求、研究方案、运行与交付物。首页可按编号查找版本，卡片内搜索可定位条目。已有文献组与旧版看板备份保留原布局，记录备份支持 standard 类型。
+
+<h3 id="en-unreleased">New Features</h3>
+
+- Literature now includes Standards. Track versions, clauses and change requests, then link them to requirements, experiments, runs and deliverables. Find versions by number or search inside the card to open a matching entry. Existing reading groups keep their layout, including when restoring a board backup. Record backups support the standard type.
+
 ## [0.8.1] - 2026-12-28
 
 [中文](#cn-0.8.1) | [English](#en-0.8.1)

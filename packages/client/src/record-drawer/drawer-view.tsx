@@ -4,6 +4,8 @@
 import type { ReactNode } from 'react'
 import type { DomainRecord, RecordRef } from '@dsh-scholar-board/contracts'
 import { recordReferences } from '@dsh-scholar-board/contracts'
+import { sourceCaption } from './drawer-sources'
+import { StandardView } from './standard-view'
 import { KIND_TITLES, VIEW_FIELD_LABELS, formatDueDisplay } from './types'
 
 function RecordValue({ value, zh }: { value: unknown, zh: boolean }): ReactNode {
@@ -57,7 +59,7 @@ export function DrawerView({
   const t = (cn: string, en: string): string => (zh ? cn : en)
   const badge = (value: DomainRecord): string =>
     value.deletedAt ? t(' · 回收站', ' · Trash') : value.archived ? t(' · 已归档', ' · Archived') : ''
-  const refs = recordReferences(record)
+  const refs = record.kind === 'standard' ? record.related ?? [] : recordReferences(record)
 
   const linkRow = (ref: RecordRef, found?: DomainRecord): ReactNode => (
     <li key={`${ref.kind}:${ref.id}`} className="dsh-scholar-board__drawer-rel-item">
@@ -65,7 +67,7 @@ export function DrawerView({
         <span className="dsh-scholar-board__drawer-rel-kind">
           {zh ? KIND_TITLES[ref.kind].zh : KIND_TITLES[ref.kind].en}
         </span>
-        <span>{found ? `${found.title}${badge(found)}` : t('来源缺失', 'Source missing')}</span>
+        <span>{found ? sourceCaption(found, zh) : t('来源缺失', 'Source missing')}</span>
       </button>
     </li>
   )
@@ -75,7 +77,9 @@ export function DrawerView({
       <h2 className="dsh-scholar-board__drawer-heading">
         {record.title}{badge(record)}
       </h2>
-      <dl className="dsh-scholar-board__drawer-dl">
+      {record.kind === 'standard' ? (
+        <StandardView record={record} outgoing={outgoing} onNavigate={onNavigate} zh={zh} />
+      ) : <dl className="dsh-scholar-board__drawer-dl">
         {Object.entries(record)
           .filter(([key, value]) => key !== 'title' && key in VIEW_FIELD_LABELS && value !== undefined && value !== '')
           .map(([key, value]) => (
@@ -84,7 +88,7 @@ export function DrawerView({
               <dd><RecordValue value={value} zh={zh} /></dd>
             </div>
           ))}
-      </dl>
+      </dl>}
 
       {record.kind !== 'member' && 'materials' in record && record.materials && record.materials.length > 0 ? (
         <section className="dsh-scholar-board__drawer-section">
@@ -108,7 +112,7 @@ export function DrawerView({
         </section>
       ) : null}
 
-      <section className="dsh-scholar-board__drawer-section">
+      {(record.kind !== 'standard' || refs.length > 0) && <section className="dsh-scholar-board__drawer-section">
         <h3 className="dsh-scholar-board__drawer-section-title">{t('关联与来源', 'Relations and sources')}</h3>
         {refs.length > 0 ? (
           <ul className="dsh-scholar-board__drawer-rel-list">
@@ -117,7 +121,7 @@ export function DrawerView({
         ) : (
           <p className="dsh-scholar-board__drawer-hint">{t('无前向关联。', 'No outgoing links.')}</p>
         )}
-      </section>
+      </section>}
 
       <section className="dsh-scholar-board__drawer-section">
         <h3 className="dsh-scholar-board__drawer-section-title">{t('引用本记录', 'Incoming references')}</h3>
