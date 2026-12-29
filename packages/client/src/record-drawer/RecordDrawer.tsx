@@ -79,6 +79,7 @@ export function RecordDrawer({ anchor }: { anchor: HTMLElement | null }): ReactN
   const panelRef = useRef<HTMLDivElement>(null)
   const bodyRef = useRef<HTMLDivElement>(null)
   const previousFocus = useRef<HTMLElement | null>(null)
+  const saveFocus = useRef<HTMLElement | null>(null)
   const entry = stack.at(-1)
   const drafts = useRef(new Map<string, { draft: Record<string, unknown>, record: DomainRecord | null }>())
   const positions = useRef(new Map<string, { tab?: string, scroll: number }>())
@@ -218,6 +219,7 @@ export function RecordDrawer({ anchor }: { anchor: HTMLElement | null }): ReactN
       return
     }
     if (entry.mode === 'create') {
+      if (bodyRef.current) bodyRef.current.scrollTop = 0
       setLoading(false)
       setRecord(null)
       setOutgoing([])
@@ -286,11 +288,33 @@ export function RecordDrawer({ anchor }: { anchor: HTMLElement | null }): ReactN
     setConflict(false)
   }, [])
 
+  const beginSaving = useCallback((): void => {
+    const panel = panelRef.current
+    const active = panel?.ownerDocument.activeElement
+    saveFocus.current = active instanceof HTMLElement && panel?.contains(active) ? active : panel
+    setSaving(true)
+  }, [])
+
+  useLayoutEffect(() => {
+    if (saving || !saveFocus.current) return
+    const previous = saveFocus.current
+    saveFocus.current = null
+    const panel = panelRef.current
+    // 保存时禁用控件可能让浏览器丢失焦点。用户已转到其他控件时不干预。
+    if (!panel || panel.ownerDocument.activeElement !== panel.ownerDocument.body) return
+    const target = panel.contains(previous) && !previous.matches(':disabled') && previous.getClientRects().length ? previous : panel
+    target.focus({ preventScroll: true })
+  }, [saving])
+
   const saveRecord = useCallback(async (): Promise<void> => {
     if (!entry || !draft || saving || record?.deletedAt) return
+    const showError = (message: string): void => {
+      if (bodyRef.current) bodyRef.current.scrollTop = 0
+      setFailure(message)
+    }
     const title = String(draft.title ?? '').trim()
     if (!title) {
-      setFailure(t('标题不能是空的。', 'Title is required.'))
+      showError(t('标题不能是空的。', 'Title is required.'))
       return
     }
     if (entry.kind === 'course') {
@@ -300,7 +324,7 @@ export function RecordDrawer({ anchor }: { anchor: HTMLElement | null }): ReactN
         return
       }
     }
-    setSaving(true)
+    beginSaving()
     setFailure('')
     setConflict(false)
     try {
@@ -337,18 +361,18 @@ export function RecordDrawer({ anchor }: { anchor: HTMLElement | null }): ReactN
       const message = error instanceof Error ? error.message : String(error)
       if (/409|冲突|revision|过期/.test(message)) {
         setConflict(true)
-        setFailure(t('这条记录在别处已更新，请载入最新内容或重试。', 'Record changed elsewhere. Load latest or retry.'))
+        showError(t('这条记录在别处已更新，请载入最新内容或重试。', 'Record changed elsewhere. Load latest or retry.'))
       } else {
-        setFailure(message)
+        showError(message)
       }
     } finally {
       setSaving(false)
     }
-  }, [draft, entry, record, saving, zh])
+  }, [beginSaving, draft, entry, record, saving, zh])
 
   const runLifecycle = useCallback(async (op: 'archive' | 'restore' | 'trash'): Promise<void> => {
     if (!entry || !record || saving || dirty) return
-    setSaving(true)
+    beginSaving()
     setFailure('')
     try {
       const result = (await callInstanceCapability(entry.caller, 'widget-board:records.write', {
@@ -365,7 +389,7 @@ export function RecordDrawer({ anchor }: { anchor: HTMLElement | null }): ReactN
     } finally {
       setSaving(false)
     }
-  }, [entry, record, saving, dirty, zh])
+  }, [beginSaving, entry, record, saving, dirty, zh])
 
   const createLinkedAction = useCallback(async (title: string, sourceEntry?: string): Promise<string | undefined> => {
     if (!entry || !record) return undefined
@@ -552,7 +576,7 @@ export function RecordDrawer({ anchor }: { anchor: HTMLElement | null }): ReactN
                 {entry.mode === 'view' ? t('读取失败：', 'Read failed: ') : ''}{failure}
               </span>
               <div className="dsh-scholar-board__drawer-footer-group">
-                {entry.mode === 'view' || conflict ? (
+                {entry.mode === 'view' || !draft || conflict ? (
                   <button type="button" className="dsh-scholar-board__drawer-btn" onClick={() => {
                     if (conflict && !window.confirm(t('丢弃当前草稿并载入最新记录？', 'Discard edits and reload?'))) return
                     if (conflict) drafts.current.delete(entry.id ?? entry.kind)

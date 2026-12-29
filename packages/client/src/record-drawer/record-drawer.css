@@ -157,7 +157,7 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .dsh-scholar-board__drawer-btn:not(:disabled):hover {
+  .dsh-scholar-board__drawer-btn:not(:disabled, [aria-pressed="true"]):hover {
     background: color-mix(in srgb, var(--dsw-alias-label-primary) 6%, transparent);
   }
   .dsh-scholar-board__drawer-btn--primary:not(:disabled):hover {
