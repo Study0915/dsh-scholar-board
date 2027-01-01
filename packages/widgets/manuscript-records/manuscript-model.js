@@ -122,6 +122,16 @@
     return record.stageHistory.slice().reverse()
   }
 
+  /** 只标记用户实际记录的阶段。允许跳过阶段或从投稿回到写作。 */
+  function stageTrail(record) {
+    var history = historyOf(record)
+    return ACTIVE_STAGES.map(function (stage) {
+      var last = history.find(function (entry) { return entry && entry.stage === stage })
+      var state = record && record.stage === stage ? 'current' : last ? 'visited' : 'idle'
+      return { stage: stage, state: state, date: last ? dateOf(last.at) : '' }
+    })
+  }
+
   /**
    * 一个视图里的行：活跃、完成（已接收或阶段归档）、归档与回收站分开，活跃里再按阶段筛。
    *
@@ -568,6 +578,7 @@
     dueText: dueText,
     dueTone: dueTone,
     historyOf: historyOf,
+    stageTrail: stageTrail,
     viewRows: viewRows,
     materialValid: materialValid,
     cleanMaterials: cleanMaterials,

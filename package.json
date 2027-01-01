@@ -1,7 +1,7 @@
 {
   "name": "dsh-scholar-board",
   "description": "Academic workbench and draggable widget board for DeepSeek Harness: literature capture, manuscript deadlines, experiment runs, group meetings, and AI-assisted research notes for STEM, AI, and engineering researchers.",
-  "version": "0.8.1",
+  "version": "10.0.0",
   "icon": "./icon.svg",
   "type": "module",
   "main": "lib/host/index.js",

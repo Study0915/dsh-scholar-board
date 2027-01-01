@@ -91,7 +91,7 @@
     return String(right.updatedAt).localeCompare(String(left.updatedAt)) || String(left.id).localeCompare(String(right.id))
   }
 
-  function openActions(records) {
+  function activeActions(records) {
     var list = Array.isArray(records) ? records : []
     var unique = new Map()
     for (var at = 0; at < list.length; at += 1) {
@@ -101,13 +101,13 @@
       if (previous === undefined || Number(record.revision ?? 0) > Number(previous.revision ?? 0)) unique.set(record.id, record)
     }
     return Array.from(unique.values()).filter(function (record) {
-      return alive(record) && record.status !== 'done' && record.status !== 'cancelled'
+      return alive(record) && record.status !== 'cancelled'
     })
   }
 
   /** 近期行动项：待办、进行中与受阻，按期限从早到晚，没期限的按更新排。 */
   function actionRows(records, now, limit) {
-    var rows = openActions(records)
+    var rows = activeActions(records).filter(function (item) { return item.status !== 'done' })
     var priority = { overdue: 0, today: 1, near: 2, open: 2, none: 3 }
     var rank = new Map(rows.map(function (record) { return [record.id, priority[dueTone(record, now)]] }))
     rows.sort(function (left, right) {
@@ -116,17 +116,39 @@
     return section(rows, rows.length, typeof limit === 'number' ? limit : 5)
   }
 
-  /** 受阻筛选也收下已逾期和今天到期的受阻事项，汇总仍按唯一行动计数。 */
-  function todayRows(records, now, limit, filter) {
+  /** 日历按本机日期排布，纯日期不做时区换算。跨夏令时按日历翻页。 */
+  function localDay(date) {
+    return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-')
+  }
+
+  function localDeadline(due) {
+    if (!due) return ''
+    if (due.kind === 'date') return due.date
+    var date = new Date(due.at)
+    if (!Number.isFinite(date.getTime())) return ''
+    return localDay(date) + ' ' + String(date.getHours()).padStart(2, '0') + ':' + String(date.getMinutes()).padStart(2, '0')
+  }
+
+  /** 选某天只查看当天到期的行动，默认清单和进度的统计范围保持不变。 */
+  function todayRows(records, now, limit, filter, selectedDay) {
     var groups = { overdue: [], today: [], blocked: [], unscheduled: [] }
     var byId = new Map()
-    openActions(records).forEach(function (record) {
+    var days = new Map()
+    var first = new Date(now)
+    var today = localDay(first)
+    for (var i = 0; i < 7; i++) {
+      var date = new Date(first.getFullYear(), first.getMonth(), first.getDate() + i, 12)
+      days.set(localDay(date), { date: date, items: [] })
+    }
+    var actions = activeActions(records)
+    var done = 0
+    actions.forEach(function (record) {
+      if (record.status === 'done') { done++; return }
+      var key = localDeadline(record.due).slice(0, 10)
+      var scheduled = days.get(key)
+      if (scheduled) scheduled.items.push(record)
       var tone = dueTone(record, now)
-      if (tone === 'near') {
-        var due = record.due
-        var day = new Intl.DateTimeFormat('en-CA', { timeZone: due.timeZone || 'UTC' })
-        if (day.format(new Date(due.at)) === day.format(now)) tone = 'today'
-      }
+      if (tone === 'near' && key === today) tone = 'today'
       var group = tone === 'overdue' || tone === 'today' ? tone :
         record.status === 'blocked' ? 'blocked' : tone === 'none' ? 'unscheduled' : ''
       if (!group) return
@@ -138,7 +160,12 @@
     var counts = { all: all.length }
     Object.keys(groups).forEach(function (key) { counts[key] = groups[key].length })
     var rows = Object.hasOwn(groups, filter) ? groups[filter] : all
-    return Object.assign(section(rows, rows.length, limit), { counts: counts, byId: byId })
+    var selection = days.get(selectedDay)
+    if (selection) rows = selection.items.sort(byDueThenUpdated)
+    return Object.assign(section(rows, rows.length, limit), {
+      counts: counts, byId: byId, days: days, selected: selection ? selectedDay : null,
+      progress: { done: done, total: actions.length },
+    })
   }
 
   /** 最近组会：按会议日期从新到旧，没有日期的按更新排。 */
@@ -205,6 +232,7 @@
     LOAD_TIMEOUT: LOAD_TIMEOUT,
     dateText: dateText,
     dueText: dueText,
+    localDeadline: localDeadline,
     dueTone: dueTone,
     actionRows: actionRows,
     todayRows: todayRows,

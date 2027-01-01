@@ -43,3 +43,122 @@
 :root[data-box-height="short"] .ms__body {
   gap: 6px;
 }
+
+/* 工作台用独立的日期栏呈现投稿期限，阶段轨迹只突出实际记录。 */
+.ms__deadline { display: contents; }
+.ms__deadline > span, .ms__art { display: none; }
+:root[data-task] .ms[data-state="ready"][data-view="active"] .ms__art {
+  display: block;
+  width: min(120px, 36vw);
+  max-height: 28vh;
+  color: var(--w-color-accent);
+}
+:root[data-task] .ms__note-wrap strong {
+  color: var(--w-color-fg);
+  font-size: var(--w-type-body);
+}
+:root[data-task] .ms[data-state="ready"] .ms__hero:not([hidden]) {
+  display: grid;
+  grid-template-columns: minmax(85px, 21%) minmax(0, 1fr);
+  column-gap: clamp(10px, 3vw, 20px);
+  row-gap: var(--w-space-xs);
+  background: transparent;
+  padding: var(--w-space-md) var(--w-space-xs);
+}
+:root[data-task] .ms__hero .sc-hero__top { display: contents; }
+:root[data-task] .ms__deadline {
+  display: flex;
+  grid-area: 1 / 1 / 3 / 2;
+  align-items: center;
+  flex-direction: column;
+  justify-content: center;
+  padding-right: var(--w-space-sm);
+  gap: var(--w-space-xs);
+  text-align: center;
+  border-right: 1px solid var(--desk-line);
+  overflow-wrap: anywhere;
+}
+:root[data-task] .ms__deadline > span:not(:empty) {
+  display: block;
+  font-size: var(--w-type-caption);
+  font-variant-numeric: tabular-nums;
+  color: var(--desk-text);
+}
+:root[data-task] .ms__deadline .sc-hero__kpi {
+  font-size: clamp(21px, 6.3vw, 34px);
+  white-space: normal;
+  line-height: 1.15;
+}
+:root[data-task] .ms__deadline [data-tone="ok"] { color: var(--desk-link); }
+:root[data-task] .ms__deadline :is([data-tone="danger"], [data-tone="idle"]) {
+  font-size: var(--w-type-title);
+}
+:root[data-task] .ms__hero-badges {
+  grid-area: 1 / 2;
+  align-self: end;
+  justify-content: flex-start;
+}
+:root[data-task] .ms__hero-badges .sc-tag {
+  color: var(--desk-link);
+  background: var(--desk-tint);
+  font-size: var(--w-type-caption);
+}
+:root[data-task] .ms__hero-badges [data-role="hero-venue"] {
+  background: none;
+  color: var(--desk-text);
+  padding: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+:root[data-task] .ms__hero .sc-hero__title { grid-area: 2 / 2; align-self: start; }
+:root[data-task] .ms__hero .sc-hero__title:hover { color: var(--desk-link); }
+:root[data-task] .ms__hero .sc-hero__title:focus-visible { outline: 2px solid var(--desk-link); }
+:root[data-task] .ms__hero :is(.sc-stepper, .sc-hero__sub, .sc-hero__foot) { grid-column: 1 / -1; }
+:root[data-task] .ms__hero .sc-stepper {
+  gap: 0;
+  position: relative;
+  align-items: start;
+  padding-block: var(--w-space-xl) var(--w-space-lg);
+}
+:root[data-task] .ms__hero .sc-stepper::before {
+  content: "";
+  position: absolute;
+  inset: calc(var(--w-space-xl) + 4px) calc(100% / 12) auto;
+  height: 2px;
+  background: color-mix(in srgb, var(--w-color-accent) 21%, var(--w-color-surface));
+}
+:root[data-task] .ms__hero .sc-step {
+  position: relative;
+  min-width: 0;
+  height: auto;
+  text-align: center;
+  background: transparent;
+  color: var(--desk-text);
+  font-size: var(--w-type-caption);
+}
+:root[data-task] .ms__hero .sc-step::before {
+  content: "";
+  display: block;
+  box-sizing: border-box;
+  width: 10px;
+  height: 10px;
+  margin: 0 auto var(--w-space-sm);
+  border: 2px solid color-mix(in srgb, var(--w-color-accent) 28%, var(--w-color-surface));
+  border-radius: 50%;
+  background: var(--w-color-surface);
+}
+:root[data-task] .ms__hero .sc-step[data-state="visited"]::before { border-color: var(--w-color-accent); }
+:root[data-task] .ms__hero .sc-step[data-state="current"] { font-weight: 650; color: var(--desk-link); }
+:root[data-task] .ms__hero .sc-step[data-state="current"]::before {
+  border-color: var(--w-color-accent);
+  background: var(--w-color-accent);
+  box-shadow: 0 0 0 5px var(--desk-tint);
+}
+:root[data-task] .ms .sc-hero__sub { font-size: var(--w-type-body); }
+:root[data-task] .ms__hero .sc-hero__foot { justify-content: start; margin-top: var(--w-space-xs); }
+@media (max-width: 495px) {
+  :root[data-task]:lang(en) .ms__hero .sc-step span { display: none; }
+}
+@media (max-width: 305px) {
+  :root[data-task] .ms__hero .sc-step span { display: none; }
+}

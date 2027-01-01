@@ -11,10 +11,12 @@
 <h3 id="cn-unreleased">新增功能</h3>
 
 - 文献管理新增「标准」。按版本登记规范、条款笔记与变更请求，关联项目需求、研究方案、运行与交付物。首页可按编号查找版本，卡片内搜索可定位条目。已有文献组与旧版看板备份保留原布局，记录备份支持 standard 类型。
+- 科研工作台沿用原版卡片和工具组合，页首可打开专注计时与日历计划。点击七日历筛选到期行动，在首页查看组会反馈、阅读位置、关联运行、稿件阶段和课题小问。保留已有布局和本地记录。
 
 <h3 id="en-unreleased">New Features</h3>
 
 - Literature now includes Standards. Track versions, clauses and change requests, then link them to requirements, experiments, runs and deliverables. Find versions by number or search inside the card to open a matching entry. Existing reading groups keep their layout, including when restoring a board backup. Record backups support the standard type.
+- Research home reuses the original cards and tool groups. Open timers and calendars from the header, filter actions by due date over the next seven days, and review meeting feedback, reading positions, linked runs, paper stages and research questions. Existing layouts and local records are preserved.
 
 ## [0.8.1] - 2026-12-28
 

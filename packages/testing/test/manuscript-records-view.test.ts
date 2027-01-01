@@ -38,6 +38,7 @@ interface ManuscriptModel {
   dueText(record: unknown): string
   dueTone(record: unknown, now?: number): string
   historyOf(record: unknown): Array<Record<string, unknown>>
+  stageTrail(record: unknown): Array<{ stage: string, state: string, date: string }>
   viewRows(records: unknown, view: string, stage: string, now?: number): Array<Record<string, unknown>>
   materialValid(url: unknown, title: unknown): boolean
   cleanFigures(rows: unknown): Array<Record<string, unknown>>
@@ -85,6 +86,22 @@ describe('阶段与历史', () => {
     expect(model.dateOf('2026-11-01T00:00:00.000Z')).toBe('2026-11-01')
     expect(model.dateOf('不是时间')).toBe('')
   })
+
+  it('阶段条只点亮实际经过的阶段，回到写作时取最近一条变更', () => {
+    const trail = model.stageTrail(manuscript({
+      stage: 'writing',
+      stageHistory: [
+        { stage: 'writing', at: '2026-10-01T07:00:00Z' },
+        { stage: 'submitted', at: '2026-10-08T08:00:00Z' },
+        { stage: 'writing', at: '2026-11-10T07:00:00Z' },
+      ],
+    }))
+    expect(trail.map(step => step.stage)).toEqual(model.ACTIVE_STAGES)
+    expect(trail.map(step => step.state)).toEqual(['idle', 'idle', 'current', 'idle', 'visited', 'idle'])
+    expect(trail[2]?.date).toBe('2026-11-10')
+    expect(model.stageTrail({ stage: 'revision' }).filter(step => step.state !== 'idle'))
+      .toEqual([{ stage: 'revision', state: 'current', date: '' }])
+  })
 })
 
 describe('视图与筛选', () => {
@@ -121,6 +138,9 @@ describe('视图与筛选', () => {
 describe('期限与材料', () => {
   it('日期与时刻都读得出来，逾期按记录时区判', () => {
     expect(model.dueText(manuscript({ due: { kind: 'date', date: '2026-12-15', timeZone: 'Asia/Shanghai' } }))).toBe('2026-12-15')
+    const instant = manuscript({ due: { kind: 'instant', at: '2026-11-10T22:30:00Z', timeZone: 'Asia/Shanghai' } })
+    expect(model.dueText(instant)).toBe('2026-11-11 06:30')
+    expect(model.dueTone(instant, Date.parse('2026-11-10T22:31:00Z'))).toBe('overdue')
     const now = Date.parse('2026-11-11T04:00:00.000Z')
     expect(model.dueTone(manuscript({ due: { kind: 'date', date: '2026-11-10', timeZone: 'Asia/Shanghai' } }), now)).toBe('overdue')
     expect(model.dueTone(manuscript({ due: { kind: 'date', date: '2026-11-11', timeZone: 'Asia/Shanghai' } }), now)).toBe('today')

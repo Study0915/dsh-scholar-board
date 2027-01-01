@@ -60,6 +60,197 @@
 .mt__body input[type="checkbox"] { flex: none; accent-color: var(--w-color-accent); }
 .mt__body .sc-btn { flex: none; }
 .mt .sc-btn:disabled { cursor: default; opacity: 0.55; }
+.mt__scope, .mt__short { display: none; }
+.mt__entry { display: contents; }
+
+/* 任务组在第一行切换记录范围，第二行留给日期和会议标题。 */
+:root[data-task] .mt.sc-card > [data-role="views"] { display: none; }
+:root[data-task] .mt__scope {
+  display: block;
+  field-sizing: content;
+  max-width: 9em;
+  min-height: 28px;
+  padding-inline: 4px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: color-mix(in srgb, var(--w-color-fg) 40%, var(--w-color-muted));
+  font: inherit;
+  font-size: var(--w-type-caption);
+  cursor: pointer;
+}
+.mt__scope option, .mt__picker option {
+  background: var(--w-color-surface);
+  color: var(--w-color-fg);
+}
+
+.mt__meeting {
+  box-sizing: border-box;
+  gap: var(--w-space-md);
+  padding-block: var(--w-space-xs);
+}
+
+.mt__body { --mt-date-size: var(--w-type-display); }
+.mt__date {
+  flex: none;
+  min-width: 1.4em;
+  color: var(--w-color-accent);
+  font-size: var(--mt-date-size);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.05em;
+  line-height: 1;
+  text-align: center;
+}
+.mt__heading {
+  flex: 1;
+  min-width: 0;
+}
+.mt__meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 var(--w-space-md);
+  color: color-mix(in srgb, var(--w-color-fg) 35%, var(--w-color-muted));
+  line-height: 2;
+  font-variant-numeric: tabular-nums;
+}
+.mt__row .mt__switch {
+  position: relative;
+  flex: none;
+  color: var(--w-color-accent);
+  line-height: 2;
+}
+.mt__switch::after {
+  content: "";
+  display: inline-block;
+  margin: 0 3px 3px 6px;
+  width: 5px;
+  height: 5px;
+  border: solid;
+  border-width: 0 1px 1px 0;
+  transform: rotate(45deg);
+}
+.mt__switch:focus-within {
+  outline: 2px solid var(--w-color-accent);
+  border-radius: 4px;
+}
+.mt__switch .mt__picker {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.mt__subject {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: var(--w-type-title);
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+/* 日期下方按时间线卡的节点与细线排列汇报、反馈、问题。 */
+:root[data-task] .mt__body [data-panel="record"] {
+  gap: 0;
+  --mt-line: calc(var(--mt-date-size) * .7);
+  --mt-gutter: calc(var(--mt-line) * 2 + var(--w-space-md));
+  --mt-step: var(--w-space-md);
+}
+:root[data-task] .mt__entry {
+  position: relative;
+  display: grid;
+  width: 100%;
+  box-sizing: border-box;
+  padding: var(--mt-step) 0 0 var(--mt-gutter);
+  grid-template-columns: 5.5em minmax(0, 1fr);
+  gap: var(--w-space-xs) var(--w-space-sm);
+  align-items: start;
+  line-height: 1.6;
+}
+:root[data-task] .mt__entry::before {
+  content: "";
+  position: absolute;
+  left: var(--mt-line);
+  inset-block: 0;
+  border-left: 1px solid color-mix(in srgb, var(--w-color-accent) 24%, transparent);
+}
+:root[data-task] .mt__entry:last-child::before {
+  bottom: auto;
+  height: calc(var(--mt-step) + 12px);
+}
+:root[data-task] .mt__entry::after {
+  content: "";
+  position: absolute;
+  left: calc(var(--mt-line) - 3.5px);
+  top: calc(var(--mt-step) + 8px);
+  box-sizing: border-box;
+  width: 8px;
+  height: 8px;
+  border: 1.5px solid var(--w-color-accent);
+  border-radius: 50%;
+  background: var(--w-color-surface);
+}
+:root[data-task] .mt__entry .sc-section-title { line-height: 24px; }
+:root[data-task] .mt__entry > :not(.sc-section-title) { grid-column: 2; }
+:root[data-task] .mt__body :is(.mt__summary, .mt__entry .mt__row) {
+  font-size: var(--w-type-body);
+  color: color-mix(in srgb, var(--w-color-fg) 80%, var(--w-color-muted));
+}
+:root[data-task] .mt__body input[type="checkbox"] {
+  margin: 0;
+  width: var(--w-space-lg);
+  height: var(--w-space-lg);
+  cursor: pointer;
+}
+@media (forced-colors: none) {
+  :root[data-task] .mt__body input[type="checkbox"]:not(:checked) {
+    appearance: none;
+    border: 1px solid color-mix(in srgb, var(--w-color-fg) 32%, transparent);
+    border-radius: 4px;
+    background: transparent;
+  }
+}
+:root[data-task] .mt__body [data-role="content"]:has(> .mt__empty) {
+  min-height: 100%;
+  place-items: center;
+}
+:root[data-task] .mt__empty {
+  border: none;
+  text-wrap: balance;
+}
+.mt__empty strong { color: var(--w-color-fg); font-size: var(--w-type-body); }
+.mt__calendar { color: var(--w-color-accent); }
+
+@media (max-width: 450px) {
+  :root[data-task] .mt__long { display: none; }
+  :root[data-task] .mt__short { display: inline; }
+  :root[data-task] .mt__body {
+    --mt-date-size: clamp(var(--w-type-heading), 9vw, var(--w-type-display));
+  }
+  :root[data-task] .mt__body [data-panel="record"] {
+    --mt-gutter: calc(var(--mt-line) * 2 + var(--w-space-sm));
+    --mt-step: var(--w-space-sm);
+  }
+  :root[data-task] .mt__entry { grid-template-columns: 4.6em minmax(0, 1fr); }
+  .mt__meeting { gap: var(--w-space-sm); }
+  .mt__subject { font-size: var(--w-type-body); }
+}
+
+@media (max-width: 339px) {
+  :root[data-task] .mt__body [data-panel="record"] {
+    --mt-gutter: var(--w-space-lg);
+    --mt-line: var(--w-space-xs);
+  }
+  :root[data-task] .mt__entry {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0;
+  }
+  :root[data-task] .mt__entry > :not(.sc-section-title) { grid-column: 1; }
+}
 
 .mt__preview {
   box-sizing: border-box;

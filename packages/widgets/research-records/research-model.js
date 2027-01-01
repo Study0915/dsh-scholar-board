@@ -165,6 +165,21 @@
     return out
   }
 
+  /** 仅统计当前方案明确关联的活跃运行，时间和指标不参与状态判断。 */
+  function runSummary(plans, runs) {
+    const ids = new Set(plans.map(plan => plan.id))
+    const linked = runs.filter(run => run.kind === 'run' && !run.archived && !run.deletedAt &&
+      run.plan?.kind === KIND && ids.has(run.plan.id))
+    const counts = new Map()
+    for (const run of linked) {
+      const status = RUN_STATUSES.includes(run.status) ? run.status : 'unknown'
+      counts.set(status, (counts.get(status) || 0) + 1)
+    }
+    const segments = [...RUN_STATUSES, 'unknown'].filter(status => counts.has(status))
+      .map(status => ({ status, count: counts.get(status) }))
+    return { total: linked.length, segments, recent: planRuns(linked).slice(0, 2) }
+  }
+
   /** 一个视图里的行：先按回收与归档状态筛，再按做法筛，按最近更新从新到旧。 */
   function viewRows(records, view, method) {
     var list = Array.isArray(records) ? records : []
@@ -393,6 +408,7 @@
     runTimeLine: runTimeLine,
     runTitleOf: runTitleOf,
     planRuns: planRuns,
+    runSummary: runSummary,
     viewRows: viewRows,
     cleanEntries: cleanEntries,
     kindKey: kindKey,

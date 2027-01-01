@@ -10,6 +10,7 @@
       <button class="sc-chip" type="button" data-page="outline">下次提纲</button>
     </div>
     <div class="sc-head-actions">
+      <select class="mt__scope"></select>
       <button class="sc-btn sc-btn--ink sc-preview-hide t-pressable" type="button" data-action="create">+ 新建</button>
     </div>
   </header>
@@ -21,6 +22,16 @@
   </div>
 
   <div class="t-data__scroll mt__body">
+    <template data-role="empty-calendar">
+      <svg class="mt__calendar" width="68" height="60" viewBox="0 0 68 60" aria-hidden="true" fill="none">
+        <g stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+          <rect x="9" y="9" width="50" height="43" rx="8"/>
+          <path d="M9 21H59M22 5V13M46 5V13"/>
+          <path d="M21 30H23M33 30H35M45 30H47M21 41H23M33 41H35" opacity=".6" stroke-width="3"/>
+          <circle cx="46" cy="41" r="4"/>
+        </g>
+      </svg>
+    </template>
     <div data-role="content"></div>
     <button class="sc-btn sc-preview-hide" type="button" data-action="retry" hidden>重试</button>
   </div>

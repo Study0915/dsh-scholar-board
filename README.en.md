@@ -50,6 +50,8 @@ dsh plugin --profile web add "$PWD"
 
 The first launch after upgrade opens a new home. Use Layouts to switch back to any existing board. Future launches remember your choice. Layouts are independent and share local records. The six cards stack on narrow screens.
 
+In V10, use the timer and calendar shortcuts in the header to open existing groups. A plus sign adds a group. Combine brings eligible standalone cards together. On small screens you can also find both groups in Tools. Pick a date in Today to see actions due that day, then pick it again to restore your filter. The experiment chart counts only linked runs. The paper timeline highlights only recorded stages.
+
 | Card | Sections |
 |---|---|
 | Today | Overdue, due today, blocked and unscheduled work, all actions, activity |

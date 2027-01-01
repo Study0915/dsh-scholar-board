@@ -58,8 +58,7 @@ export function TaskNavigationProvider({ children, board, widgets, shell, apply,
       .find(node => node.dataset.instance === front.id)?.querySelector<HTMLElement>('[data-task-id]')
     if (!card) return
     card.focus({ preventScroll: true })
-    const top = root.querySelector('.dsh-scholar-board__taskbar')?.getBoundingClientRect().bottom ??
-      root.getBoundingClientRect().top
+    const top = root.getBoundingClientRect().top + (root.querySelector('.dsh-scholar-board__taskbar')?.clientHeight ?? 0)
     root.scrollTop += card.getBoundingClientRect().top - top - 12
   }, [board, intent, shell])
 

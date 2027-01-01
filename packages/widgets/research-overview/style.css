@@ -92,42 +92,183 @@
   display: none;
 }
 
-[data-task] .ov__filters {
+.ov .sc-head-actions svg { display: none; }
+[data-task] .ov:not([data-state="ready"]) .ov__body > :is(.ov__calendar, .t-data__head) { display: none; }
+
+/* 月历的七列日期、今天标记和到期圆点。周历与列表共用一个滚动区。 */
+.ov__calendar {
+  display: flex;
+  align-items: center;
+  gap: clamp(8px, 3vw, 24px);
+  padding-block-end: var(--w-space-sm);
+  border-block-end: 1px solid color-mix(in srgb, var(--w-color-fg) 8%, transparent);
+  font-variant-numeric: tabular-nums;
+}
+
+.ov__month {
+  flex: none;
+  display: grid;
+  gap: 2px;
+  padding-inline-end: clamp(8px, 3vw, 24px);
+  border-inline-end: 1px solid color-mix(in srgb, var(--w-color-fg) 10%, transparent);
+  line-height: 1.2;
+}
+
+.ov__month strong {
+  font-size: clamp(var(--w-type-title), 4.6vw, 26px);
+  font-weight: 650;
+  letter-spacing: -0.03em;
+}
+
+.ov__month span,
+.ov__weekday {
+  color: color-mix(in srgb, var(--w-color-muted) 73%, var(--w-color-fg));
+  font-size: var(--w-type-caption);
+}
+
+.ov__month span { font-family: var(--t-mono); }
+
+.ov__week {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  max-width: 600px;
+  margin-inline: auto;
+}
+
+.ov__day {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  padding: 0 0 7px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  line-height: 1.3;
+  cursor: pointer;
+}
+
+.ov__number {
+  display: grid;
+  place-items: center;
+  width: clamp(25px, 6.5vw, 30px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  font-size: var(--w-type-body);
+  font-weight: 550;
+}
+
+.ov__day[data-marked]::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--w-color-accent);
+}
+
+.ov__day:hover .ov__number {
+  background: color-mix(in srgb, var(--w-color-accent) 10%, transparent);
+}
+
+.ov__day[aria-current="date"] .ov__number {
+  background: var(--w-color-accent);
+  color: var(--w-color-on-accent);
+}
+
+.ov__day[aria-pressed="true"] .ov__number,
+.ov__day:focus-visible .ov__number {
+  outline: 2px solid var(--w-color-accent);
+  outline-offset: 1px;
+}
+
+.ov__day[aria-pressed="true"] .ov__weekday { font-weight: 650; color: var(--w-color-fg); }
+
+.ov__progress {
+  display: grid;
+  flex: none;
+  gap: 3px;
+}
+
+.ov__progress .sc-progress__bar { background: var(--w-color-accent); }
+
+[data-task] .ov__body .t-data__head { align-items: center; gap: var(--w-space-sm); }
+[data-task] .ov__filters:not([hidden]) {
   display: flex;
   align-items: center;
   flex: 1;
-  flex-wrap: wrap;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
   gap: 4px;
   font-variant-numeric: tabular-nums;
 }
 
 .ov__filters button {
+  flex: none;
+  white-space: nowrap;
   border: 0;
   border-radius: var(--w-radius-sm, 6px);
-  padding: 5px 8px;
+  padding: 4px 7px;
   background: transparent;
-  color: var(--w-color-muted);
+  color: color-mix(in srgb, var(--w-color-muted) 73%, var(--w-color-fg));
   font: inherit;
   font-size: var(--w-type-caption);
   cursor: pointer;
 }
 
-.ov__filters button:hover, .ov__filters [aria-pressed="true"] {
-  background-color: color-mix(in srgb, var(--w-color-fg) 7%, transparent);
+.ov__filters button:hover, .ov__filters button[aria-pressed="true"] {
+  background-color: color-mix(in srgb, var(--w-color-accent) 10%, transparent);
   color: var(--w-color-fg);
   font-weight: 600;
 }
 
 .ov__filters button[data-today="overdue"] { color: var(--w-tone-danger); }
 .ov__filters button[data-today="blocked"] { color: var(--w-tone-warn); }
-.ov__filters button:focus-visible { outline: 2px solid var(--w-color-accent); }
+.ov__filters button:focus-visible { outline: 2px solid var(--w-color-accent); outline-offset: -2px; }
+[data-task] .ov__body { gap: var(--w-space-sm); }
 [data-task] .ov__body > * { flex-shrink: 0; }
-[data-task] .ov__body .sc-head-actions { justify-content: flex-end; }
-[data-task] .ov__list .sc-row { padding: 7px 4px; }
+[data-task] .ov__list .sc-row { padding: 4px 2px; }
+[data-task] .ov__list .sc-row[data-priority] { align-items: flex-start; }
+[data-task] .ov__list .sc-check { margin-top: 2px; }
+[data-task] .ov__list .sc-check:hover { border-color: var(--w-color-accent); }
+[data-task] .ov__list .sc-row__main:focus-visible { outline-offset: 0; }
+[data-task] .ov .sc-head-actions { flex-wrap: nowrap; gap: 0; }
+[data-task] .ov .sc-head-actions .sc-btn { padding: 0; width: 30px; height: 30px; }
+[data-task] .ov .sc-head-actions span { display: none; }
+[data-task] .ov .sc-head-actions svg { display: block; }
+[data-task] .ov .sc-submit { font-size: var(--w-type-heading); padding: 0; }
+[data-task] .ov__sec:has(.ov__plan:not([hidden])) { flex: 1 0 auto; justify-content: center; }
+.ov__plan {
+  align-self: center;
+  display: grid;
+  justify-items: center;
+  gap: var(--w-space-sm);
+  color: var(--w-color-fg);
+  background: transparent;
+  border: 0;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ov__plan:hover span { color: var(--w-color-accent); }
+[data-task] .ov__empty { border: none; padding: var(--w-space-sm); }
 [data-task] .ov__meetings > summary { display: list-item; list-style: disclosure-closed inside; }
 [data-task] .ov__meetings[open] > summary { list-style: disclosure-open; }
 [data-task] .ov__meetings > summary::-webkit-details-marker { display: inline; }
 [data-task] .ov [data-role="banner"] button { margin-inline-start: 8px; }
+
+@media (width < 420px) {
+  [data-task] .ov [data-section="manuscripts"] .sc-row__title { -webkit-line-clamp: 1; }
+}
+
+@media (width < 340px) {
+  .ov__month { display: none; }
+  [data-task] .ov .sc-input-bar { gap: var(--w-space-xs); }
+}
 
 .ov__blocker {
   display: -webkit-box;

@@ -15,8 +15,14 @@ interface Sections {
 interface OverviewModel {
   dateText(record: unknown): string
   dueText(record: unknown): string
+  localDeadline(due: unknown): string
   dueTone(record: unknown, now?: number): string
-  todayRows(records: unknown[], now: number, limit: number, filter?: string): Sections & { counts: Record<string, number> }
+  todayRows(records: unknown[], now: number, limit: number, filter?: string, selectedDay?: string): Sections & {
+    counts: Record<string, number>
+    days: Map<string, { date: Date, items: Array<Record<string, unknown>> }>
+    selected: string | null
+    progress: { done: number, total: number }
+  }
   actionRows(records: unknown, now?: number, limit?: number): Sections
   meetingRows(records: unknown, limit?: number): Sections
   manuscriptRows(records: unknown, now?: number, limit?: number): Sections
@@ -66,6 +72,39 @@ describe('近期行动项', () => {
     expect(result.rows.map((row) => row.id)).toEqual(['soon', 'later', 'nodue'])
     expect(result.total).toBe(3)
     expect(result.more).toBe(0)
+  })
+
+  it('七天周历跨年保留纯日期的原始日期，时刻按本机日期统计', () => {
+    const start = new Date(2026, 11, 31, 23, 59).getTime()
+    const timed = new Date(2027, 0, 1, 0, 1)
+    const entries = [
+      { ...rows[0], due: { kind: 'date', date: '2027-01-01', timeZone: 'Pacific/Honolulu' } },
+      { ...rows[1], due: { kind: 'instant', at: timed.toISOString(), timeZone: 'Asia/Tokyo' } },
+    ]
+    const selected = model.todayRows(entries, start, 1, 'blocked', '2027-01-01')
+    expect(model.localDeadline(entries[0]?.due)).toBe('2027-01-01')
+    expect(model.localDeadline(entries[1]?.due)).toBe('2027-01-01 00:01')
+    expect(model.todayRows(entries.slice(1), start, 1).counts.today).toBe(0)
+    expect(model.todayRows(entries.slice(1), timed.getTime(), 1).counts.today).toBe(1)
+    expect([...selected.days.keys()]).toEqual(['2026-12-31', '2027-01-01', '2027-01-02', '2027-01-03', '2027-01-04', '2027-01-05', '2027-01-06'])
+    expect(selected.days.get('2027-01-01')?.items).toHaveLength(2)
+    expect(selected.selected).toBe('2027-01-01')
+    expect(selected.total).toBe(2)
+    expect(selected.more).toBe(1)
+    expect(model.todayRows(entries, start, 6, 'all', '2027-01-02').rows).toEqual([])
+    expect(model.todayRows(entries, start, 6, 'all', '2026-12-30').selected).toBeNull()
+  })
+
+  it('进度使用全部有效行动的最新修订，与当前筛选无关，完成后移除日期标记', () => {
+    const start = new Date(2026, 10, 11, 12).getTime()
+    const open = model.todayRows(rows, start, 5, 'unscheduled')
+    expect(open.progress).toEqual({ done: 1, total: 4 })
+    expect(open.days.get('2026-11-12')?.items.map(item => item.id)).toEqual(['soon'])
+    const finished = model.todayRows([...rows, { ...rows[1], revision: 2, status: 'done' }], start, 5, 'all', '2026-11-12')
+    expect(finished.progress).toEqual({ done: 2, total: 4 })
+    expect(finished.days.get('2026-11-12')?.items).toEqual([])
+    expect(finished.total).toBe(0)
+    expect(model.todayRows([], start, 5).progress).toEqual({ done: 0, total: 0 })
   })
 
   it('超过条数时给出还有几项', () => {

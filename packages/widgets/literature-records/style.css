@@ -59,3 +59,74 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+.lit__capture, .lit__paper { display: none; }
+
+/* 新建与快速收录共享一行。查重反馈按需占一行，余下高度留给文献。 */
+:root[data-task] .lit {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto auto minmax(0, 1fr);
+}
+:root[data-task] .lit:has(.lit__dup:not([hidden])) {
+  grid-template-rows: auto auto auto minmax(0, 1fr);
+}
+[data-task] .lit > * { grid-column: 1 / -1; min-width: 0; }
+[data-task] .lit > .t-data__head { grid-area: 1 / 2; }
+[data-task] .lit > .sc-input-bar { grid-area: 1 / 1; }
+[data-task] .lit .sc-head-actions > .sc-count { display: none; }
+[data-task] .lit .sc-btn[data-action="create"] { height: 34px; }
+[data-task] .lit .lit__hero {
+  position: relative;
+  padding: 10px 4px 14px;
+  border-bottom: 1px solid var(--desk-line);
+  border-radius: 0;
+  background: transparent;
+}
+[data-task] .lit__hero .sc-hero__top { align-items: center; }
+[data-task] .lit__hero .sc-hero__top .sc-count {
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+}
+[data-task] .lit__hero .sc-tag {
+  flex: none;
+  background: none;
+  padding: 0;
+  color: var(--desk-link);
+  font-weight: 600;
+}
+[data-task] .lit__hero .sc-hero__title:hover { color: var(--desk-link); }
+[data-task] .lit__hero .sc-hero__sub {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+[data-task] .lit__hero .sc-hero__foot > .sc-count { flex: 1 1 90px; }
+[data-task] .lit[data-state="ready"] [data-capture] .lit__capture {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--w-space-sm);
+  background: none;
+  color: var(--w-color-fg);
+  border: 0;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.lit__capture svg { width: 88px; color: var(--w-color-accent); }
+.lit__capture:hover span { color: var(--desk-link); }
+@media (min-width: 410px) {
+  :root[data-task] .lit .lit__hero { padding-left: 102px; }
+  [data-task] .lit__paper {
+    display: block;
+    position: absolute;
+    left: 4px;
+    top: 10px;
+    width: 84px;
+    color: var(--w-color-accent);
+  }
+  .lit__page { fill: var(--w-color-surface); }
+}

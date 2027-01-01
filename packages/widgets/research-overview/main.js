@@ -42,7 +42,15 @@
     statMeetingsLbl: card.querySelector('[data-role="stat-meetings-lbl"]'),
     actions: card.querySelector('[data-role="actions"]'),
     actionsEmpty: card.querySelector('[data-role="actions-empty"]'),
+    plan: card.querySelector('[data-action="plan"]'),
     actionsMore: card.querySelector('[data-role="actions-more"]'),
+    calendar: card.querySelector('.ov__calendar'),
+    week: card.querySelector('.ov__week'),
+    month: card.querySelector('[data-role="month"]'),
+    year: card.querySelector('[data-role="year"]'),
+    progress: card.querySelector('.ov__progress'),
+    progressCount: card.querySelector('[data-role="progress-count"]'),
+    progressBar: card.querySelector('.sc-progress__bar'),
     filters: card.querySelector('[data-role="today-filters"]'),
     actionHeading: card.querySelector('[data-role="action-heading"]'),
     expand: card.querySelector('[data-action="expand-today"]'),
@@ -66,12 +74,69 @@
   var busy = false
   var feed = null
   var filter = 'all'
+  var selectedDay = null
+  var displayedDate = ''
+  var midnightTimer
   var expanded = false
   var initialLimit = 6
 
   function isTask() { return document.documentElement.hasAttribute('data-task') }
 
+  // 记录没有变更时，周历也需要在本地跨日或卡片从暂停恢复时校准。
+  function watchDate(paused) {
+    clearTimeout(midnightTimer)
+    if (paused || !isTask()) return
+    var now = new Date()
+    if (card.dataset.state === 'ready' && displayedDate !== now.toDateString()) render()
+    var tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)
+    midnightTimer = setTimeout(watchDate, tomorrow.getTime() - now.getTime() + 50)
+  }
+
+  function showWeek(acts, zh) {
+    selectedDay = acts.selected
+    var locale = zh ? 'zh-CN' : 'en-US'
+    var weekday = new Intl.DateTimeFormat(locale, { weekday: zh ? 'narrow' : 'short' })
+    var dateLabel = new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric', weekday: 'short' })
+    var today = acts.days.values().next().value
+    displayedDate = today.date.toDateString()
+    var selected = acts.days.get(selectedDay) || today
+    nodes.month.textContent = selected.date.toLocaleDateString(locale, { month: 'short' })
+    nodes.year.textContent = selected.date.getFullYear()
+    nodes.calendar.hidden = false
+    nodes.week.setAttribute('aria-label', zh ? '未来七天的到期行动' : 'Actions due in the next seven days')
+    var index = 0
+    acts.days.forEach(function (day, key) {
+      var button = nodes.week.children[index]
+      if (!button) {
+        button = el('button', 'ov__day t-pressable')
+        button.type = 'button'
+        button.append(el('span', 'ov__weekday'), el('span', 'ov__number'))
+        nodes.week.appendChild(button)
+      }
+      button.dataset.date = key
+      button.setAttribute('aria-current', index === 0 ? 'date' : 'false')
+      button.setAttribute('aria-pressed', String(selectedDay === key))
+      button.toggleAttribute('data-marked', day.items.length > 0)
+      button.firstChild.textContent = index === 0 ? (zh ? '今天' : 'Today') : weekday.format(day.date)
+      button.lastChild.textContent = day.date.getDate()
+      button.title = dateLabel.format(day.date) + (zh ? '，' + day.items.length + ' 项到期' : ' · ' + day.items.length + ' due')
+      button.setAttribute('aria-label', button.title)
+      index++
+    })
+    var progress = acts.progress
+    nodes.progress.hidden = !progress.total
+    nodes.progressCount.textContent = (zh ? '已完成 ' : 'Done ') + progress.done + ' / ' + progress.total
+    nodes.progress.title = zh ? '全部行动，不含已取消和归档' : 'All actions, excluding cancelled and archived items'
+    nodes.progressBar.style.transform = 'scaleX(' + (progress.total ? progress.done / progress.total : 0) + ')'
+  }
+
   function showToday(acts, zh) {
+    if (nodes.filters.parentElement.parentElement !== nodes.body) {
+      nodes.quickAdd.hidden = true
+      nodes.quickForm.appendChild(nodes.refresh.parentElement)
+      nodes.calendar.after(nodes.filters.parentElement)
+    }
+    showWeek(acts, zh)
     var names = {
       all: zh ? '待办' : 'Open',
       overdue: t('overdue'),
@@ -85,7 +150,7 @@
       var key = btn.dataset.today
       var count = acts.counts[key]
       btn.hidden = key !== 'all' && key !== filter && !count
-      btn.setAttribute('aria-pressed', String(filter === key))
+      btn.setAttribute('aria-pressed', String(!selectedDay && filter === key))
       btn.textContent = names[key] + ' ' + count
     })
     if (acts.total <= initialLimit) expanded = false
@@ -96,19 +161,16 @@
       (zh ? '展开其余 ' + acts.more + ' 项' : 'Show ' + acts.more + ' more')
     card.querySelector('[data-role="label-actions"]').textContent =
       zh ? '显示 ' + acts.rows.length + ' / ' + acts.total + ' 项' : 'Showing ' + acts.rows.length + ' of ' + acts.total
-    nodes.actionsEmpty.textContent = filter === 'all'
-      ? (zh ? '今天暂无待办。组会反馈可转为行动，也可以在下方速记。' : 'No actions today. Add one below or select meeting feedback.')
-      : (zh ? '这个分类已清空。点「待办」查看其余事项。' : 'Nothing in this category. Select Open to see other items.')
-    nodes.quickTitle.placeholder = zh ? '添加行动，回车保存' : 'Add an action and press Enter'
-    if (nodes.refresh.parentElement.parentElement !== nodes.body) {
-      nodes.quickAdd.hidden = true
-      nodes.body.appendChild(nodes.refresh.parentElement)
-    }
+    if (selectedDay) nodes.actionsEmpty.textContent = zh ? '当天没有待办到期。' : 'No open actions due on this date.'
+    else if (filter === 'all') nodes.actionsEmpty.textContent = zh ? '今天暂无待办，在下方记下下一步。' : 'No open actions today. Add one below.'
+    else nodes.actionsEmpty.textContent = zh ? '这个分类已清空，点击「待办」查看其他事项。' : 'Nothing here. Select Open to see other items.'
+    nodes.quickTitle.placeholder = zh ? '添加行动，回车保存' : 'Add an action'
   }
 
   function chooseFilter(section) {
     if (!isTask() || !['all', 'overdue', 'today', 'blocked', 'unscheduled'].includes(section)) return
     filter = section
+    selectedDay = null
     expanded = false
     nodes.body.scrollTop = 0
     render()
@@ -117,6 +179,14 @@
   nodes.filters.addEventListener('click', function (event) {
     var button = event.target.closest('button[data-today]')
     if (button) chooseFilter(button.dataset.today)
+  })
+  nodes.week.addEventListener('click', function (event) {
+    var button = event.target.closest('button[data-date]')
+    if (!button) return
+    selectedDay = button.dataset.date === selectedDay ? null : button.dataset.date
+    expanded = false
+    nodes.body.scrollTop = 0
+    render()
   })
   if (widget && widget.onSection) widget.onSection(chooseFilter)
 
@@ -141,8 +211,12 @@
     var kicker = typeof props.kicker === 'string' ? props.kicker.trim() : ''
     nodes.kicker.textContent = kicker
     nodes.kicker.hidden = !kicker
-    nodes.refresh.textContent = t('refresh')
+    nodes.refresh.querySelector('span').textContent = nodes.refresh.title = t('refresh')
+    nodes.refresh.setAttribute('aria-label', nodes.refresh.title)
+    exportIcsBtn.querySelector('span').textContent = exportIcsBtn.title = zh ? '导出日历' : 'Export .ics'
+    exportIcsBtn.setAttribute('aria-label', exportIcsBtn.title)
     nodes.quickAdd.textContent = t('quickAdd')
+    nodes.plan.querySelector('span').textContent = zh ? '记下下一步' : 'Plan your next step'
     nodes.actionsEmpty.textContent = t('actionsEmpty')
     nodes.statActionsLbl.textContent = zh ? '待办' : 'Open'
     nodes.statDeadlineLbl.textContent = zh ? '最近截稿' : 'Next due'
@@ -151,7 +225,9 @@
     card.querySelector('[data-role="label-manuscripts"]').textContent = t('manuscripts')
     card.querySelector('[data-role="label-meetings"]').textContent = t('meetings')
     nodes.quickTitle.setAttribute('aria-label', t('actionTitle'))
+    quickCreate.setAttribute('aria-label', t('create'))
     nodes.quickTitle.placeholder = zh ? '记一条下一步行动，回车保存…' : 'Quick action, press Enter…'
+    if (card.dataset.state === 'ready') render()
   }
 
   function openInDrawer(kind, id, mode) {
@@ -193,7 +269,7 @@
     var zh = isZh()
     var now = Date.now()
     var task = isTask()
-    var acts = task ? pure.todayRows(records, now, expanded ? records.length : initialLimit, filter) : pure.actionRows(records, now, initialLimit)
+    var acts = task ? pure.todayRows(records, now, expanded ? records.length : initialLimit, filter, selectedDay) : pure.actionRows(records, now, initialLimit)
     var ms = pure.nextDeadline(records, now)
     var meets = pure.meetingRows(records, 4)
 
@@ -215,10 +291,12 @@
     var focusedIndex = focusedId ? Array.from(nodes.actions.children).indexOf(oldFocus.closest('[data-id]')) : -1
     nodes.actions.textContent = ''
     nodes.actionsEmpty.hidden = acts.rows.length > 0
+    nodes.plan.hidden = !task || !!selectedDay || filter !== 'all' || acts.total > 0 || !!ms || meets.total > 0
+    if (!nodes.plan.hidden) nodes.actionsEmpty.textContent = zh ? '今天暂无待办，也可以将组会反馈转为行动。' : 'No actions today. You can also turn meeting feedback into actions.'
     acts.rows.forEach(function (item) {
       var li = el('li', 'sc-row')
       li.dataset.id = item.id
-      if (task) li.dataset.priority = acts.byId.get(item.id)
+      if (task) li.dataset.priority = acts.byId.get(item.id) || 'scheduled'
       var chk = el('button', 'sc-check')
       chk.type = 'button'
       chk.setAttribute('role', 'checkbox')
@@ -240,10 +318,12 @@
       if (task && item.status === 'doing') meta.appendChild(el('span', 'sc-tag', zh ? '进行中' : 'In progress'))
       if (task && !item.due && item.status !== 'blocked') meta.appendChild(el('span', 'sc-count', zh ? '未排期' : 'Unscheduled'))
       if (item.due && sc) {
-        var info = sc.countdown(item.due, zh)
-        if (task && li.dataset.priority === 'overdue') info = { label: t('overdue') + ' · ' + pure.dueText(item), tone: 'danger' }
-        if (task && li.dataset.priority === 'today') info = { label: t('dueToday') + (item.due.kind === 'instant' ? ' · ' + pure.dueText(item).slice(-5) : ''), tone: 'warn' }
+        var deadline = task ? pure.localDeadline(item.due) : ''
+        var info = sc.countdown(task ? deadline : item.due, zh)
+        if (task && li.dataset.priority === 'overdue') info = { label: t('overdue') + ' · ' + deadline, tone: 'danger' }
+        if (task && li.dataset.priority === 'today') info = { label: t('dueToday') + (item.due.kind === 'instant' ? ' · ' + deadline.slice(-5) : ''), tone: 'warn' }
         var tag = el('span', 'sc-tag', info.label)
+        if (task && item.due.kind === 'instant') tag.title = pure.dueText(item) + ' · ' + (item.due.timeZone || 'UTC')
         tag.dataset.tone = info.tone
         meta.appendChild(tag)
       }
@@ -288,6 +368,7 @@
       var main = el('button', 'sc-row__main')
       main.type = 'button'
       main.appendChild(el('span', 'sc-row__title', ms.title))
+      if (task) main.title = ms.title
       var meta = el('span', 'sc-row__meta')
       meta.appendChild(el('span', 'sc-tag', t(pure.stageKey(ms.stage))))
       if (ms.target) meta.appendChild(el('span', '', ms.target))
@@ -319,9 +400,9 @@
     })
   }
 
-  nodes.quickAdd.addEventListener('click', function () {
-    nodes.quickTitle.focus()
-  })
+  function focusQuickTitle() { nodes.quickTitle.focus() }
+  nodes.quickAdd.addEventListener('click', focusQuickTitle)
+  nodes.plan.addEventListener('click', focusQuickTitle)
 
   nodes.refresh.addEventListener('click', function () {
     if (feed) feed.refresh()
@@ -344,7 +425,7 @@
     if (!widget || busy) return
     busy = true
     // 新记录可能经数据推送先于写入回执到达，不能在回执里重置用户已切换的筛选。
-    if (isTask() && filter !== 'unscheduled') chooseFilter('all')
+    if (isTask() && (selectedDay || filter !== 'unscheduled')) chooseFilter('all')
     setStatus(t('saving'), 'neutral')
     widget.call('widget-board:records.write', {
       op: 'create',
@@ -372,7 +453,6 @@
 
   var exportIcsBtn = card.querySelector('[data-action="export-ics"]')
   if (exportIcsBtn) {
-    exportIcsBtn.textContent = isZh() ? '导出日历' : 'Export .ics'
     exportIcsBtn.addEventListener('click', function () {
       if (!widget || busy) return
       var zh = isZh()
@@ -386,7 +466,14 @@
   }
 
   applyLabels()
-  if (widget) widget.onProps(applyLabels)
+  if (widget) {
+    // 首次收到 props 时，宿主才写好了 data-task。
+    widget.onProps(function () {
+      applyLabels()
+      watchDate(widget.paused)
+    })
+    widget.onPause(watchDate)
+  }
   if (sc) {
     feed = sc.bindRecords({
       onLoading: function () {

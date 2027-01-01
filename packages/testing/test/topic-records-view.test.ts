@@ -20,6 +20,7 @@ interface TopicModel {
   statusKey(status: unknown): string
   questionsOf(record: unknown): Array<Record<string, unknown>>
   questionCounts(record: unknown): { open: number, investigating: number, resolved: number, total: number }
+  questionPreview(record: unknown): { entries: { text: string, status: string }[], remaining: number, open: number }
   summaryOf(record: unknown, unknown: unknown): string
   referencesOf(record: unknown): Array<{ kind: string, id: string }>
   daysLeft(record: unknown, now?: number): number | null
@@ -84,6 +85,25 @@ describe('问题条目与状态', () => {
     expect(model.summaryOf({}, '未知')).toBe('未知')
     expect(model.shownText(topic(), 'goal', '未知')).toBe('给出可复现的推导与仿真口径')
     expect(model.shownText({}, 'goal', '未知')).toBe('未知')
+  })
+
+  it('预览保留问题原序和显式状态，关联行动和未识别的状态都不改变问题判断', () => {
+    const preview = model.questionPreview(topic())
+    expect(preview.entries).toEqual([
+      { text: '慢变假设能覆盖多普勒范围吗', status: 'investigating' },
+      { text: '迭代收敛次数能否给出上界', status: 'unknown' },
+      { text: '按场景划分后样本量够不够', status: 'resolved' },
+    ])
+    expect(preview.open).toBe(0)
+  })
+
+  it('课题与研究问题本身不算待解小问，超出预览的有效条目计入总数', () => {
+    expect(model.questionPreview(topic({ questions: [] }))).toEqual({ entries: [], remaining: 0, open: 0 })
+    const rows = Array.from({ length: 5 }, (_, id) => ({ id: String(id), text: '子问题', status: 'open' }))
+    const preview = model.questionPreview({ questions: [null, { text: '缺 id' }, ...rows] })
+    expect(preview.entries).toHaveLength(3)
+    expect(preview.remaining).toBe(2)
+    expect(preview.open).toBe(5)
   })
 })
 

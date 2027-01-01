@@ -70,6 +70,7 @@ const TYPE = (tokens as { type: Record<string, string> }).type
 const SPACE = (tokens as { space: Record<string, string> }).space
 const RADIUS = (tokens as { radius: { card: string } }).radius.card
 const SHELL_STYLE = {
+  '--w-taskColors-today': tokens.taskColors.today,
   '--w-space-sm': SPACE.sm,
   '--w-space-lg': SPACE.lg,
   '--w-space-xl': SPACE.xl,
