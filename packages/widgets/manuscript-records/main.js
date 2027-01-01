@@ -12,7 +12,7 @@
   var pure = root.Manuscripts
   var widget = window.widget
   var sc = widget && widget.scholar
-  var PIPELINE = ['idea', 'experiment', 'writing', 'internal-review', 'submitted', 'revision']
+  function isTask() { return document.documentElement.hasAttribute('data-task') }
 
   function t(key, vars) {
     return sc ? sc.t(copy, key, vars) : key
@@ -30,6 +30,7 @@
     views: card.querySelector('[data-role="views"]'),
     hero: card.querySelector('[data-role="hero"]'),
     heroKpi: card.querySelector('[data-role="hero-kpi"]'),
+    heroDue: card.querySelector('[data-role="hero-due"]'),
     heroStage: card.querySelector('[data-role="hero-stage"]'),
     heroVenue: card.querySelector('[data-role="hero-venue"]'),
     heroTitle: card.querySelector('[data-role="hero-title"]'),
@@ -76,10 +77,31 @@
     })
   }
 
-  function stageStepIndex(stage) {
-    if (stage === 'accepted' || stage === 'archived') return PIPELINE.length
-    var idx = PIPELINE.indexOf(stage)
-    return idx >= 0 ? idx : 0
+  function renderTrail(item) {
+    var task = isTask()
+    var cur = pure.ACTIVE_STAGES.indexOf(item.stage)
+    nodes.heroStepper.textContent = ''
+    nodes.heroStepper.setAttribute('aria-hidden', String(!task))
+    var history = []
+    pure.stageTrail(item).forEach(function (step, i) {
+      var seg = el('span', 'sc-step')
+      if (task) {
+        var label = t(pure.stageKey(step.stage))
+        seg.dataset.state = step.state
+        seg.title = step.date ? label + ' · ' + step.date + ' UTC' : label
+        if (step.state !== 'idle') {
+          var current = sc.isZh() ? '当前' : 'Current '
+          history.push((step.state === 'current' ? current : '') + seg.title)
+        }
+        seg.appendChild(el('span', '', label))
+      } else if (i < cur) seg.dataset.state = 'done'
+      else if (i === cur) seg.dataset.state = 'current'
+      nodes.heroStepper.appendChild(seg)
+    })
+    if (task) {
+      nodes.heroStepper.setAttribute('role', 'img')
+      nodes.heroStepper.setAttribute('aria-label', (sc.isZh() ? '稿件阶段 ' : 'Manuscript stages ') + history.join(' · '))
+    }
   }
 
   function renderHero(item) {
@@ -89,7 +111,16 @@
     nodes.hero.dataset.id = item.id
     nodes.heroKpi.textContent = cd.label
     nodes.heroKpi.dataset.tone = cd.tone
-    nodes.heroStage.textContent = t(pure.stageKey(item.stage))
+    var date = pure.dueText(item)
+    nodes.heroDue.textContent = date
+    nodes.heroDue.title = date ? t('due') + ' · ' + date + ' · ' + (item.due.timeZone || 'UTC') : ''
+    if (isTask() && date && item.due.kind === 'instant') {
+      var tone = pure.dueTone(item)
+      nodes.heroKpi.textContent = tone === 'overdue' ? t('overdue') : date.slice(11)
+      nodes.heroDue.textContent = (tone === 'overdue' ? date : date.slice(0, 10)) + ' · ' + (item.due.timeZone || 'UTC')
+      nodes.heroKpi.dataset.tone = tone === 'overdue' ? 'danger' : tone === 'near' ? 'warn' : 'ok'
+    }
+    nodes.heroStage.textContent = t(pure.isStage(item.stage) ? pure.stageKey(item.stage) : 'unknown')
     var target = typeof item.target === 'string' ? item.target.trim() : ''
     nodes.heroVenue.textContent = target
     nodes.heroVenue.hidden = !target
@@ -97,17 +128,10 @@
     nodes.heroTitle.textContent = item.title
     nodes.heroTitle.dataset.id = item.id
 
-    nodes.heroStepper.textContent = ''
-    var cur = stageStepIndex(item.stage)
-    for (var i = 0; i < PIPELINE.length; i += 1) {
-      var seg = el('span', 'sc-step')
-      if (i < cur) seg.dataset.state = 'done'
-      else if (i === cur) seg.dataset.state = 'current'
-      nodes.heroStepper.appendChild(seg)
-    }
+    renderTrail(item)
 
     var next = typeof item.nextStep === 'string' ? item.nextStep.trim() : ''
-    nodes.heroNext.textContent = next ? (t('nextStep') + '：' + next) : ''
+    nodes.heroNext.textContent = next ? (t('nextStep') + (zh ? '：' : ' · ') + next) : ''
     nodes.heroNext.hidden = !next
 
     nodes.heroFoot.textContent = ''
@@ -128,6 +152,7 @@
     var zh = sc ? sc.isZh() : true
 
     var rows = pure.viewRows(records, currentView, '')
+    card.dataset.view = currentView
     nodes.count.textContent = rows.length > 0 ? String(rows.length) : ''
 
     nodes.list.textContent = ''
@@ -137,6 +162,12 @@
       nodes.retry.hidden = true
       var emptyKey = currentView === 'finished' ? 'emptyFinished' : currentView === 'archived' ? 'emptyArchived' : currentView === 'trash' ? 'emptyTrash' : 'emptyActive'
       nodes.note.textContent = t(emptyKey)
+      if (isTask() && currentView === 'active') {
+        nodes.note.replaceChildren(
+          el('strong', '', zh ? '开始一篇稿件' : 'Start a manuscript'),
+          el('span', '', zh ? '点击「新建」，记下写作阶段与投稿期限。' : 'Use New to record the stage and submission deadline.')
+        )
+      }
       return
     }
 

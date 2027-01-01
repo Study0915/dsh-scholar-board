@@ -21,6 +21,16 @@
     return ''
   }
 
+  /** 以选择器里的日历日计算星期，避免纯日期被浏览器的本地时区推到前一天。 */
+  function calendarOf(record, zh) {
+    var iso = dateText(record)
+    var date = new Date(iso)
+    if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== iso) return null
+    var weekday = date.toLocaleDateString(zh ? 'zh-CN' : 'en-US', { weekday: 'short', timeZone: 'UTC' })
+    var month = date.toLocaleDateString(zh ? 'zh-CN' : 'en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' })
+    return { iso: iso, day: iso.slice(8), month: month, weekday: weekday }
+  }
+
   /** 列表的一行摘要：反馈优先，没有反馈时用汇报要点，压成一行。 */
   function snippetOf(record) {
     if (record === null || typeof record !== 'object') return ''
@@ -178,6 +188,7 @@
     DRAFT_DELAY: DRAFT_DELAY,
     LOAD_TIMEOUT: LOAD_TIMEOUT,
     dateText: dateText,
+    calendarOf: calendarOf,
     snippetOf: snippetOf,
     daysLeft: daysLeft,
     viewRows: viewRows,

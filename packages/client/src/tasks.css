@@ -1,90 +1,173 @@
-/* 科研任务色只作定位，文字和控件对比度跟随宿主。 */
+/* 点阵与卡片沿用原看板的材质，页签和操作沿用同一强调色。 */
+.dsh-scholar-board {
+  --desk-ink: var(--dsw-alias-label-primary);
+  --desk-blue: color-mix(in srgb, var(--w-taskColors-today) 78%, var(--desk-ink));
+  --desk-tint: color-mix(in srgb, var(--desk-blue) 10%, var(--dsw-alias-bg-layer-1));
+  --desk-line: color-mix(in srgb, var(--desk-ink) 8%, transparent);
+}
+.dsh-scholar-board:has(> .dsh-scholar-board__taskbar) {
+  container-type: inline-size;
+  --desk-bg: color-mix(in srgb, var(--desk-ink) 3%, var(--dsw-alias-bg-base));
+  background-color: var(--desk-bg);
+}
+
+.dsh-scholar-board:has(> .dsh-scholar-board__taskbar)::before { display: none; }
+
+.dsh-scholar-board__mast,
+.dsh-scholar-board__mast aside,
+.dsh-scholar-board__mast time,
 .dsh-scholar-board__taskbar,
+.dsh-scholar-board__taskbar > div,
 .dsh-scholar-board__task > header,
 .dsh-scholar-board__task strong,
-.dsh-scholar-board__taskbar > div,
 .dsh-scholar-board__task [role="tablist"] {
   display: flex;
   align-items: center;
   gap: 8px;
 }
 
-.dsh-scholar-board__taskbar {
-  position: sticky;
-  top: 0;
-  z-index: 12;
-  padding: 12px 0;
-  margin-bottom: 12px;
-  background: var(--dsw-alias-bg-base);
-  border-bottom: 1px solid color-mix(in srgb, currentColor 9%, transparent);
-  flex-wrap: wrap;
+.dsh-scholar-board__mast {
+  flex: none;
+  gap: 24px;
+  padding: 12px 6px 4px;
+  min-height: 86px;
 }
 
-.dsh-scholar-board__taskbar strong {
-  margin-right: auto;
-  font-size: 16px;
+.dsh-scholar-board__mast > div {
+  min-width: 0;
+  max-width: 42%;
 }
 
-.dsh-scholar-board__taskbar > div {
-  margin-right: auto;
-  overflow: auto;
+.dsh-scholar-board__mast h1 {
+  margin: 0;
+  font-size: clamp(23px, 3cqi, 32px);
+  line-height: 1.25;
+  letter-spacing: -.035em;
+  font-weight: 750;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
 }
 
+.dsh-scholar-board__mast time {
+  margin-top: 7px;
+  font-size: 13px;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.dsh-scholar-board__mast time::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--desk-blue);
+}
+
+.dsh-scholar-board__signal {
+  flex: 1;
+  min-width: 0;
+  height: 84px;
+  color: var(--w-taskColors-today);
+  mask-image: linear-gradient(90deg, transparent, black 24% 73%, transparent);
+}
+
+.dsh-scholar-board__mast button,
 .dsh-scholar-board__taskbar button,
 .dsh-scholar-board__taskbar select,
 .dsh-scholar-board__task [role="tab"] {
   display: inline-flex;
   flex: none;
-  gap: 6px;
   align-items: center;
-  padding: 6px 10px;
-  border: none;
-  border-radius: 9px;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 500;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 10px;
+  min-height: 34px;
+  border: 0;
+  border-radius: 10px;
   color: var(--dsw-alias-label-secondary);
   background: transparent;
   cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.45;
+  font-weight: 500;
   white-space: nowrap;
+  transition: color var(--w-motion-fast), background-color var(--w-motion-fast);
 }
 
-.dsh-scholar-board__taskbar select {
-  width: 6.8em;
+.dsh-scholar-board__mast button {
+  color: var(--desk-ink);
+  border: 1px solid var(--desk-line);
   background: var(--dsw-alias-bg-layer-1);
-  color: var(--dsw-alias-label-primary);
+  padding: 10px 12px;
+  gap: 9px;
+  border-radius: 13px;
+  box-shadow: 0 3px 8px -5px rgb(0 0 0 / 14%);
 }
 
-.dsh-scholar-board__taskbar button:hover,
-.dsh-scholar-board__task [role="tab"]:hover {
-  background: color-mix(in srgb, currentColor 7%, transparent);
+.dsh-scholar-board__mast button svg,
+.dsh-scholar-board__mast button span[aria-hidden] { color: var(--desk-blue); }
+.dsh-scholar-board__mast button span[aria-hidden] { font-size: 16px; line-height: 1; }
+.dsh-scholar-board__mast button:disabled { opacity: .6; cursor: progress; }
+
+.dsh-scholar-board__taskbar {
+  flex: none;
+  position: sticky;
+  top: 0;
+  z-index: 12;
+  padding: 9px 0;
+  margin-bottom: 7px;
+  background: var(--desk-bg);
 }
 
-.dsh-scholar-board__taskbar svg,
-.dsh-scholar-board__task svg {
-  color: color-mix(in srgb, var(--task) 80%, var(--dsw-alias-label-primary));
+.dsh-scholar-board__taskbar > div {
+  flex: 1;
+  min-width: 0;
+  gap: 3px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 3px;
 }
 
-.dsh-scholar-board__taskbar button[aria-current],
-.dsh-scholar-board__task [role="tab"][aria-selected="true"] {
-  color: var(--dsw-alias-label-primary);
-  background: color-mix(in srgb, var(--task) 17%, var(--dsw-alias-bg-layer-1));
+.dsh-scholar-board__taskbar button svg { flex: none; width: 17px; height: 17px; }
+.dsh-scholar-board__taskbar select { max-width: 7em; }
+.dsh-scholar-board__taskbar [role="alert"] { color: var(--desk-ink); font-size: 12px; max-width: 25%; overflow-wrap: anywhere; }
+.dsh-scholar-board__taskbar button[aria-current] {
+  color: var(--desk-blue);
+  background: var(--dsw-alias-bg-layer-1);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 10%);
   font-weight: 650;
 }
+
+.dsh-scholar-board__taskbar .dsh-scholar-board__toolbox {
+  color: var(--dsw-alias-label-primary-inverted);
+  background: var(--desk-ink);
+  padding-inline: 13px;
+}
+
+.dsh-scholar-board__taskbar button:not(.dsh-scholar-board__toolbox):hover,
+.dsh-scholar-board__taskbar select:hover,
+.dsh-scholar-board__mast button:enabled:hover,
+.dsh-scholar-board__task [role="tab"]:hover {
+  color: var(--desk-ink);
+  background: var(--desk-tint);
+}
+
+.dsh-scholar-board__taskbar .dsh-scholar-board__toolbox:hover { background: var(--desk-blue); }
 
 .dsh-scholar-board__task {
   position: absolute;
   inset: 0;
+  container-type: inline-size;
   border-radius: inherit;
   overflow: hidden;
   background: var(--dsw-alias-bg-layer-1);
-  container-type: inline-size;
 }
 
-.dsh-scholar-board__task:focus::after {
+.dsh-scholar-board__task:focus-visible::after {
   position: absolute;
   inset: 0;
-  border: 2px solid var(--task);
+  border: 2px solid var(--desk-blue);
   border-radius: inherit;
   pointer-events: none;
   content: "";
@@ -93,45 +176,100 @@
 .dsh-scholar-board__task > header {
   box-sizing: border-box;
   height: 64px;
-  padding: 0 18px;
-  border-top: 3px solid var(--task);
-  background: linear-gradient(105deg, color-mix(in srgb, var(--task) 12%, transparent), transparent);
+  padding: 0 20px;
   justify-content: space-between;
+  border-bottom: 1px solid var(--desk-line);
 }
 
 .dsh-scholar-board__task strong {
+  flex: none;
   white-space: nowrap;
-  font-size: 15px;
+  font-size: 17px;
+  font-weight: 650;
+  gap: 10px;
+}
+.dsh-scholar-board__task strong svg {
+  box-sizing: content-box;
+  padding: 6px;
+  border-radius: 10px;
+  color: color-mix(in srgb, var(--task) 85%, var(--desk-ink));
+  background: color-mix(in srgb, var(--task) 11%, transparent);
 }
 
 .dsh-scholar-board__task [role="tablist"] {
-  gap: 2px;
+  gap: 6px;
+  min-width: 0;
   overflow-x: auto;
+  scrollbar-width: none;
 }
 
-.dsh-scholar-board__task > div {
+.dsh-scholar-board__task [role="tab"] {
+  padding: 8px 5px;
+  position: relative;
+  border-radius: 6px;
+}
+.dsh-scholar-board__task [role="tab"][aria-selected="true"] {
+  color: var(--desk-ink);
+  font-weight: 650;
+}
+.dsh-scholar-board__task [role="tab"][aria-selected="true"]::after {
   position: absolute;
-  inset: 64px 0 0;
+  content: "";
+  inset: auto 5px 1px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--desk-blue);
 }
-
-@container (width < 420px) {
-  .dsh-scholar-board__task > header {
+.dsh-scholar-board__task > div { position: absolute; inset: 64px 0 0; }
+.dsh-scholar-board__task [role="tab"]:focus-visible,
+.dsh-scholar-board__taskbar button:focus-visible,
+.dsh-scholar-board__mast button:focus-visible {
+  outline: 2px solid var(--desk-blue);
+  outline-offset: -2px;
+}
+@container (width < 460px) {
+  .dsh-scholar-board__task > header { padding-inline: 14px; gap: 6px; }
+  .dsh-scholar-board__task strong { font-size: 15px; gap: 6px; }
+  .dsh-scholar-board__task strong svg { padding: 4px; width: 16px; height: 16px; }
+  .dsh-scholar-board__task [role="tablist"] { gap: 1px; }
+  .dsh-scholar-board__task [role="tab"] { font-size: 12px; padding-inline: 5px; }
+}
+@container (width < 335px) {
+  .dsh-scholar-board__task > header:has([role="tablist"]) {
     gap: 0;
-    padding: 3px 12px;
-    align-items: flex-start;
+    padding: 4px 12px 0;
+    align-items: start;
     flex-direction: column;
     justify-content: center;
   }
-  .dsh-scholar-board__task [role="tab"] { padding: 4px 8px; }
   .dsh-scholar-board__task [role="tablist"] { max-width: 100%; }
+  .dsh-scholar-board__task [role="tab"] { min-height: 30px; padding-block: 5px; }
 }
-
-.dsh-scholar-board:has(.dsh-scholar-board__taskbar) { container-type: inline-size; }
-@container (width < 1080px) {
-  .dsh-scholar-board__taskbar > div { order: 1; width: 100%; gap: 2px; }
-  .dsh-scholar-board__taskbar button { padding: 6px; }
+@container (width < 950px) {
+  .dsh-scholar-board__taskbar { gap: 4px; }
+  .dsh-scholar-board__taskbar button { padding: 7px; gap: 4px; }
+  .dsh-scholar-board__taskbar .dsh-scholar-board__find :is(kbd, span) { display: none; }
 }
-
+@container (width < 740px) {
+  .dsh-scholar-board__mast { min-height: 66px; gap: 10px; }
+  .dsh-scholar-board__mast > div { max-width: 66%; }
+  .dsh-scholar-board__mast button { padding: 8px; gap: 5px; }
+  .dsh-scholar-board__mast button span { font-size: 13px; }
+  .dsh-scholar-board__mast button .dsh-scholar-board__quick-name { display: none; }
+  .dsh-scholar-board__signal { height: 60px; }
+  .dsh-scholar-board__taskbar { flex-wrap: wrap; padding-block: 4px; }
+  .dsh-scholar-board__taskbar > div { order: 1; flex: 1 0 100%; }
+  .dsh-scholar-board__taskbar .dsh-scholar-board__find { margin-right: auto; }
+  .dsh-scholar-board__taskbar .dsh-scholar-board__find span { display: inline; }
+}
+@container (width < 440px) {
+  .dsh-scholar-board__taskbar > div button { padding-inline: 8px; }
+  .dsh-scholar-board__taskbar > div svg { display: none; }
+}
+@container (width < 330px) {
+  .dsh-scholar-board__mast aside { display: none; }
+  .dsh-scholar-board__taskbar .dsh-scholar-board__find span { display: none; }
+}
 .dsh-scholar-board__editor-pages {
   display: flex;
   gap: 6px;

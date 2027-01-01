@@ -20,7 +20,10 @@
   <div class="t-data__scroll ms__body">
     <article class="sc-hero ms__hero" data-role="hero" hidden>
       <div class="sc-hero__top">
-        <p class="sc-hero__kpi" data-role="hero-kpi">—</p>
+        <div class="ms__deadline">
+          <p class="sc-hero__kpi" data-role="hero-kpi">—</p>
+          <span data-role="hero-due"></span>
+        </div>
         <div class="ms__hero-badges">
           <span class="sc-tag" data-role="hero-stage"></span>
           <span class="sc-tag" data-role="hero-venue" hidden></span>
@@ -35,6 +38,14 @@
     <ul class="sc-list ms__list" data-role="list"></ul>
 
     <div class="ms__note-wrap" data-role="note-wrap">
+      <svg class="ms__art" viewBox="0 0 128 78" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M13 68h102M19 60h11m69-6h10" opacity=".36"></path>
+        <path d="M38 68V15a5 5 0 0 1 5-5h28l13 13v45ZM71 10v13h13M48 26h14M48 35h23M48 43h15M48 51h9"></path>
+        <path d="m68 47 28-29q3-3 6 0l3 3q3 3 0 6L77 56l-13 4Z" fill="var(--w-color-surface)"></path>
+        <path d="m68 47 9 9m14-32 9 9m-27 18 20-21M65 59l5-2-4-3Z"></path>
+        <path d="M22 26v10m-5-5h10m73 11v6m-3-3h6"></path>
+        <circle cx="24" cy="48" r="2" fill="currentColor"></circle>
+      </svg>
       <p class="sc-empty" data-role="note">正在读取小论文…</p>
       <button class="sc-btn sc-preview-hide" type="button" data-action="retry" hidden>重试</button>
     </div>

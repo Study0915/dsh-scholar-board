@@ -91,9 +91,13 @@
     nodes.heroStart.textContent = zh ? '开始阅读' : 'Start reading'
     if (nodes.heroBibtex) nodes.heroBibtex.textContent = 'BibTeX'
     nodes.heroOpen.textContent = zh ? '记笔记' : 'Take notes'
+    card.querySelector('[data-role="capture-label"]').textContent = zh ? '收录文献' : 'Add a paper'
     nodes.dupMerge.textContent = zh ? '补全空字段' : 'Fill missing'
     nodes.dupOpen.textContent = zh ? '打开已有' : 'Open existing'
-    nodes.quickInput.placeholder = zh ? '标题、DOI、arXiv 或 BibTeX，回车收录…' : 'Title, DOI, arXiv, or BibTeX…'
+    nodes.quickInput.title = zh ? '粘贴标题、DOI、arXiv 或 BibTeX，回车收录' : 'Paste a title, DOI, arXiv or BibTeX and press Enter'
+    nodes.quickInput.placeholder = document.documentElement.hasAttribute('data-task')
+      ? (zh ? '标题、DOI、arXiv 或 BibTeX' : 'Title, DOI, arXiv or BibTeX')
+      : (zh ? '标题、DOI、arXiv 或 BibTeX，回车收录…' : 'Title, DOI, arXiv, or BibTeX…')
     nodes.quickInput.setAttribute('aria-label', zh ? '快速收录文献' : 'Quick add paper')
     var map = {
       all: zh ? '全部' : 'All',
@@ -167,9 +171,13 @@
     if (rows.length === 0) {
       nodes.hero.hidden = true
       nodes.noteWrap.dataset.empty = 'true'
+      nodes.noteWrap.toggleAttribute('data-capture', filter === 'all')
       nodes.retry.hidden = true
       var emptyKey = filter === 'archived' ? 'emptyArchived' : filter === 'trash' ? 'emptyTrash' : 'emptyActive'
-      nodes.note.textContent = t(emptyKey)
+      var zh = sc ? sc.isZh() : true
+      if (filter === 'all') nodes.note.textContent = document.documentElement.hasAttribute('data-task') ? nodes.quickInput.title : t(emptyKey)
+      else if (emptyKey === 'emptyActive') nodes.note.textContent = zh ? '这个阅读阶段还没有文献' : 'No papers at this stage'
+      else nodes.note.textContent = t(emptyKey)
       return
     }
 
@@ -207,6 +215,10 @@
       nodes.list.appendChild(li)
     })
   }
+
+  card.querySelector('[data-action="capture"]').addEventListener('click', function () {
+    nodes.quickInput.focus()
+  })
 
   nodes.heroTitle.addEventListener('click', function () {
     if (heroRecord) openRecord(heroRecord.id, 'edit')

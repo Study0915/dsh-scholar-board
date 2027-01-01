@@ -16,6 +16,7 @@ interface RecordModel {
     prefill: { derivedFrom: string, related: unknown[], topics: string }
   }
   dateText(record: unknown): string
+  calendarOf(record: unknown, zh: boolean): { iso: string, day: string, month: string, weekday: string } | null
   snippetOf(record: unknown): string
   daysLeft(record: unknown, now?: number): number | null
   viewRows(records: unknown, view: string): Array<Record<string, unknown>>
@@ -72,6 +73,14 @@ describe('进度回顾与下次提纲', () => {
 })
 
 describe('日期与摘要', () => {
+  it('会议日历保留日期和中英文星期，缺失或无效的日期不填数字', () => {
+    const row = meeting({ date: { kind: 'date', date: '2028-02-29', timeZone: 'America/Los_Angeles' } })
+    expect(model.calendarOf(row, true)).toEqual({ iso: '2028-02-29', day: '29', month: '2028年2月', weekday: '周二' })
+    expect(model.calendarOf(row, false)).toMatchObject({ day: '29', month: 'Feb 2028', weekday: 'Tue' })
+    expect(model.calendarOf(meeting({ date: undefined }), true)).toBeNull()
+    expect(model.calendarOf(meeting({ date: { kind: 'date', date: '2027-02-29' } }), true)).toBeNull()
+  })
+
   it('日期与时刻都读成同一天的 YYYY-MM-DD，缺日期时是空串', () => {
     expect(model.dateText(meeting())).toBe('2026-11-10')
     expect(model.dateText(meeting({ date: { kind: 'instant', at: '2026-11-10T12:00:00.000Z', timeZone: 'UTC' } }))).toBe('2026-11-10')

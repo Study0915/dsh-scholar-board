@@ -62,6 +62,20 @@
     return counts
   }
 
+  /** 小问没有单独的时间戳。沿用录入顺序，只显示条目上明确填写的状态。 */
+  function questionPreview(record) {
+    const questions = questionsOf(record)
+    const entries = questions.slice(0, 3).map(question => ({
+      text: question.text.trim(),
+      status: STATUSES.includes(question.status) ? question.status : 'unknown',
+    }))
+    return {
+      entries,
+      remaining: questions.length - entries.length,
+      open: questions.filter(question => question.status === 'open').length,
+    }
+  }
+
   /** 一行摘要：当前判断优先，其次下一步，最后研究问题；都没有时说明未知。 */
   function summaryOf(record, unknown) {
     var value = textOf(record, 'judgment')
@@ -195,6 +209,7 @@
     statusKey: statusKey,
     questionsOf: questionsOf,
     questionCounts: questionCounts,
+    questionPreview: questionPreview,
     summaryOf: summaryOf,
     referencesOf: referencesOf,
     daysLeft: daysLeft,

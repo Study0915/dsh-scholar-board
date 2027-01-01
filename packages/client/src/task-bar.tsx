@@ -6,6 +6,7 @@ import { TaskFinder } from './task-finder'
 import { TaskNavigation, ToolNavigation } from './task-navigation'
 import { isChinese } from './copy'
 import { TaskIcon, taskStyle } from './task-card'
+import { WorkbenchHeader } from './workbench-header'
 
 interface Navigation {
   boards: Board[]
@@ -36,13 +37,13 @@ export function TaskBar({ boards, widgets, active, busy, onSelect, onTools, onCr
     if (member) targets?.get(member.id)?.(section)
     tools?.select(task)
     card.focus({ preventScroll: true })
-    root.scrollTop += card.getBoundingClientRect().top - nav.current.getBoundingClientRect().bottom - 12
+    root.scrollTop += card.getBoundingClientRect().top - root.getBoundingClientRect().top - nav.current.offsetHeight - 12
   }
   const zh = isChinese()
   const labels = zh ? ['今天', '组会', '文献', '实验', '写作', '项目'] : ['Today', 'Meetings', 'Read', 'Lab', 'Write', 'Projects']
-  return (
+  return (<>
+    <WorkbenchHeader title={zh ? active.title : 'Research'} zh={zh} />
     <nav ref={nav} className="dsh-scholar-board__taskbar" aria-label={active.title}>
-      <strong>{zh ? active.title : 'Research'}</strong>
       <div>
         {TASK_GROUPS.map((task, index) => active.instances.some(item => item.group?.template === 'tabs' && item.widget === task.widgets[0]) &&
           <button type="button" key={task.id} style={taskStyle(task.id)} aria-current={target === task.id ? 'location' : undefined}
@@ -54,7 +55,12 @@ export function TaskBar({ boards, widgets, active, busy, onSelect, onTools, onCr
       <TaskFinder key={active.id} instance={caller} widget={caller ? widgets[caller.widget] : undefined}
         available={new Set(members.map(item => item.widget))} locate={locate} />
       {tools?.error && <span role="alert">{tools.error}</span>}
-      <button type="button" onClick={onTools}>{zh ? '工具箱' : 'Tools'}</button>
+      <button type="button" onClick={onTools} className="dsh-scholar-board__toolbox">
+        <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/>
+          <rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 17.5h7m-3.5-3.5v7"/>
+        </svg>{zh ? '工具箱' : 'Tools'}
+      </button>
       <select data-original-layout="" value="" disabled={busy} aria-label={zh ? '原布局' : 'Layouts'}
         onChange={event => event.target.value === 'new' ? onCreate() : onSelect(event.target.value)}>
         <option value="" disabled>{zh ? '原布局' : 'Layouts'}</option>
@@ -62,5 +68,5 @@ export function TaskBar({ boards, widgets, active, busy, onSelect, onTools, onCr
         <option value="new">{zh ? '+ 新建看板' : '+ New board'}</option>
       </select>
     </nav>
-  )
+  </>)
 }

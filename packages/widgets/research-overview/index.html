@@ -11,9 +11,23 @@
       <button type="button" data-today="blocked"></button>
       <button type="button" data-today="unscheduled"></button>
     </div>
+    <div class="ov__progress" hidden>
+      <span class="sc-count" data-role="progress-count"></span>
+      <div class="sc-progress" aria-hidden="true"><span class="sc-progress__bar"></span></div>
+    </div>
     <div class="sc-head-actions">
-      <button class="sc-btn sc-btn--ghost sc-preview-hide" type="button" data-action="export-ics">导出日历</button>
-      <button class="sc-btn sc-btn--ghost sc-preview-hide" type="button" data-action="refresh">刷新</button>
+      <button class="sc-btn sc-btn--ghost sc-preview-hide" type="button" data-action="export-ics">
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7">
+          <path d="M11 21H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5M7 2v4M17 2v4M3 9h18M17 13v9m-4-4 4 4 4-4"/>
+        </svg>
+        <span>导出日历</span>
+      </button>
+      <button class="sc-btn sc-btn--ghost sc-preview-hide" type="button" data-action="refresh">
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7">
+          <path d="M21 4v6h-6M3 20v-6h6M21 10a9 9 0 0 0-16-4m-2 8a9 9 0 0 0 16 4"/>
+        </svg>
+        <span>刷新</span>
+      </button>
       <button class="sc-btn sc-btn--ink sc-preview-hide t-pressable" type="button" data-action="quick-add">记一项</button>
     </div>
   </header>
@@ -34,12 +48,32 @@
   </div>
 
   <div class="t-data__scroll ov__body">
+    <div class="ov__calendar" hidden>
+      <div class="ov__month">
+        <strong data-role="month"></strong>
+        <span data-role="year"></span>
+      </div>
+      <div class="ov__week" role="group"></div>
+    </div>
     <section class="ov__sec" data-section="actions">
       <div class="sc-section-head" data-role="action-heading">
         <h3 class="sc-section-title" data-role="label-actions">接下来做什么</h3>
         <button type="button" class="sc-btn sc-btn--xs" data-action="expand-today" aria-controls="ov-actions" hidden></button>
       </div>
       <ul class="sc-list ov__list" id="ov-actions" data-role="actions"></ul>
+      <button class="ov__plan t-pressable" data-action="plan" type="button" hidden>
+        <svg aria-hidden="true" viewBox="0 0 88 58" width="88" height="58" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <g transform="rotate(-8 44 29)">
+            <rect x="25" y="6" width="37" height="46" rx="5"/>
+            <rect x="36" y="3" width="15" height="7" rx="2" fill="var(--w-color-surface)"/>
+            <path d="M43 20h12m-12 10h12m-12 10h7" opacity=".55"/>
+            <path d="m31 19 2.5 2.5 4-5m-6.5 12.5 2.5 2.5 4-5" stroke="var(--w-color-accent)"/>
+            <rect x="31" y="37" width="6" height="6" rx="1" opacity=".55"/>
+          </g>
+          <path d="M70 9v8m-4-4h8M11 32v6m-3-3h6" stroke="var(--w-color-accent)"/>
+        </svg>
+        <span>记下下一步</span>
+      </button>
       <p class="sc-empty ov__empty" data-role="actions-empty">暂无待办。点「记一项」记录下一步。</p>
       <p class="sc-status" data-role="actions-more" hidden></p>
     </section>

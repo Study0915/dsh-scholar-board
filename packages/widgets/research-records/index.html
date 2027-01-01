@@ -15,11 +15,36 @@
     <button class="sc-chip" type="button" role="tab" aria-selected="false" data-view="trash">回收站</button>
   </div>
   <div class="t-data__scroll rs__body">
+    <section class="rs__runs" data-role="run-summary" hidden>
+      <div class="rs__ring">
+        <svg viewBox="0 0 100 100" aria-hidden="true" fill="none" stroke-width="8">
+          <circle class="rs__track" cx="50" cy="50" r="45"></circle>
+          <g data-role="arcs"></g>
+        </svg>
+        <div><strong data-role="total"></strong><span data-role="unit"></span></div>
+      </div>
+      <div class="rs__timeline">
+        <div class="rs__legend" data-role="legend"></div>
+        <div data-role="recent"></div>
+      </div>
+    </section>
+    <div class="rs__error" role="status" hidden>
+      <span data-role="run-error"></span>
+      <button type="button" class="sc-btn sc-btn--xs" data-action="retry-runs"></button>
+    </div>
     <ul class="sc-list rs__list" data-role="list"></ul>
     <div class="rs__note-wrap" data-role="note-wrap">
+      <svg class="rs__art" viewBox="0 0 128 78" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <ellipse cx="64" cy="43" rx="58" ry="18" transform="rotate(-17 64 43)" stroke-dasharray="2 5" opacity=".48"></ellipse>
+        <path d="M53 8h22m-18 0v22L38 60q-4 8 6 8h40q10 0 6-8L71 30V8"></path>
+        <path d="M47 47c10-9 18 8 34 0l9 14q3 7-6 7H44q-9 0-6-7Z" fill="currentColor" fill-opacity=".12"></path>
+        <path d="M56 24h5m-5-7h5M96 6v10m-5-5h10M22 32v6m-3-3h6"></path>
+        <circle cx="69" cy="38" r="2"></circle><circle cx="77" cy="55" r="2.5"></circle>
+        <circle cx="99" cy="48" r="3.5" fill="currentColor"></circle>
+      </svg>
       <p class="sc-empty" data-role="note">正在读取研究记录…</p>
       <button class="sc-btn sc-preview-hide" type="button" data-action="retry" hidden>重试</button>
     </div>
   </div>
-  <p class="w-sr" data-role="sr" aria-live="polite"></p>
+  <p class="sc-status" data-role="failure" data-tone="error" role="alert" hidden></p>
 </div>

@@ -31,6 +31,11 @@ interface ResearchModel {
   runTimeLine(run: unknown): string
   runTitleOf(record: unknown, now?: number): string
   planRuns(records: unknown): Array<Record<string, unknown>>
+  runSummary(plans: unknown[], runs: unknown[]): {
+    total: number
+    segments: { status: string, count: number }[]
+    recent: { id: string }[]
+  }
   viewRows(records: unknown, view: string, method?: string): Array<Record<string, unknown>>
   cleanEntries(rows: unknown): Array<Record<string, unknown>> | null
   EVIDENCE_LIMIT: number
@@ -169,6 +174,30 @@ describe('视图过滤与排序', () => {
 })
 
 describe('方案下的运行', () => {
+  it('环图只统计显式关联的活跃运行，最近两条跨方案按更新时间排列', () => {
+    const a = { kind: 'research', id: 'r1' }
+    const b = { kind: 'research', id: 'r2' }
+    const item = { kind: 'run', status: 'running', plan: a }
+    const summary = model.runSummary([a, b], [
+      { ...item, id: 'first', updatedAt: '2026-12-11' },
+      { ...item, id: 'third', updatedAt: '2026-12-13', plan: b, status: 'succeeded' },
+      { ...item, id: 'second', updatedAt: '2026-12-12' },
+      { ...item, archived: true }, { ...item, deletedAt: '2026-12-14' },
+      { ...item, plan: { ...a, id: 'other' } }, { ...item, plan: { ...a, kind: 'topic' } },
+      { ...item, plan: null }, { ...item, kind: 'action' },
+    ])
+    expect(summary.total).toBe(3)
+    expect(summary.segments).toEqual([{ status: 'running', count: 2 }, { status: 'succeeded', count: 1 }])
+    expect(summary.recent.map(row => row.id)).toEqual(['third', 'second'])
+  })
+
+  it('未标注的运行保留未知状态，无关联时不生成示例', () => {
+    const plan = { kind: 'research', id: 'r1' }
+    const run = { kind: 'run', plan, endedAt: '2026-12-12', metrics: [{ name: 'rate', value: '1' }] }
+    expect(model.runSummary([plan], [run]).segments).toEqual([{ status: 'unknown', count: 1 }])
+    expect(model.runSummary([], [run])).toEqual({ total: 0, segments: [], recent: [] })
+  })
+
   it('只认五个运行状态，不认识的值按计划中算', () => {
     expect(model.RUN_STATUSES).toEqual(['planned', 'running', 'succeeded', 'failed', 'cancelled'])
     expect(model.runStatusOf({ status: 'succeeded' })).toBe('succeeded')
